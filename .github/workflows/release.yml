@@ -183,7 +183,7 @@ jobs:
           fi
           "$APKSIGNER" verify --verbose --print-certs "dist/$APK_NAME" | tee dist/apksigner-verify.txt
           grep -q '^Verifies$' dist/apksigner-verify.txt
-          CERT_SHA256=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' dist/apksigner-verify.txt | head -n 1)
+          CERT_SHA256=$(sed -n 's/^.*certificate SHA-256 digest: //p' dist/apksigner-verify.txt | head -n 1)
           test -n "$CERT_SHA256"
           (cd dist && sha256sum "$APK_NAME" > SHA256SUMS.txt)
           APK_SHA256=$(cut -d' ' -f1 dist/SHA256SUMS.txt)
