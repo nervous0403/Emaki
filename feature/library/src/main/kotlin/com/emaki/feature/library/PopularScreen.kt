@@ -117,6 +117,7 @@ fun PopularScreen(
                     title = stringResource(R.string.popular_title),
                     kicker = stringResource(R.string.popular_kicker),
                     titleStyle = titleStyle,
+                    startPadding = pageMargin,
                     actions = {
                         FolioIconButton(
                             icon = FolioIcons.Refresh,

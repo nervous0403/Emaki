@@ -69,16 +69,19 @@ fun LibraryScreen(
                         state = favoritesState,
                         actions = favoritesActions,
                         compact = compact,
+                        pageMargin = pageMargin,
                     )
                     LibraryTab.HISTORY -> HistoryHeader(
                         state = historyState,
                         actions = historyActions,
                         compact = compact,
+                        pageMargin = pageMargin,
                     )
                     LibraryTab.BOOKMARKS -> BookmarksHeader(
                         state = bookmarksState,
                         actions = bookmarksActions,
                         compact = compact,
+                        pageMargin = pageMargin,
                     )
                 }
                 FolioTabs(
@@ -161,6 +164,7 @@ private fun FavoritesHeader(
     state: FavoritesUiState,
     actions: FavoritesActions,
     compact: Boolean,
+    pageMargin: Dp,
 ) {
     val titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet
     if (state.signedIn && state.selectionMode && !compact) {
@@ -178,6 +182,7 @@ private fun FavoritesHeader(
             title = stringResource(R.string.favorites_title),
             kicker = stringResource(R.string.favorites_kicker),
             titleStyle = titleStyle,
+            startPadding = pageMargin,
             actions = {
                 if (state.signedIn) {
                     FolioIconButton(
@@ -205,12 +210,14 @@ private fun HistoryHeader(
     state: HistoryUiState,
     actions: HistoryActions,
     compact: Boolean,
+    pageMargin: Dp,
 ) {
     val titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet
     FolioTopBar(
         title = stringResource(R.string.library_history_title),
         kicker = stringResource(R.string.library_history_kicker),
         titleStyle = titleStyle,
+        startPadding = pageMargin,
         actions = {
             FolioIconButton(
                 icon = FolioIcons.Trash,
@@ -235,12 +242,14 @@ private fun BookmarksHeader(
     state: BookmarksUiState,
     actions: BookmarksActions,
     compact: Boolean,
+    pageMargin: Dp,
 ) {
     val titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet
     FolioTopBar(
         title = stringResource(R.string.library_bookmarks_title),
         kicker = stringResource(R.string.library_bookmarks_kicker),
         titleStyle = titleStyle,
+        startPadding = pageMargin,
         actions = {
             FolioIconButton(
                 icon = FolioIcons.Trash,

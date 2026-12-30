@@ -127,6 +127,7 @@ fun TopListScreen(
                     title = stringResource(R.string.toplist_title),
                     kicker = stringResource(R.string.toplist_kicker),
                     titleStyle = titleStyle,
+                    startPadding = pageMargin,
                     actions = {
                         FolioIconButton(
                             icon = FolioIcons.Refresh,

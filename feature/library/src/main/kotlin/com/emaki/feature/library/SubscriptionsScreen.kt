@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emaki.core.common.result.AppError
@@ -151,7 +152,12 @@ fun SubscriptionsScreen(
                     .fillMaxWidth()
                     .statusBarsPadding(),
             ) {
-                SubscriptionsHeader(state = state, actions = actions, compact = compact)
+                SubscriptionsHeader(
+                    state = state,
+                    actions = actions,
+                    compact = compact,
+                    pageMargin = pageMargin,
+                )
                 when {
                     !state.accountResolved -> SubscriptionsResolving()
                     !state.signedIn -> SubscriptionsSignedOut(actions = actions)
@@ -181,12 +187,14 @@ private fun SubscriptionsHeader(
     state: SubscriptionsUiState,
     actions: SubscriptionsActions,
     compact: Boolean,
+    pageMargin: Dp,
 ) {
     val titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet
     FolioTopBar(
         title = stringResource(R.string.subscriptions_title),
         kicker = stringResource(R.string.subscriptions_kicker),
         titleStyle = titleStyle,
+        startPadding = pageMargin,
         actions = {
             if (state.signedIn) {
                 FolioIconButton(
