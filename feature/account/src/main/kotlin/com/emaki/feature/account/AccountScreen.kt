@@ -106,6 +106,7 @@ fun AccountScreen(
                     title = stringResource(R.string.account_title),
                     kicker = stringResource(R.string.account_kicker),
                     titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+                    startPadding = pageMargin,
                     navigation = if (showBack) {
                         {
                             FolioIconButton(
@@ -395,7 +396,7 @@ private fun StatusHintCard(
 private fun SectionKicker(text: String) {
     FolioKicker(
         text = text,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        modifier = Modifier.padding(top = 4.dp),
     )
 }
 
