@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import com.emaki.core.common.result.AppError
 import com.emaki.core.network.SessionProbeConfig
 import com.emaki.core.network.Site
+import com.emaki.core.network.SiteContext
 import com.emaki.core.network.UConfig
 import com.emaki.core.network.UConfigKey
 import com.emaki.core.network.UConfigStore
@@ -48,6 +49,7 @@ class AccountRepositoryImplTest {
 
     private lateinit var clock: FakeClock
     private lateinit var repository: AccountRepositoryImpl
+    private lateinit var siteContext: SiteContext
     private lateinit var cookieStore: com.emaki.core.network.CookieStore
 
     @Before
@@ -55,7 +57,18 @@ class AccountRepositoryImplTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         clock = FakeClock()
         cookieStore = newCookieStore(tempFolder, clock)
-        val siteContext = newSiteContext(server, cookieStore, clock)
+        siteContext = newSiteContext(server, cookieStore, clock)
+        repository = AccountRepositoryImpl(
+            siteContext = siteContext,
+            probeConfig = SessionProbeConfig(
+                eHomeUrl = server.url("/home.php").toString(),
+                exHomeUrl = server.url("/ex/").toString(),
+            ),
+        )
+    }
+
+    private fun useExHentaiSite() {
+        siteContext = newSiteContext(server, cookieStore, clock, site = Site.EXHENTAI)
         repository = AccountRepositoryImpl(
             siteContext = siteContext,
             probeConfig = SessionProbeConfig(
@@ -91,6 +104,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun refreshMarksLoggedInUpdatesFlowAndSignOutClearsSession() = runBlocking {
+        useExHentaiSite()
         cookieStore.saveIdentityCookies("42", "hash", "ig")
         assertTrue(repository.isSignedIn())
         enqueueLoggedInHome()
@@ -116,6 +130,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun refreshFailureKeepsPreviousSessionStateAndCookies() = runBlocking {
+        useExHentaiSite()
         cookieStore.saveIdentityCookies("42", "hash", "ig")
         enqueueLoggedInHome()
         enqueueExPage()
@@ -138,6 +153,7 @@ class AccountRepositoryImplTest {
         assertEquals(SessionState.LOGGED_OUT, repository.refreshSession().successOrThrow())
         assertEquals(SessionState.LOGGED_OUT, repository.sessionState.first())
 
+        useExHentaiSite()
         enqueueLoggedInHome()
         server.enqueue(MockResponse().setResponseCode(403).setBody("forbidden"))
         assertEquals(SessionState.EXHENTAI_FORBIDDEN, repository.refreshSession().successOrThrow())
@@ -154,7 +170,6 @@ class AccountRepositoryImplTest {
             sites = listOf(Site.EHENTAI),
         )
         enqueueLoggedInHome()
-        enqueueExPage()
 
         assertEquals(SessionState.LOGGED_IN, repository.refreshSession().successOrThrow())
         val info = repository.accountInfo.first()
@@ -169,7 +184,6 @@ class AccountRepositoryImplTest {
     fun loggedOutSessionWithStoredIdentityIsReportedAsExpired() = runBlocking {
         cookieStore.saveIdentityCookies("42", "hash", "ig")
         enqueueLoggedInHome()
-        enqueueExPage()
         repository.refreshSession().successOrThrow()
         assertEquals("tester", repository.accountInfo.first().username)
 
@@ -199,6 +213,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun exhentaiForbiddenUpdatesAccountStatusWithUsername() = runBlocking {
+        useExHentaiSite()
         cookieStore.saveIdentityCookies("42", "hash", "ig")
         enqueueLoggedInHome()
         server.enqueue(MockResponse().setResponseCode(403).setBody("forbidden"))
@@ -207,6 +222,30 @@ class AccountRepositoryImplTest {
         val info = repository.accountInfo.first()
         assertEquals(AccountStatus.EXHENTAI_FORBIDDEN, info.status)
         assertEquals("tester", info.username)
+    }
+
+    @Test
+    fun eHentaiSiteDoesNotProbeExHentaiAndIgnoresExFailure() = runBlocking {
+        cookieStore.saveIdentityCookies("42", "hash", "ig")
+        enqueueLoggedInHome()
+
+        assertEquals(SessionState.LOGGED_IN, repository.refreshSession().successOrThrow())
+        assertEquals(AccountStatus.SIGNED_IN, repository.accountInfo.first().status)
+        assertEquals(1, server.requestCount)
+        assertEquals("/home.php", server.takeRequest().path)
+    }
+
+    @Test
+    fun switchingToExHentaiEnablesExHentaiProbe() = runBlocking {
+        useExHentaiSite()
+        cookieStore.saveIdentityCookies("42", "hash", "ig")
+        enqueueLoggedInHome()
+        server.enqueue(MockResponse().setResponseCode(500).setBody("error"))
+
+        assertTrue(repository.refreshSession().failureOrThrow() is AppError.Http)
+        assertEquals(2, server.requestCount)
+        assertEquals("/home.php", server.takeRequest().path)
+        assertEquals("/ex/", server.takeRequest().path)
     }
 
     @Test
@@ -295,10 +334,13 @@ class AccountRepositoryImplTest {
         )
     }
 
-    private fun profileRepository(usernameFile: File? = null): AccountRepositoryImpl {
+    private fun profileRepository(
+        usernameFile: File? = null,
+        site: Site = Site.EHENTAI,
+    ): AccountRepositoryImpl {
         cookieStore.saveIdentityCookies("42", "hash", "ig")
         return AccountRepositoryImpl(
-            siteContext = newSiteContext(server, cookieStore, clock),
+            siteContext = newSiteContext(server, cookieStore, clock, site = site),
             probeConfig = SessionProbeConfig(
                 eHomeUrl = server.url("/home.php").toString(),
                 exHomeUrl = server.url("/ex/").toString(),
@@ -311,7 +353,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun refreshResolvesUsernameFromForumsHomeWhenHomePageLacksName() = runBlocking {
-        val repo = profileRepository()
+        val repo = profileRepository(site = Site.EXHENTAI)
         enqueueLoggedInHomeWithoutUsername()
         enqueueExPage()
         enqueueHtmlResponse(
@@ -330,7 +372,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun refreshFollowsForumsProfileLinkToResolveDisplayName() = runBlocking {
-        val repo = profileRepository()
+        val repo = profileRepository(site = Site.EXHENTAI)
         enqueueLoggedInHomeWithoutUsername()
         enqueueExPage()
         enqueueHtmlResponse(
@@ -349,7 +391,7 @@ class AccountRepositoryImplTest {
 
     @Test
     fun refreshSkipsChallengeForumsPageWithoutUsername() = runBlocking {
-        val repo = profileRepository()
+        val repo = profileRepository(site = Site.EXHENTAI)
         enqueueLoggedInHomeWithoutUsername()
         enqueueExPage()
         enqueueHtmlResponse("<html><title>Just a moment...</title><div id=\"cf-chl\"></div></html>")
@@ -361,7 +403,7 @@ class AccountRepositoryImplTest {
     @Test
     fun resolvedUsernamePersistsAcrossInstancesAndClearsOnSignOut() = runBlocking {
         val usernameFile = File(tempFolder.root, "account_username.txt")
-        val first = profileRepository(usernameFile = usernameFile)
+        val first = profileRepository(usernameFile = usernameFile, site = Site.EXHENTAI)
         enqueueLoggedInHomeWithoutUsername()
         enqueueExPage()
         enqueueHtmlResponse(

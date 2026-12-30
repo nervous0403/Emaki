@@ -138,6 +138,24 @@ class SessionValidatorTest {
     }
 
     @Test
+    fun nullExHomeUrlSkipsExHentaiProbe() = runBlocking {
+        enqueueHtml("<html><body><p>You are currently logged in as: tester</p></body></html>")
+        val validator = validator()
+
+        assertEquals(
+            AppResult.Success(SessionState.LOGGED_IN),
+            validator.validate(
+                SessionProbeConfig(
+                    eHomeUrl = server.url("/home.php").toString(),
+                    exHomeUrl = null,
+                ),
+            ),
+        )
+        assertEquals(SessionState.LOGGED_IN, validator.state.value)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun ambiguousHomePageReturnsParseFailureWithoutChangingState() = runBlocking {
         saveKeepCookie()
         enqueueHtml("unexpected non-html payload")

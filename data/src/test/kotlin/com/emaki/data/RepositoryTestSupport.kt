@@ -13,6 +13,7 @@ import com.emaki.core.network.HttpClientFactory
 import com.emaki.core.network.HttpTimeouts
 import com.emaki.core.network.NetworkConfig
 import com.emaki.core.network.RetryPolicy
+import com.emaki.core.network.Site
 import com.emaki.core.network.SiteContext
 import com.emaki.core.network.SiteCookiePolicy
 import com.emaki.core.network.SiteProfile
@@ -60,6 +61,7 @@ internal fun newSiteContext(
     server: MockWebServer,
     cookieStore: CookieStore,
     clock: Clock,
+    site: Site = Site.EHENTAI,
 ): SiteContext {
     val baseUrl = server.url("/").toString()
     val factory = HttpClientFactory(
@@ -79,7 +81,7 @@ internal fun newSiteContext(
         cookieJar = cookieStore,
     )
     return SiteContext(
-        initialProfile = SiteProfile.EHENTAI.copy(
+        initialProfile = SiteProfile.of(site).copy(
             baseUrl = baseUrl,
             uconfigUrl = baseUrl + "uconfig.php",
         ),
