@@ -24,14 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Text
 import com.emaki.core.designsystem.components.FolioDialog
-import com.emaki.core.designsystem.components.FolioDrawerMenuButton
 import com.emaki.core.designsystem.components.FolioIconButton
-import com.emaki.core.designsystem.components.FolioKicker
 import com.emaki.core.designsystem.components.FolioSearchField
 import com.emaki.core.designsystem.components.FolioSheet
 import com.emaki.core.designsystem.components.FolioToastHost
@@ -220,6 +216,7 @@ private fun SingleColumnSettings(
                             title = stringResource(R.string.settings_title),
                             kicker = stringResource(R.string.settings_kicker),
                             titleStyle = FolioTypography.Display,
+                            startPadding = pageMargin,
                             actions = {
                                 FolioIconButton(
                                     icon = FolioIcons.Search,
@@ -284,44 +281,21 @@ private fun ExpandedSettings(
                 .width(FolioLayout.Tablet.SettingsListWidth)
                 .fillMaxHeight(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 12.dp, top = 6.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                val drawerMenu = LocalDrawerMenuAction.current
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                ) {
-                    FolioKicker(text = stringResource(R.string.settings_kicker))
-                    Spacer(Modifier.height(4.dp))
-                    // Drawer shells fuse the menu glyph into the title line (matches FolioTopBar):
-                    // glyph centered on the sidebar row icon column, title on the row text column.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (drawerMenu != null) {
-                            FolioDrawerMenuButton(
-                                onClick = drawerMenu,
-                                modifier = Modifier.testTag("nav_drawer_open"),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            text = stringResource(R.string.settings_title),
-                            style = FolioTypography.DisplayTablet,
-                            color = colors.text,
-                        )
-                    }
-                }
-                FolioIconButton(
-                    icon = FolioIcons.Search,
-                    contentDescription = stringResource(R.string.settings_search),
-                    onClick = actions.onOpenSearch,
-                    modifier = Modifier.testTag("settings_search"),
-                )
-            }
+            FolioTopBar(
+                title = stringResource(R.string.settings_title),
+                kicker = stringResource(R.string.settings_kicker),
+                titleStyle = FolioTypography.DisplayTablet,
+                startPadding = FolioLayout.Phone.PageMargin,
+                modifier = Modifier.offset(y = (-2).dp),
+                actions = {
+                    FolioIconButton(
+                        icon = FolioIcons.Search,
+                        contentDescription = stringResource(R.string.settings_search),
+                        onClick = actions.onOpenSearch,
+                        modifier = Modifier.testTag("settings_search"),
+                    )
+                },
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -483,7 +457,6 @@ private fun SettingsSearchPage(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = FolioTheme.colors
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
     val results = remember(state.searchQuery, state.searchResults, locale) {
@@ -500,40 +473,21 @@ private fun SettingsSearchPage(
             .fillMaxWidth()
             .testTag("settings_search_page"),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = pagePadding, end = 12.dp, top = if (expanded) 2.dp else 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                FolioKicker(text = stringResource(R.string.settings_kicker_search))
-                Spacer(Modifier.height(4.dp))
-                // Back arrow fuses into the title line like the drawer menu on top-level pages;
-                // the -8dp shift centers its glyph on the row icon column and starts the title
-                // on the row text column (page margin + 44dp).
-                Row(
-                    modifier = Modifier.offset(x = (-8).dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FolioIconButton(
-                        icon = FolioIcons.Back,
-                        contentDescription = stringResource(R.string.settings_back),
-                        onClick = actions.onCloseSearch,
-                        modifier = Modifier.testTag("settings_search_back"),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.settings_search_title),
-                        style = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
+        FolioTopBar(
+            title = stringResource(R.string.settings_search_title),
+            kicker = stringResource(R.string.settings_kicker_search),
+            titleStyle = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
+            startPadding = pagePadding,
+            modifier = Modifier.offset(y = if (expanded) (-6).dp else 0.dp),
+            navigation = {
+                FolioIconButton(
+                    icon = FolioIcons.Back,
+                    contentDescription = stringResource(R.string.settings_back),
+                    onClick = actions.onCloseSearch,
+                    modifier = Modifier.testTag("settings_search_back"),
+                )
+            },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
