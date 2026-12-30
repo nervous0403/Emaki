@@ -114,6 +114,7 @@ fun GalleryCommentsScreen(
                     title = stringResource(R.string.comments_title),
                     kicker = stringResource(R.string.comments_kicker),
                     titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+                    startPadding = pageMargin,
                     navigation = {
                         FolioIconButton(
                             icon = FolioIcons.Back,

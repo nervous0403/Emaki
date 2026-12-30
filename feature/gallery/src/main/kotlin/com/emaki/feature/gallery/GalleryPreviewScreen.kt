@@ -100,6 +100,7 @@ fun GalleryPreviewScreen(
                     title = stringResource(R.string.preview_title),
                     kicker = stringResource(R.string.preview_kicker),
                     titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+                    startPadding = pageMargin,
                     navigation = {
                         FolioIconButton(
                             icon = FolioIcons.Back,
