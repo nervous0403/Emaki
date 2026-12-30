@@ -17,12 +17,13 @@ enum class SessionState {
 
 data class SessionProbeConfig(
     val eHomeUrl: String = "https://e-hentai.org/home.php",
-    val exHomeUrl: String = "https://exhentai.org/",
+    /** When null, the ExHentai access probe is skipped. */
+    val exHomeUrl: String? = "https://exhentai.org/",
 )
 
 /**
  * Lightweight session probe: reads the E home page to tell logged-in from
- * logged-out, then probes ExHentai to detect the "Sad Panda" no-access state.
+ * logged-out, then optionally probes ExHentai to detect the "Sad Panda" no-access state.
  * Network/probe failures leave both [state] and stored cookies untouched.
  */
 class SessionValidator(
@@ -40,7 +41,7 @@ class SessionValidator(
     private val _username = MutableStateFlow<String?>(null)
     val username: StateFlow<String?> = _username.asStateFlow()
 
-    suspend fun validate(): AppResult<SessionState> {
+    suspend fun validate(probeConfig: SessionProbeConfig = this.probeConfig): AppResult<SessionState> {
         val httpClient = httpClientProvider()
         val homeResponse = when (val result = httpClient.execute(HttpRequest.get(probeConfig.eHomeUrl))) {
             is AppResult.Failure -> return result
@@ -55,8 +56,9 @@ class SessionValidator(
                 AppError.Parse(pageType = "session", missingFields = listOf("session_state")),
             )
         }
-        val resolved = if (homeState == SessionState.LOGGED_IN) {
-            when (val exResult = checkExAccess()) {
+        val exHomeUrl = probeConfig.exHomeUrl
+        val resolved = if (homeState == SessionState.LOGGED_IN && exHomeUrl != null) {
+            when (val exResult = checkExAccess(exHomeUrl)) {
                 is AppResult.Failure -> return exResult
                 is AppResult.Success -> exResult.value
             }
@@ -77,8 +79,8 @@ class SessionValidator(
         _username.value = null
     }
 
-    private suspend fun checkExAccess(): AppResult<SessionState> {
-        return when (val result = httpClientProvider().execute(HttpRequest.get(probeConfig.exHomeUrl))) {
+    private suspend fun checkExAccess(exHomeUrl: String): AppResult<SessionState> {
+        return when (val result = httpClientProvider().execute(HttpRequest.get(exHomeUrl))) {
             is AppResult.Failure -> {
                 if (result.error == AppError.Http(403)) {
                     AppResult.Success(SessionState.EXHENTAI_FORBIDDEN)
@@ -87,7 +89,7 @@ class SessionValidator(
                 }
             }
             is AppResult.Success -> {
-                val forbidden = isExForbidden(result.value)
+                val forbidden = isExForbidden(result.value, exHomeUrl)
                 AppResult.Success(if (forbidden) SessionState.EXHENTAI_FORBIDDEN else SessionState.LOGGED_IN)
             }
         }
@@ -132,12 +134,12 @@ class SessionValidator(
         return null
     }
 
-    private fun isExForbidden(response: RawResponse): Boolean {
+    private fun isExForbidden(response: RawResponse, exHomeUrl: String): Boolean {
         val contentType = response.header("Content-Type")?.lowercase(Locale.ROOT).orEmpty()
         if (contentType.startsWith("image/")) return true
         val disposition = response.header("Content-Disposition")?.lowercase(Locale.ROOT).orEmpty()
         if (disposition.contains("sadpanda")) return true
-        val expectedHost = probeConfig.exHomeUrl.toHttpUrlOrNull()?.host
+        val expectedHost = exHomeUrl.toHttpUrlOrNull()?.host
         val finalHost = response.url.toHttpUrlOrNull()?.host
         if (expectedHost != null && finalHost != null && !SiteCookiePolicy.matchesDomain(finalHost, expectedHost)) {
             return true
