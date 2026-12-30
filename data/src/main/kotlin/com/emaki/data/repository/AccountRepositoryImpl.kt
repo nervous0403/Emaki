@@ -7,6 +7,7 @@ import com.emaki.core.network.HttpRequest
 import com.emaki.core.network.SessionProbeConfig
 import com.emaki.core.network.SessionState as NetworkSessionState
 import com.emaki.core.network.SessionValidator
+import com.emaki.core.network.Site
 import com.emaki.core.network.SiteContext
 import com.emaki.core.network.SiteCookieNames
 import com.emaki.core.network.SiteProfile
@@ -34,7 +35,7 @@ import java.util.Locale
 
 class AccountRepositoryImpl(
     private val siteContext: SiteContext,
-    probeConfig: SessionProbeConfig = SessionProbeConfig(),
+    private val probeConfig: SessionProbeConfig = SessionProbeConfig(),
     private val connectivity: ConnectivityChecker = ConnectivityChecker { true },
     private val forumsUrl: String = AccountLogin.FORUMS_URL,
     private val usernameFile: File? = null,
@@ -153,7 +154,7 @@ class AccountRepositoryImpl(
 
     override suspend fun refreshSession(): AppResult<SessionState> {
         if (!connectivity.isOnline()) return AppResult.Failure(AppError.Offline)
-        return when (val result = validator.validate()) {
+        return when (val result = validator.validate(probeConfigForSite())) {
             is AppResult.Success -> {
                 val state = result.value.toDomain()
                 applySessionState(state)
@@ -165,6 +166,10 @@ class AccountRepositoryImpl(
             is AppResult.Failure -> result
         }
     }
+
+    /** Only probe ExHentai access when ExHentai is the active site. */
+    private fun probeConfigForSite(): SessionProbeConfig =
+        if (siteContext.site == Site.EXHENTAI) probeConfig else probeConfig.copy(exHomeUrl = null)
 
     /**
      * Best-effort fallback for username lookup when the session validator could not extract it.
