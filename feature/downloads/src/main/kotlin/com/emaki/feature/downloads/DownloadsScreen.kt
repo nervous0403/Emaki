@@ -180,9 +180,9 @@ private fun QueuePane(
         if (state.selectionMode && expanded) {
             // The expanded selection context bar replaces the header above this pane.
         } else if (state.selectionMode) {
-            DownloadsSelectionHeader(state, actions)
+            DownloadsSelectionHeader(state, actions, pageMargin)
         } else {
-            DownloadsTopBar(state, actions, compact)
+            DownloadsTopBar(state, actions, compact, pageMargin)
         }
         if (!state.selectionMode) {
             DownloadStatsRow(state = state, pageMargin = pageMargin)
@@ -262,11 +262,13 @@ private fun DownloadsTopBar(
     state: DownloadsUiState,
     actions: DownloadsActions,
     compact: Boolean,
+    pageMargin: Dp,
 ) {
     FolioTopBar(
         title = stringResource(R.string.downloads_title),
         kicker = stringResource(R.string.downloads_kicker),
         titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+        startPadding = pageMargin,
         actions = {
             FolioIconButton(
                 icon = FolioIcons.Sort,
@@ -290,11 +292,13 @@ private fun DownloadsTopBar(
 private fun DownloadsSelectionHeader(
     state: DownloadsUiState,
     actions: DownloadsActions,
+    pageMargin: Dp,
 ) {
     FolioTopBar(
         title = stringResource(R.string.downloads_selected_count, state.selectedTaskIds.size),
         kicker = stringResource(R.string.downloads_selection_kicker),
         titleStyle = FolioTypography.Title,
+        startPadding = pageMargin,
         showDrawerMenu = false,
         actions = {
             FolioPill(
