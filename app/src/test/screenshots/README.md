@@ -13,6 +13,7 @@
 | Robolectric / Roborazzi | 4.18.1 / 1.82.0（`sdk = [36]`） |
 | Compose BOM | 2026.06.01（Material 3 + Adaptive） |
 | 首次生成 | 2026-12-25，Windows 10 x64；CI 在 `ubuntu-latest` 使用同版本工具链执行 `verifyRoborazziDebug` |
+| 时区 | 单测 JVM 固定 `Asia/Shanghai`（`app/build.gradle.kts` 的 `unitTests.systemProperty("user.timezone")`），保证下载/书签时间文案跨平台一致 |
 | 夹具 | 固定日期 / 固定标题 / 无网络加载（封面与预览显示占位图） |
 
 ### 视口限定符与像素尺寸

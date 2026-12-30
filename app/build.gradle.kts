@@ -132,6 +132,7 @@ android {
         unitTests.all {
             it.minHeapSize = "64m"
             it.maxHeapSize = "512m"
+            it.systemProperty("user.timezone", "Asia/Shanghai")
         }
     }
 }
