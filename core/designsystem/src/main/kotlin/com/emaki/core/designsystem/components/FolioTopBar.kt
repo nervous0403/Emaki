@@ -28,9 +28,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emaki.core.designsystem.R
 import com.emaki.core.designsystem.icons.FolioIcons
+import com.emaki.core.designsystem.theme.FolioLayout
 import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 
@@ -95,13 +97,14 @@ fun FolioTopBar(
     titleMarquee: Boolean = false,
     navigation: (@Composable () -> Unit)? = null,
     showDrawerMenu: Boolean = true,
+    startPadding: Dp = FolioLayout.Phone.PageMargin,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val drawerMenu = if (showDrawerMenu && navigation == null) LocalDrawerMenuAction.current else null
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = startPadding, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(modifier = Modifier.weight(1f)) {
