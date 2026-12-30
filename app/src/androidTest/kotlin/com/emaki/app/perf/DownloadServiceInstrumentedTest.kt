@@ -18,6 +18,7 @@ import com.emaki.download.DownloadEnginePhase
 import com.emaki.download.DownloadEngineState
 import com.emaki.download.DownloadNotifications
 import com.emaki.download.DownloadServiceActions
+import com.emaki.download.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -79,8 +80,14 @@ class DownloadServiceInstrumentedTest {
         assertEquals(4, active.extras.getInt(Notification.EXTRA_PROGRESS_MAX))
         assertEquals(1, active.extras.getInt(Notification.EXTRA_PROGRESS))
         assertEquals(2, active.actions.size)
-        assertEquals("暂停", active.actions[0].title.toString())
-        assertEquals("取消", active.actions[1].title.toString())
+        assertEquals(
+            context.getString(R.string.download_notification_action_pause),
+            active.actions[0].title.toString(),
+        )
+        assertEquals(
+            context.getString(R.string.download_notification_action_cancel),
+            active.actions[1].title.toString(),
+        )
         manager.cancel(testNotificationId)
 
         val scenario = ActivityScenario.launch(ComponentActivity::class.java)
