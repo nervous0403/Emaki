@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_title">Account</string>
+    <string name="account_kicker">ACCOUNT · SESSION</string>
+    <string name="account_back">Back</string>
+    <string name="account_site_ehentai">E-Hentai</string>
+    <string name="account_site_exhentai">ExHentai</string>
+
+    <string name="account_status_unknown">Checking sign-in status…</string>
+    <string name="account_status_unknown_idle">Sign-in status not checked yet</string>
+    <string name="account_status_signed_out">Signed out</string>
+    <string name="account_status_signed_in">Signed in</string>
+    <string name="account_status_signed_in_format">Signed in · @%1$s</string>
+    <string name="account_status_expired">Session expired</string>
+    <string name="account_status_expired_format">Session expired · @%1$s</string>
+    <string name="account_status_loaded">Loaded</string>
+    <string name="account_subtitle_normal">%1$s · Session OK</string>
+    <string name="account_subtitle_expired">%1$s · Please sign in again</string>
+    <string name="account_subtitle_signed_out">%1$s · Browsing as a guest</string>
+    <string name="account_subtitle_unknown_loading">%1$s · Checking sign-in status</string>
+    <string name="account_subtitle_unknown_idle">%1$s · Refresh the session later</string>
+    <string name="account_expired_hint">Your sign-in cookie has expired. Sign in again to sync favorites and subscriptions.</string>
+    <string name="account_relogin">Sign in again</string>
+
+    <string name="account_section_session">Sign-in &amp; session</string>
+    <string name="account_web_login_title">Web sign-in</string>
+    <string name="account_web_login_subtitle">Sign in on the official site page; cookies are stored encrypted</string>
+    <string name="account_manual_title">Import cookies manually</string>
+    <string name="account_manual_subtitle">Edit cookies and display name</string>
+    <string name="account_refresh_title">Refresh session</string>
+    <string name="account_refresh_subtitle">Re-check sign-in status and site preferences</string>
+    <string name="account_sign_out_title">Sign out</string>
+    <string name="account_sign_out_subtitle">Clear local cookies, uconfig, and account cache</string>
+
+    <string name="account_section_site">Site &amp; preferences</string>
+    <string name="account_site_row">Current site</string>
+    <string name="account_uconfig_row">Site preferences (uconfig)</string>
+    <string name="account_uconfig_subtitle">Read from the site after sign-in and stored in cookies</string>
+    <string name="account_uconfig_default">Site default</string>
+    <string name="account_uconfig_image_size">Image size %1$s</string>
+    <string name="account_uconfig_result_count">%1$s per page</string>
+    <string name="account_uconfig_layout">Layout %1$s</string>
+    <string name="account_uconfig_excluded">Excluded languages %1$s</string>
+    <string name="account_uconfig_sep">" · "</string>
+    <string name="account_privacy_note">Cookies and uconfig are stored only on this device, encrypted; signing out clears them.</string>
+
+    <string name="account_notice_refresh_failed">Could not refresh session: %1$s</string>
+    <string name="account_notice_signed_out">Signed out. Cookies and account cache cleared.</string>
+    <string name="account_notice_sign_out_failed">Could not sign out: %1$s</string>
+    <string name="account_notice_cookies_importing">Cookies imported, validating session…</string>
+    <string name="account_notice_cookies_imported">Cookies imported and session validated.</string>
+    <string name="account_notice_manual_import_failed">Could not import cookies: %1$s</string>
+    <string name="account_notice_clipboard_empty">No recognizable cookie fields found. Check the content and try again.</string>
+    <string name="account_notice_dismiss">Dismiss</string>
+
+    <string name="account_manual_sheet_title">Import cookies manually</string>
+    <string name="account_manual_explain">After signing in on the site in a browser, copy ipb_member_id, ipb_pass_hash, and optionally igneous; or copy the full Cookie header and use “Parse from clipboard”. Cookies do not include a username; enter a display name below.</string>
+    <string name="account_manual_member_id_label">ipb_member_id</string>
+    <string name="account_manual_pass_hash_label">ipb_pass_hash</string>
+    <string name="account_manual_igneous_label">igneous (optional)</string>
+    <string name="account_manual_member_id_hint">Numeric account ID</string>
+    <string name="account_manual_pass_hash_hint">32-character lowercase hash</string>
+    <string name="account_manual_igneous_hint">May be left blank</string>
+    <string name="account_manual_username_label">Display name (optional)</string>
+    <string name="account_manual_username_hint">Cookies do not include a username; enter it here</string>
+    <string name="account_manual_error_empty">Required</string>
+    <string name="account_manual_error_member_id">Must be a numeric account ID</string>
+    <string name="account_manual_error_pass_hash">Must be 32 lowercase letters or digits</string>
+    <string name="account_manual_paste">Parse from clipboard</string>
+    <string name="account_manual_plaintext_show">Show plaintext</string>
+    <string name="account_manual_plaintext_hide">Hide plaintext</string>
+    <string name="account_manual_submit">Import and verify</string>
+    <string name="account_manual_submitting">Verifying…</string>
+    <string name="account_manual_cancel">Cancel</string>
+
+    <string name="account_sign_out_dialog_title">Sign out?</string>
+    <string name="account_sign_out_dialog_message">Local cookies, uconfig, and account cache will be cleared. Site requests will no longer carry the old cookies.</string>
+    <string name="account_sign_out_cancel">Cancel</string>
+    <string name="account_sign_out_confirm">Sign out</string>
+
+    <string name="account_error_network">Network connection failed. Check your connection and try again.</string>
+    <string name="account_error_timeout">Request timed out. Please try again later.</string>
+    <string name="account_error_http">The server returned an error. Please try again later.</string>
+    <string name="account_error_rate_limited">Too many requests. Please try again later.</string>
+    <string name="account_error_auth_required">Sign in required to access this content.</string>
+    <string name="account_error_site_challenge">The site requires verification. Try again later or switch networks.</string>
+    <string name="account_error_parse">Could not parse data.</string>
+    <string name="account_error_decode">Could not decode image.</string>
+    <string name="account_error_storage">Local storage read/write failed.</string>
+    <string name="account_error_offline">You are offline. Check your network connection.</string>
+    <string name="account_error_cancelled">Operation canceled.</string>
+
+    <string name="web_login_title">Web sign-in</string>
+    <string name="web_login_kicker">ACCOUNT · WEB LOGIN</string>
+    <string name="web_login_back">Back</string>
+    <string name="web_login_loading">Loading sign-in page…</string>
+    <string name="web_login_offline_title">You are offline</string>
+    <string name="web_login_offline_message">Check your network connection and try again; or go back to Account and import cookies manually.</string>
+    <string name="web_login_error_title">Could not load sign-in page</string>
+    <string name="web_login_error_message">Please try again, or open the sign-in page in the system browser; you can also go back to Account and import cookies manually.</string>
+    <string name="web_login_unavailable_title">Web sign-in unavailable</string>
+    <string name="web_login_unavailable_message">No WebView is available on this device. Open the sign-in page in the system browser, or go back to Account and import cookies manually.</string>
+    <string name="web_login_retry">Retry</string>
+    <string name="web_login_close">Close</string>
+    <string name="web_login_syncing">Signed in, syncing account info…</string>
+    <string name="web_login_loading_progress_desc">Page loading progress</string>
+    <string name="web_login_open_browser">Open in system browser</string>
+    <string name="web_login_open_browser_desc">Open the site sign-in page in the system browser</string>
+</resources>

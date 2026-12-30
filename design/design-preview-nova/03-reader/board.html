@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>03 · 阅读器 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">03 · 阅读器</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 03/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">03a · 手机 · 阅读浮层（单页 · 玻璃胶囊）</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">03b · 手机 · 阅读设置底部弹层（28dp）</div></div>
+    <div class="spec">
+      <div class="spec-h">03 · 阅读器 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>浮层与手势（GL 渲染层不动）</h3>
+        <div class="ci"><i></i><div>阅读区纯深底（<b>夜 NIGHT 主题 #0A0908</b>），页面居中；点击中部显隐浮层，左右点击翻页、长按出页面菜单</div></div>
+        <div class="ci"><i></i><div><b>顶部</b>：圆形返回 + 玻璃胶囊（宋体标题 + 等宽 <b>12 / 24</b>）+ 书签；<b>底部</b>：玻璃卡（进度滑条 + 目录 / 阅读设置 / 亮度 / 下一页）</div></div>
+        <div class="ci"><i></i><div>只保留朱砂强调（进度、当前工具）；玻璃 = 背景模糊 + 1px 高光描边，无重阴影</div></div>
+      </div>
+      <div class="sec">
+        <h3>阅读设置（底部弹层）</h3>
+        <div class="ci"><i></i><div>24dp 顶部圆角 + 手柄；<b>分段选择</b>（翻页方式 / 缩放 / 方向）、<b>细线滑条</b>（亮度 / 缓存）与开关行（常亮 / 状态栏 / 音量键 / 预加载）</div></div>
+        <div class="ci"><i></i><div>所有旧阅读设置项沿用，仅重排视觉；弹层可上滑展开为全屏设置页</div></div>
+      </div>
+      <div class="sec">
+        <h3>保留能力</h3>
+        <div class="ci"><i></i><div>HUD / 滑条面板 / 阅读器菜单 / 页面长按菜单 / 原图保存层 / 首次引导 / GL 兜底页 全部沿用功能与文案</div></div>
+      </div>
+      <div class="spec-foot">动效 150–250ms FastOutSlowIn：浮层淡入、底部弹层上滑、进度条渐变</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">03c · 平板（1280×800 · EXPANDED）· 双页对开（Folio Spread）+ 缩略带</div></div>
+    <div class="spec">
+      <div class="spec-h">03 · 阅读器 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>双页对开（Folio 的核心体验）</h3>
+        <div class="ci"><i></i><div>≥840dp 横屏且阅读模式为「双页」时，两页并排居中（每页 2:3、560dp 高），中缝 2dp 暗槽；阅读方向右→左时 <b>右页为第 12 页、左页为第 13 页</b></div></div>
+        <div class="ci"><i></i><div>单页/纵向滚动模式仍可用，设置项沿用（翻页方式 / 缩放 / 方向 / 亮度 / 缓存）</div></div>
+      </div>
+      <div class="sec">
+        <h3>HUD 重新排布</h3>
+        <div class="ci"><i></i><div><b>顶部</b>：返回 + 标题胶囊（12–13 / 24）+ 书签 / 更多（两侧贴边）</div></div>
+        <div class="ci"><i></i><div><b>底部</b>：居中的玻璃控制条（宽 640）—— 缩略带（当前对开朱砂描边）+ 进度滑条 + 目录 / 亮度 / 设置图标</div></div>
+        <div class="ci"><i></i><div>平板不再出现底部手势条冲突；HUD 距边 24dp 留白，双指缩放与单页模式行为不变</div></div>
+      </div>
+      <div class="sec">
+        <h3>实现提示</h3>
+        <div class="ci"><i></i><div>GLView 保留单页渲染，双页由 Compose 层并排两个 GL 画布或一次解码双页；避免新增内存峰值（沿用 SpiderQueen 预加载）</div></div>
+      </div>
+      <div class="spec-foot">风险：双页模式下预加载页数 ×2，需复用页缓存；性能不达标则回退单页居中</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<script>
+  document.getElementById('f1').innerHTML = Screens.readerPhone();
+  document.getElementById('f2').innerHTML = Screens.readerSheetPhone();
+  document.getElementById('t1').innerHTML = Screens.readerTablet();
+  (function () {
+    var b = document.getElementById('board');
+    var s = document.createElement('div');
+    s.id = '__size';
+    s.style.display = 'none';
+    s.textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

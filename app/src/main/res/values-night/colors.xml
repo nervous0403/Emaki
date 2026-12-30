@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色系统下的启动器图标：墨底 + 夜朱砂（与 Ink/Black 主题 primary 一致），E 与内框保持纸色 -->
+    <color name="ic_launcher_background">#12100E</color>
+    <color name="emaki_vermilion">#FF6B45</color>
+</resources>

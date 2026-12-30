@@ -1,0 +1,415 @@
+package com.emaki.feature.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emaki.core.designsystem.components.FolioSettingSegmentedRow
+import com.emaki.core.designsystem.components.FolioSettingSliderRow
+import com.emaki.core.designsystem.components.FolioSettingSwitchRow
+import com.emaki.core.designsystem.components.FolioSheet
+import com.emaki.core.designsystem.icons.FolioIcons
+import com.emaki.core.designsystem.theme.FolioShapes
+import com.emaki.core.designsystem.theme.FolioTheme
+import com.emaki.core.designsystem.theme.FolioTypography
+import com.emaki.core.designsystem.theme.hairlineBorder
+import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurningMode
+import com.emaki.domain.settings.ReadingDirection
+import com.emaki.domain.settings.ReadingSettings
+import kotlin.math.roundToInt
+
+@Composable
+internal fun ReaderSheetHeader(
+    title: String,
+    onClose: () -> Unit,
+    closeTag: String,
+    closeDescription: String,
+) {
+    val colors = FolioTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = FolioTypography.Section,
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClose)
+                .testTag(closeTag),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = FolioIcons.Close,
+                contentDescription = closeDescription,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ReaderSettingsSheet(
+    state: ReaderUiState,
+    actions: ReaderActions,
+) {
+    val reading = state.reading
+    val sheetScroll = rememberScrollState()
+    FolioSheet(
+        onDismissRequest = actions.onDismissOverlay,
+        skipPartiallyExpanded = true,
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(sheetScroll)
+                .testTag("reader_settings_sheet"),
+        ) {
+            ReaderSheetHeader(
+                title = stringResource(R.string.reader_settings_title),
+                onClose = actions.onDismissOverlay,
+                closeTag = "reader_settings_close",
+                closeDescription = stringResource(R.string.reader_settings_close),
+            )
+            Spacer(Modifier.height(4.dp))
+            FolioSettingSegmentedRow(
+                label = stringResource(R.string.reader_setting_page_mode),
+                options = listOf(
+                    stringResource(R.string.reader_setting_page_horizontal),
+                    stringResource(R.string.reader_setting_page_vertical),
+                    stringResource(R.string.reader_setting_page_double),
+                ),
+                selectedIndex = reading.pageTurningMode.ordinal,
+                onSelect = { index -> actions.onSetPageTurningMode(PageTurningMode.entries[index]) },
+                modifier = Modifier.testTag("reader_setting_page_mode"),
+            )
+            if (reading.pageTurningMode == PageTurningMode.DOUBLE_PAGE) {
+                Text(
+                    text = stringResource(
+                        if (state.spreadEnabled) {
+                            R.string.reader_setting_spread_active_hint
+                        } else {
+                            R.string.reader_setting_page_double_hint
+                        },
+                    ),
+                    style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                    color = FolioTheme.colors.textTertiary,
+                    modifier = Modifier
+                        .padding(start = 2.dp, bottom = 6.dp)
+                        .testTag("reader_setting_double_hint"),
+                )
+                FolioSettingSwitchRow(
+                    title = stringResource(R.string.reader_setting_spread_fallback),
+                    subtitle = stringResource(R.string.reader_setting_spread_fallback_desc),
+                    checked = state.spreadFallback,
+                    onCheckedChange = actions.onSetSpreadFallback,
+                    switchModifier = Modifier.testTag("reader_setting_spread_fallback"),
+                    showDivider = false,
+                )
+            }
+            FolioSettingSegmentedRow(
+                label = stringResource(R.string.reader_setting_scale),
+                options = listOf(
+                    stringResource(R.string.reader_setting_scale_fit_width),
+                    stringResource(R.string.reader_setting_scale_fit_height),
+                    stringResource(R.string.reader_setting_scale_original),
+                ),
+                selectedIndex = reading.scaleMode.ordinal,
+                onSelect = { index -> actions.onSetScaleMode(PageScaleMode.entries[index]) },
+                modifier = Modifier.testTag("reader_setting_scale"),
+            )
+            FolioSettingSegmentedRow(
+                label = stringResource(R.string.reader_setting_direction),
+                options = listOf(
+                    stringResource(R.string.reader_setting_direction_ltr),
+                    stringResource(R.string.reader_setting_direction_rtl),
+                ),
+                selectedIndex = reading.direction.ordinal,
+                onSelect = { index -> actions.onSetDirection(ReadingDirection.entries[index]) },
+                modifier = Modifier.testTag("reader_setting_direction"),
+            )
+            FolioSettingSliderRow(
+                label = stringResource(R.string.reader_setting_brightness),
+                valueText = stringResource(R.string.reader_setting_brightness_value, reading.brightnessPercent),
+                fraction = reading.brightnessPercent / 100f,
+                onScrub = { fraction -> actions.onSetBrightness((fraction * 100f).roundToInt()) },
+                onCommit = { fraction -> actions.onSetBrightness((fraction * 100f).roundToInt()) },
+                contentDescription = stringResource(R.string.reader_setting_brightness),
+                sliderModifier = Modifier.testTag("reader_setting_brightness_slider"),
+                showDivider = false,
+            )
+            HorizontalDivider(thickness = 1.dp, color = FolioTheme.colors.border)
+            FolioSettingSwitchRow(
+                title = stringResource(R.string.reader_setting_keep_screen_on),
+                subtitle = stringResource(R.string.reader_setting_keep_screen_on_desc),
+                checked = reading.keepScreenOn,
+                onCheckedChange = actions.onSetKeepScreenOn,
+                switchModifier = Modifier.testTag("reader_setting_keep_screen_on"),
+                showDivider = true,
+            )
+            FolioSettingSwitchRow(
+                title = stringResource(R.string.reader_setting_show_status_bar),
+                checked = reading.showStatusBar,
+                onCheckedChange = actions.onSetShowStatusBar,
+                switchModifier = Modifier.testTag("reader_setting_status_bar"),
+                showDivider = true,
+            )
+            FolioSettingSwitchRow(
+                title = stringResource(R.string.reader_setting_volume_keys),
+                subtitle = stringResource(R.string.reader_setting_volume_keys_desc),
+                checked = reading.volumeKeysTurnPage,
+                onCheckedChange = actions.onSetVolumeKeysTurnPage,
+                switchModifier = Modifier.testTag("reader_setting_volume_keys"),
+                showDivider = true,
+            )
+            FolioSettingSegmentedRow(
+                label = stringResource(R.string.reader_setting_cache_limit),
+                options = ReadingSettings.CACHE_LIMIT_OPTIONS.map { mb ->
+                    stringResource(R.string.reader_setting_cache_limit_option, mb)
+                },
+                selectedIndex = ReadingSettings.CACHE_LIMIT_OPTIONS.indexOf(reading.cacheLimitMb)
+                    .takeIf { it >= 0 }
+                    ?: ReadingSettings.CACHE_LIMIT_OPTIONS.indexOf(ReadingSettings.DEFAULT_CACHE_LIMIT_MB),
+                onSelect = { index -> actions.onSetCacheLimitMb(ReadingSettings.CACHE_LIMIT_OPTIONS[index]) },
+                modifier = Modifier.testTag("reader_setting_cache_limit"),
+            )
+            FolioSettingSwitchRow(
+                title = stringResource(R.string.reader_setting_preload),
+                subtitle = stringResource(R.string.reader_setting_preload_desc),
+                checked = reading.preloadNextPage,
+                onCheckedChange = actions.onSetPreloadNextPage,
+                switchModifier = Modifier.testTag("reader_setting_preload"),
+                showDivider = true,
+            )
+            FolioSettingSwitchRow(
+                title = stringResource(R.string.reader_setting_auto_turn),
+                subtitle = stringResource(R.string.reader_setting_auto_turn_desc),
+                checked = reading.autoTurnEnabled,
+                onCheckedChange = actions.onSetAutoTurnEnabled,
+                switchModifier = Modifier.testTag("reader_setting_auto_turn"),
+                showDivider = true,
+            )
+            FolioSettingSliderRow(
+                label = stringResource(R.string.reader_setting_auto_turn_interval),
+                valueText = stringResource(
+                    R.string.reader_setting_auto_turn_interval_value,
+                    reading.autoTurnIntervalSeconds,
+                ),
+                fraction = ReadingSettings.autoTurnIntervalFraction(reading.autoTurnIntervalSeconds),
+                onScrub = { fraction ->
+                    actions.onSetAutoTurnIntervalSeconds(ReadingSettings.autoTurnSecondsForFraction(fraction))
+                },
+                onCommit = { fraction ->
+                    actions.onSetAutoTurnIntervalSeconds(ReadingSettings.autoTurnSecondsForFraction(fraction))
+                },
+                contentDescription = stringResource(R.string.reader_setting_auto_turn_interval),
+                sliderModifier = Modifier.testTag("reader_setting_auto_turn_interval_slider"),
+                enabled = reading.autoTurnEnabled,
+                showDivider = true,
+                modifier = Modifier.testTag("reader_setting_auto_turn_interval"),
+            )
+            ReaderMenuRow(
+                title = stringResource(R.string.reader_setting_show_guide),
+                icon = FolioIcons.Book,
+                onClick = actions.onShowGuide,
+                modifier = Modifier.testTag("reader_setting_show_guide"),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+internal fun ReaderTocSheet(
+    state: ReaderUiState,
+    actions: ReaderActions,
+) {
+    val pages = state.readyPages ?: return
+    val colors = FolioTheme.colors
+    FolioSheet(
+        onDismissRequest = actions.onDismissOverlay,
+        skipPartiallyExpanded = true,
+    ) {
+        ReaderSheetHeader(
+            title = stringResource(R.string.reader_toc_title),
+            onClose = actions.onDismissOverlay,
+            closeTag = "reader_toc_close",
+            closeDescription = stringResource(R.string.reader_toc_close),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.reader_toc_subtitle, pages.size, state.currentPageNumber),
+            style = FolioTypography.Meta,
+            color = colors.textTertiary,
+        )
+        Spacer(Modifier.height(12.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 44.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .testTag("reader_toc_grid"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(count = pages.size, key = { index -> pages[index].index }) { index ->
+                val selected = index == state.currentIndex
+                val description = stringResource(R.string.reader_toc_page_desc, index + 1)
+                Box(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .clip(FolioShapes.Md)
+                        .background(if (selected) colors.primarySoft else colors.card)
+                        .hairlineBorder(
+                            if (selected) colors.primary else colors.border,
+                            FolioShapes.Md,
+                        )
+                        .clickable(role = Role.Button) { actions.onConfirmJump(index + 1) }
+                        .semantics { contentDescription = description }
+                        .testTag("reader_toc_page_${index + 1}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = (index + 1).toString(),
+                        style = FolioTypography.Mono.copy(fontSize = 12.sp),
+                        color = if (selected) colors.primary else colors.textSecondary,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+internal fun ReaderPageMenuSheet(
+    state: ReaderUiState,
+    actions: ReaderActions,
+) {
+    FolioSheet(
+        onDismissRequest = actions.onDismissOverlay,
+        skipPartiallyExpanded = true,
+    ) {
+        ReaderSheetHeader(
+            title = stringResource(R.string.reader_menu_title),
+            onClose = actions.onDismissOverlay,
+            closeTag = "reader_menu_close",
+            closeDescription = stringResource(R.string.reader_menu_close),
+        )
+        Spacer(Modifier.height(6.dp))
+        ReaderMenuRow(
+            title = stringResource(R.string.reader_menu_save_original),
+            icon = FolioIcons.Download,
+            onClick = actions.onSaveOriginal,
+            enabled = !state.exportBusy,
+            modifier = Modifier.testTag("reader_menu_save_original"),
+        )
+        ReaderMenuRow(
+            title = stringResource(R.string.reader_menu_share_original),
+            icon = FolioIcons.Share,
+            onClick = actions.onShareOriginal,
+            enabled = !state.exportBusy,
+            modifier = Modifier.testTag("reader_menu_share_original"),
+        )
+        ReaderMenuRow(
+            title = stringResource(R.string.reader_menu_jump),
+            icon = FolioIcons.Jump,
+            onClick = actions.onOpenJump,
+            modifier = Modifier.testTag("reader_menu_jump"),
+        )
+        ReaderMenuRow(
+            title = stringResource(
+                if (state.bookmarked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add,
+            ),
+            icon = FolioIcons.Bookmark,
+            onClick = {
+                actions.onToggleBookmark()
+                actions.onDismissOverlay()
+            },
+            modifier = Modifier.testTag("reader_menu_bookmark"),
+        )
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun ReaderMenuRow(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = FolioTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(FolioShapes.Sm)
+                .background(colors.card2),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) colors.textSecondary else colors.textSecondary.copy(alpha = 0.4f),
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
+            color = if (enabled) colors.text else colors.textTertiary,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = FolioIcons.ChevR,
+            contentDescription = null,
+            tint = colors.textTertiary,
+            modifier = Modifier.size(15.dp),
+        )
+    }
+}

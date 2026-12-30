@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>E-Hentai.org - My Tags</title></head>
+<body>
+<div class="stuffbox" id="outer">
+    <script type="text/javascript">
+var api_url = "https://api.e-hentai.org/api.php";
+var apiuid = 1000;
+var apikey = "test-api-key-0000";
+    </script>
+    <form id="tagset_form" action="" method="post">
+        <div id="tagset_outer">
+            <div>
+                <select onchange="change_tagset(this.value)">
+                    <option value="1" selected="selected">Tagset #1 (0)</option>
+                </select>
+            </div>
+            <div><label class="lc"><input type="checkbox" name="tagset_enable" id="tagset_enable" checked="checked"/><span></span> Enable</label></div>
+            <div><input type="text" name="tagset_color" id="tagcolor" value="" placeholder="#default"/></div>
+        </div>
+    </form>
+    <form id="usertag_form" action="" method="post">
+        <div id="usertags_outer">
+            <div id="usertag_0">
+                <div><input type="text" id="tagname_new" name="tagname_new" value=""/></div>
+                <div><label class="lc"><input type="checkbox" id="tagwatch_0" name="tagwatch_new"/><span></span> Watched</label></div>
+                <div><label class="lc"><input type="checkbox" id="taghide_0" name="taghide_new"/><span></span> Hidden</label></div>
+                <div><input type="text" id="tagcolor_0" name="tagcolor_new" value="" placeholder="#default"/></div>
+                <div><input type="text" id="tagweight_0" name="tagweight_new" value="10"/></div>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

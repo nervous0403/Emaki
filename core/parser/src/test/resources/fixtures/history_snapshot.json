@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "exportedAt": 1766480000000,
+  "entries": [
+    {
+      "gid": 3101249,
+      "token": "7fb0ea5a0e",
+      "title": "Sample History One",
+      "titleJpn": "サンプル履歴一",
+      "category": "Doujinshi",
+      "uploader": "alice",
+      "postedAt": "2024-01-02 03:04",
+      "thumbUrl": "https://ehgt.org/t/one.jpg",
+      "rating": 4.5,
+      "language": "Chinese",
+      "readPage": 12,
+      "totalPages": 42,
+      "lastReadAt": 1766400000000
+    },
+    {
+      "gid": 4391411,
+      "token": "b2c3d4e5f6",
+      "title": "Sample History Two",
+      "category": "MANGA",
+      "uploader": "bob",
+      "readPage": 99,
+      "totalPages": 20,
+      "lastReadAt": 1766300000000
+    },
+    {"gid": 0, "title": "Invalid entry without gid"}
+  ]
+}

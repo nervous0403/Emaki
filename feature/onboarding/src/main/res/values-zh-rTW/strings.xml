@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_kicker">EMAKI · 首次啟動</string>
+    <string name="onboarding_back">上一步</string>
+    <string name="onboarding_step_format">%1$d / %2$d</string>
+    <string name="onboarding_progress">引導進度</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_consent_continue">同意並繼續</string>
+    <string name="onboarding_finish">完成</string>
+    <string name="onboarding_decline">不同意並退出</string>
+    <string name="onboarding_notice_save_failed">儲存設定失敗，請重試。</string>
+    <string name="onboarding_notice_dismiss">關閉提示</string>
+
+    <string name="onboarding_consent_title">歡迎來到 Emaki</string>
+    <string name="onboarding_consent_subtitle">開始之前，請確認年齡與使用條款。</string>
+    <string name="onboarding_age_kicker">年齡提示 · 18+</string>
+    <string name="onboarding_age_body">Emaki 用於瀏覽與閱讀 E-Hentai / ExHentai 上的內容，其中可能包含成人內容。僅限年滿 18 週歲（或當地法定成年年齡）的使用者使用。</string>
+    <string name="onboarding_terms_kicker">使用條款與隱私</string>
+    <string name="onboarding_terms_item_1">Emaki 僅作為客戶端訪問網站公開頁面，不托管、不分發任何內容。</string>
+    <string name="onboarding_terms_item_2">登入通過網站官方網頁完成，Cookie 僅加密儲存在本機。</string>
+    <string name="onboarding_terms_item_3">不內置第三方統計、廣告或崩潰上報 SDK。</string>
+
+    <string name="onboarding_site_title">選擇網站</string>
+    <string name="onboarding_site_subtitle">網站選擇會立即生效，稍後可在設定中切換。</string>
+    <string name="onboarding_site_ehentai_title">E-Hentai</string>
+    <string name="onboarding_site_ehentai_subtitle">e-hentai.org · 主站，游客即可瀏覽</string>
+    <string name="onboarding_site_exhentai_title">ExHentai</string>
+    <string name="onboarding_site_exhentai_subtitle">exhentai.org · 需要已獲授權的帳號登入後訪問</string>
+    <string name="onboarding_site_note">選擇 ExHentai 時，未登入或權限不足會顯示 Sad Panda 提示。</string>
+    <string name="onboarding_selected">已選擇</string>
+    <string name="onboarding_not_selected">未選擇</string>
+
+    <string name="onboarding_appearance_title">選擇外觀</string>
+    <string name="onboarding_appearance_subtitle">點選後立即生效，可隨時在設定中更改。</string>
+    <string name="onboarding_theme_system">跟隨系統</string>
+    <string name="onboarding_theme_system_desc">淺色使用 Paper，深色使用 Ink</string>
+    <string name="onboarding_theme_paper">Paper</string>
+    <string name="onboarding_theme_paper_desc">暖紙淺色</string>
+    <string name="onboarding_theme_ink">Ink</string>
+    <string name="onboarding_theme_ink_desc">暖墨深色</string>
+    <string name="onboarding_theme_black">Black</string>
+    <string name="onboarding_theme_black_desc">純黑 OLED</string>
+
+    <string name="onboarding_preferences_title">隱私與安全</string>
+    <string name="onboarding_preferences_subtitle">最後一步：選擇統計偏好，並可選用應用安全鎖。</string>
+    <string name="onboarding_telemetry_title">匿名使用統計</string>
+    <string name="onboarding_telemetry_subtitle">可選 · 幫助改進 Emaki</string>
+    <string name="onboarding_telemetry_body">預設關閉。當前版本不包含任何第三方統計或崩潰上報 SDK；此選擇會被儲存，供後續版本按需啟用。</string>
+    <string name="onboarding_security_lock_title">應用安全鎖</string>
+    <string name="onboarding_security_lock_subtitle">使用設備的生物識別或鎖屏密碼保護 Emaki</string>
+    <string name="onboarding_security_lock_body">開啟時需要連續驗證兩次，關閉時需要驗證一次。冷啟動與從背景返回時會顯示鎖定遮罩。</string>
+    <string name="onboarding_lock_verifying">正在驗證…（第 %1$d / %2$d 次）</string>
+    <string name="onboarding_lock_retry">重試驗證</string>
+    <string name="onboarding_lock_failure_failed">驗證未通過，安全鎖未更改。</string>
+    <string name="onboarding_lock_failure_canceled">已取消驗證，安全鎖未更改。</string>
+    <string name="onboarding_lock_failure_unavailable">當前設備未設定生物識別或鎖屏密碼，無法更改安全鎖。</string>
+    <string name="onboarding_lock_failure_error">驗證失敗，請稍後重試。</string>
+
+    <string name="app_lock_kicker">EMAKI · LOCKED</string>
+    <string name="app_lock_title">Emaki 已鎖定</string>
+    <string name="app_lock_subtitle">驗證設備鎖屏憑據後繼續使用。</string>
+    <string name="app_lock_unlock">解鎖</string>
+    <string name="app_lock_verifying">正在驗證…</string>
+    <string name="app_lock_lockout">嘗試次數過多，請在 %1$d 秒後重試。</string>
+    <string name="app_lock_failure_failed">驗證未通過，請重試。</string>
+    <string name="app_lock_failure_canceled">已取消驗證，點擊解鎖重試。</string>
+    <string name="app_lock_failure_unavailable">當前設備未設定生物識別或鎖屏密碼，無法完成驗證。</string>
+    <string name="app_lock_failure_error">驗證失敗，請稍後重試。</string>
+</resources>

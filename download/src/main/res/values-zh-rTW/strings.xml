@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_notification_channel_name">下載</string>
+    <string name="download_notification_channel_desc">顯示下載佇列進度與暫停/取消操作</string>
+    <string name="download_notification_title">下載</string>
+    <string name="download_notification_preparing">正在準備下載…</string>
+    <string name="download_notification_resolving">正在解析頁面…</string>
+    <string name="download_notification_downloading">正在下載…</string>
+    <string name="download_notification_progress">已完成 %1$d / %2$d 頁</string>
+    <string name="download_notification_progress_percent">已完成 %1$d / %2$d 頁 · %3$d%%</string>
+    <string name="download_notification_waiting_network">等待網路連線…</string>
+    <string name="download_notification_paused">已暫停 · %1$d / %2$d 頁</string>
+    <string name="download_notification_paused_waiting_resume">下載已暫停，點擊繼續</string>
+    <string name="download_notification_action_pause">暫停</string>
+    <string name="download_notification_action_resume">繼續</string>
+    <string name="download_notification_action_cancel">取消</string>
+    <string name="archive_notification_title">歸檔 · %1$s</string>
+    <string name="archive_notification_requesting">正在請求歸檔…</string>
+    <string name="archive_notification_waiting">等待網站生成歸檔…</string>
+    <string name="archive_notification_downloading">正在下載歸檔…</string>
+    <string name="archive_notification_downloading_percent">正在下載歸檔… %1$d%%</string>
+    <string name="archive_notification_extracting">正在解包並匯入…</string>
+    <string name="archive_notification_completed">歸檔已匯入到下載</string>
+    <string name="archive_notification_failed">歸檔下載失敗，點按查看原因</string>
+    <string name="archive_notification_canceled">歸檔任務已取消</string>
+</resources>

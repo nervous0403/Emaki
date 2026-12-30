@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>ExHentai.org - My Tags</title></head>
+<body>
+<div class="stuffbox" id="outer">
+    <script type="text/javascript">
+var api_url = "https://api.e-hentai.org/api.php";
+var apiuid = 1000;
+var apikey = "test-api-key-0000";
+var tagset_color = "";
+var tagset_name = "Tagset #1";
+var baseurl = "https://exhentai.org/mytags";
+var default_color = "000000";
+    </script>
+
+    <form id="tagset_form" action="" method="post">
+        <div id="tagset_outer">
+            <div>
+                <select onchange="change_tagset(this.value)">
+                    <option value="1" selected="selected">Tagset #1 (3)</option>
+                </select>
+            </div>
+            <div><label class="lc" title="Enable flagging and watching for tags in this set"><input type="checkbox" name="tagset_enable" id="tagset_enable" checked="checked"/><span></span> Enable</label></div>
+            <div><input type="text" name="tagset_color" id="tagcolor" value="#123456" placeholder="#default" size="7" maxlength="7"/></div>
+        </div>
+    </form>
+
+    <form id="usertag_form" action="" method="post">
+        <div id="usertags_outer">
+            <div id="usertag_0">
+                <div><input type="text" id="tagname_new" name="tagname_new" value="" placeholder="Enter a single tag to flag, watch or hide"/></div>
+                <div><label class="lc"><input type="checkbox" id="tagwatch_0" name="tagwatch_new"/><span></span> Watched</label></div>
+                <div><label class="lc"><input type="checkbox" id="taghide_0" name="taghide_new"/><span></span> Hidden</label></div>
+                <div><input type="text" id="tagcolor_0" name="tagcolor_new" value="" placeholder="#default"/></div>
+                <div><input type="text" id="tagweight_0" name="tagweight_new" value="10"/></div>
+            </div>
+            <div id="usertag_3437">
+                <div><a href="https://exhentai.org/tag/language:chinese"><div id="tagpreview_3437" class="gt" title="language:chinese">chinese</div></a></div>
+                <div><label class="lc" title="Watch galleries with this tag"><input type="checkbox" id="tagwatch_3437" checked="checked"/><span></span> Watched</label></div>
+                <div><label class="lc" title="Hide galleries with this tag"><input type="checkbox" id="taghide_3437"/><span></span> Hidden</label></div>
+                <div><input type="text" id="tagcolor_3437" class="tagcolor" value="" placeholder="#default"/></div>
+                <div><input type="text" id="tagweight_3437" value="10"/></div>
+            </div>
+            <div id="usertag_24747">
+                <div><a href="https://exhentai.org/tag/character:ran+mouri"><div id="tagpreview_24747" class="gt" title="character:ran mouri">ran mouri</div></a></div>
+                <div><label class="lc" title="Watch galleries with this tag"><input type="checkbox" id="tagwatch_24747"/><span></span> Watched</label></div>
+                <div><label class="lc" title="Hide galleries with this tag"><input type="checkbox" id="taghide_24747" checked="checked"/><span></span> Hidden</label></div>
+                <div><input type="text" id="tagcolor_24747" class="tagcolor" value="#ff8800" placeholder="#default"/></div>
+                <div><input type="text" id="tagweight_24747" value="-5"/></div>
+            </div>
+            <div id="usertag_3698">
+                <div><a href="https://exhentai.org/tag/male:horse"><div id="tagpreview_3698" class="gt" title="male:horse">m:horse</div></a></div>
+                <div><label class="lc" title="Watch galleries with this tag"><input type="checkbox" id="tagwatch_3698"/><span></span> Watched</label></div>
+                <div><label class="lc" title="Hide galleries with this tag"><input type="checkbox" id="taghide_3698"/><span></span> Hidden</label></div>
+                <div><input type="text" id="tagcolor_3698" class="tagcolor" value="" placeholder="#default"/></div>
+                <div><input type="text" id="tagweight_3698" value="0"/></div>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

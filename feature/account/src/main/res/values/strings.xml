@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_title">账号</string>
+    <string name="account_kicker">ACCOUNT · SESSION</string>
+    <string name="account_back">返回</string>
+    <string name="account_site_ehentai">E-Hentai</string>
+    <string name="account_site_exhentai">ExHentai</string>
+
+    <string name="account_status_unknown">正在检查登录状态…</string>
+    <string name="account_status_unknown_idle">登录状态待确认</string>
+    <string name="account_status_signed_out">未登录</string>
+    <string name="account_status_signed_in">已登录</string>
+    <string name="account_status_signed_in_format">已登录 · @%1$s</string>
+    <string name="account_status_expired">登录已过期</string>
+    <string name="account_status_expired_format">登录已过期 · @%1$s</string>
+    <string name="account_status_loaded">已读取</string>
+    <string name="account_subtitle_normal">%1$s · 会话正常</string>
+    <string name="account_subtitle_expired">%1$s · 请重新登录</string>
+    <string name="account_subtitle_signed_out">%1$s · 游客浏览</string>
+    <string name="account_subtitle_unknown_loading">%1$s · 正在检查登录状态</string>
+    <string name="account_subtitle_unknown_idle">%1$s · 请稍后刷新会话</string>
+    <string name="account_expired_hint">登录 Cookie 已失效，请重新登录以同步收藏与订阅。</string>
+    <string name="account_relogin">重新登录</string>
+
+    <string name="account_section_session">登录与会话</string>
+    <string name="account_web_login_title">网页登录</string>
+    <string name="account_web_login_subtitle">在站点官方页面登录，Cookie 加密保存</string>
+    <string name="account_manual_title">手动导入 Cookie</string>
+    <string name="account_manual_subtitle">编辑 Cookie 与显示名</string>
+    <string name="account_refresh_title">刷新会话</string>
+    <string name="account_refresh_subtitle">重新探测登录状态与站点偏好</string>
+    <string name="account_sign_out_title">退出登录</string>
+    <string name="account_sign_out_subtitle">清除本机 Cookie、uconfig 与账号缓存</string>
+
+    <string name="account_section_site">站点与偏好</string>
+    <string name="account_site_row">当前站点</string>
+    <string name="account_uconfig_row">站点偏好（uconfig）</string>
+    <string name="account_uconfig_subtitle">登录后从站点读取，保存在 Cookie 中</string>
+    <string name="account_uconfig_default">站点默认</string>
+    <string name="account_uconfig_image_size">图片尺寸 %1$s</string>
+    <string name="account_uconfig_result_count">每页 %1$s</string>
+    <string name="account_uconfig_layout">布局 %1$s</string>
+    <string name="account_uconfig_excluded">排除语言 %1$s</string>
+    <string name="account_uconfig_sep">" · "</string>
+    <string name="account_privacy_note">Cookie 与 uconfig 仅加密保存在本机；退出登录后会一并清除。</string>
+
+    <string name="account_notice_refresh_failed">刷新会话失败：%1$s</string>
+    <string name="account_notice_signed_out">已退出登录，Cookie 与账号缓存已清除。</string>
+    <string name="account_notice_sign_out_failed">退出登录失败：%1$s</string>
+    <string name="account_notice_cookies_importing">Cookie 已导入，正在校验会话…</string>
+    <string name="account_notice_cookies_imported">Cookie 已导入并完成会话校验。</string>
+    <string name="account_notice_manual_import_failed">导入 Cookie 失败：%1$s</string>
+    <string name="account_notice_clipboard_empty">没有可识别的 Cookie 字段，请检查内容后重试。</string>
+    <string name="account_notice_dismiss">关闭提示</string>
+
+    <string name="account_manual_sheet_title">手动导入 Cookie</string>
+    <string name="account_manual_explain">在浏览器登录站点后，复制 ipb_member_id、ipb_pass_hash 与可选的 igneous；也可以复制完整 Cookie 后使用「从剪贴板解析」。Cookie 不含用户名，可在下方填写显示名。</string>
+    <string name="account_manual_member_id_label">ipb_member_id</string>
+    <string name="account_manual_pass_hash_label">ipb_pass_hash</string>
+    <string name="account_manual_igneous_label">igneous（可选）</string>
+    <string name="account_manual_member_id_hint">数字账号 ID</string>
+    <string name="account_manual_pass_hash_hint">32 位小写哈希</string>
+    <string name="account_manual_igneous_hint">可留空</string>
+    <string name="account_manual_username_label">显示名（可选）</string>
+    <string name="account_manual_username_hint">Cookie 不含用户名，可在此手动填写</string>
+    <string name="account_manual_error_empty">不能为空</string>
+    <string name="account_manual_error_member_id">应为纯数字账号 ID</string>
+    <string name="account_manual_error_pass_hash">应为 32 位小写字母或数字</string>
+    <string name="account_manual_paste">从剪贴板解析</string>
+    <string name="account_manual_plaintext_show">显示明文</string>
+    <string name="account_manual_plaintext_hide">隐藏明文</string>
+    <string name="account_manual_submit">导入并验证</string>
+    <string name="account_manual_submitting">验证中…</string>
+    <string name="account_manual_cancel">取消</string>
+
+    <string name="account_sign_out_dialog_title">退出登录？</string>
+    <string name="account_sign_out_dialog_message">将清除本机保存的 Cookie、uconfig 与账号缓存，站点请求将不再携带旧 Cookie。</string>
+    <string name="account_sign_out_cancel">取消</string>
+    <string name="account_sign_out_confirm">退出登录</string>
+
+    <string name="account_error_network">网络连接失败，请检查网络后重试。</string>
+    <string name="account_error_timeout">请求超时，请稍后重试。</string>
+    <string name="account_error_http">服务器返回异常状态，请稍后重试。</string>
+    <string name="account_error_rate_limited">请求过于频繁，请稍后重试。</string>
+    <string name="account_error_auth_required">需要登录后才能访问该内容。</string>
+    <string name="account_error_site_challenge">站点要求验证，请稍后重试或切换网络。</string>
+    <string name="account_error_parse">数据解析失败。</string>
+    <string name="account_error_decode">图片解码失败。</string>
+    <string name="account_error_storage">本地存储读写失败。</string>
+    <string name="account_error_offline">当前处于离线状态，请检查网络连接。</string>
+    <string name="account_error_cancelled">操作已取消。</string>
+
+    <string name="web_login_title">网页登录</string>
+    <string name="web_login_kicker">ACCOUNT · WEB LOGIN</string>
+    <string name="web_login_back">返回</string>
+    <string name="web_login_loading">正在加载登录页面…</string>
+    <string name="web_login_offline_title">当前处于离线状态</string>
+    <string name="web_login_offline_message">请检查网络连接后重试；也可以返回账号页改用手动 Cookie 导入。</string>
+    <string name="web_login_error_title">登录页面加载失败</string>
+    <string name="web_login_error_message">请重试，或用系统浏览器打开登录页；也可返回账号页改用手动 Cookie 导入。</string>
+    <string name="web_login_unavailable_title">无法打开网页登录</string>
+    <string name="web_login_unavailable_message">当前设备没有可用的 WebView，请用系统浏览器打开登录页，或返回账号页改用手动 Cookie 导入。</string>
+    <string name="web_login_retry">重试</string>
+    <string name="web_login_close">关闭</string>
+    <string name="web_login_syncing">登录成功，正在同步账号信息…</string>
+    <string name="web_login_loading_progress_desc">页面加载进度</string>
+    <string name="web_login_open_browser">用系统浏览器打开</string>
+    <string name="web_login_open_browser_desc">在系统浏览器中打开站点登录页</string>
+</resources>

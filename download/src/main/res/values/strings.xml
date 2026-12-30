@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_notification_channel_name">下载</string>
+    <string name="download_notification_channel_desc">显示下载队列进度与暂停/取消操作</string>
+    <string name="download_notification_title">下载</string>
+    <string name="download_notification_preparing">正在准备下载…</string>
+    <string name="download_notification_resolving">正在解析页面…</string>
+    <string name="download_notification_downloading">正在下载…</string>
+    <string name="download_notification_progress">已完成 %1$d / %2$d 页</string>
+    <string name="download_notification_progress_percent">已完成 %1$d / %2$d 页 · %3$d%%</string>
+    <string name="download_notification_waiting_network">等待网络连接…</string>
+    <string name="download_notification_paused">已暂停 · %1$d / %2$d 页</string>
+    <string name="download_notification_paused_waiting_resume">下载已暂停，点击继续</string>
+    <string name="download_notification_action_pause">暂停</string>
+    <string name="download_notification_action_resume">继续</string>
+    <string name="download_notification_action_cancel">取消</string>
+    <string name="archive_notification_title">归档 · %1$s</string>
+    <string name="archive_notification_requesting">正在请求归档…</string>
+    <string name="archive_notification_waiting">等待站点生成归档…</string>
+    <string name="archive_notification_downloading">正在下载归档…</string>
+    <string name="archive_notification_downloading_percent">正在下载归档… %1$d%%</string>
+    <string name="archive_notification_extracting">正在解包并导入…</string>
+    <string name="archive_notification_completed">归档已导入到下载</string>
+    <string name="archive_notification_failed">归档下载失败，点按查看原因</string>
+    <string name="archive_notification_canceled">归档任务已取消</string>
+</resources>

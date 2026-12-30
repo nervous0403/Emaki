@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>05 · 收藏与历史 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">05 · 收藏与历史</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 05/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">05a · 手机 · 收藏（纸 PAPER · 2 列网格 + 收藏夹药丸）</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">05b · 手机 · 历史（纸 PAPER · 日期分组 + 发丝进度）</div></div>
+    <div class="spec">
+      <div class="spec-h">05 · 收藏 / 历史 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>Library 三段式</h3>
+        <div class="ci"><i></i><div>收藏 / 历史 / 书签 合并为 Library 页面的<b>下划线文字 tab</b>，底部导航「收藏」常驻高亮；归档为第二层入口</div></div>
+        <div class="ci"><i></i><div><b>收藏夹</b>用药丸行（默认 / 画集 / 待读 + 新建），计数等宽；长按抽屉 / 收藏夹对话框沿用功能，视觉改 28dp 底部弹层</div></div>
+      </div>
+      <div class="sec">
+        <h3>卡片与列表</h3>
+        <div class="ci"><i></i><div>收藏复用 01 的<b>封面优先网格卡</b>（字段一致：标题 / 作者 / 页数 / 星 / 分类章 / 状态标签）</div></div>
+        <div class="ci"><i></i><div>历史改为<b>等宽日期眉题分组</b>（今天 · 2026-12-23 / 昨天 · 2026-12-22）+ 横向行：封面 46×61、标题、分类章、右侧等宽 12/24 + 2dp 朱砂进度发丝</div></div>
+        <div class="ci"><i></i><div>多选模式复用 04 的选择 Dock；清空全部收进顶栏垃圾桶 + 确认弹窗</div></div>
+      </div>
+      <div class="spec-foot">旧能力保留：云端收藏夹分页、本地 Room 收藏、多选批量移动/删除、搜索栏、跳页 / 日期跳转对话框</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">05c · 平板（1280×800 · EXPANDED · 墨 INK）· Rail + 5 列自适应封面网格</div></div>
+    <div class="spec">
+      <div class="spec-h">05 · 收藏 / 历史 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>大屏网格</h3>
+        <div class="ci"><i></i><div>内容区按 <b>Adaptive(minSize 176dp)</b> 列数生长：1280dp 下 5 列（这张图为 5 列 × 214dp 封面），1520dp+ 可到 6 列</div></div>
+        <div class="ci"><i></i><div>收藏夹药丸与多选 / 排序动作移至页头右侧；历史 tab 同结构切换为日期分组列表（内容最大宽 840 居中）</div></div>
+      </div>
+      <div class="sec">
+        <h3>深色 Ink 表现</h3>
+        <div class="ci"><i></i><div>暖墨底 #12100E + 卡片 #1D1A17 + 1px 发丝描边；不用投影，靠层阶与封面插画提亮；朱砂只出现在当前 tab 下划线、选中标与进度</div></div>
+      </div>
+      <div class="sec">
+        <h3>Adaptive 行为</h3>
+        <div class="ci"><i></i><div>600–839dp：rail + 3–4 列；≥840dp：rail + 4–6 列；悬停 / 键盘聚焦卡片描边高亮（平板配键盘）</div></div>
+      </div>
+      <div class="spec-foot">与 01 共用 NovaGalleryCard / 网格组件；收藏夹抽屉在 Expanded 下改为常驻左侧面板</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<script>
+  document.getElementById('f1').innerHTML = Screens.favoritesPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.historyPhone('paper');
+  document.getElementById('t1').innerHTML = Screens.libraryTablet('ink');
+  (function () {
+    var b = document.getElementById('board');
+    var s = document.createElement('div');
+    s.id = '__size';
+    s.style.display = 'none';
+    s.textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>02 · 画廊详情 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">02 · 画廊详情</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 02/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">02a · 手机 · 纸 PAPER 浅色</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">02b · 手机 · 墨 INK 深色</div></div>
+    <div class="spec">
+      <div class="spec-h">02 · 画廊详情 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>头图区（Editorial Hero）</h3>
+        <div class="ci"><i></i><div>返回 / 分享 / 更多改为 <b>无底圆形图标</b>；封面 118×157（圆角 10 + 轻投影）居左，右侧信息纵向排布</div></div>
+        <div class="ci"><i></i><div><b>分类原色章</b> → 宋体标题 21（3 行截断）→ 作者头像 + 日期（等宽）→ 5 星 + <b>4.60 (128)</b> 数值</div></div>
+        <div class="ci"><i></i><div><b>操作药丸行</b>：朱砂「阅读」主按钮 + 墨线「下载 / 收藏」+ 圆形「评分」；主次分明，不堆色</div></div>
+      </div>
+      <div class="sec">
+        <h3>正文分区（内联，不再跳子页）</h3>
+        <div class="ci"><i></i><div>语义点标签行（已下载 / 中文 / 已收藏）→ 发丝分隔 → <b>标签云</b>（分组标签 chip 沿用旧数据）</div></div>
+        <div class="ci"><i></i><div><b>简介</b>、<b>预览</b> 4 列（原 3 列缩略图）、<b>评论摘要</b>（作者 / 时间 / 点赞）；「全部评论 →」仍进入评论子页</div></div>
+        <div class="ci"><i></i><div>信息 / 评论 / 预览 / Torrent / 归档 / 分享 / 屏蔽上传者 等旧能力全部保留（子页沿用 NovaPageTopBar 视觉）</div></div>
+      </div>
+      <div class="sec">
+        <h3>主题</h3>
+        <div class="ci"><i></i><div>浅色：卡白 + 发丝描边 + 极轻阴影；深色：暖墨层阶 + 无阴影；封面插画始终是视觉重心</div></div>
+      </div>
+      <div class="spec-foot">信息字段 1:1 保留：页数 / 大小 / 语言 / 分类 / 发布时间 / 收藏数 / 上传者 / 标签分组 / 评分分布</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">02c · 平板（1280×800 · EXPANDED · 墨 INK）· 详情独立页（宽内容 840 居中）</div></div>
+    <div class="spec">
+      <div class="spec-h">02 · 画廊详情 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>双栏内联详情</h3>
+        <div class="ci"><i></i><div>从列表点开时详情在右栏就地展示（见 01c）；直接打开链接时展示本页：<b>Rail + 详情宽内容 840 居中</b>，不撑满 1280</div></div>
+        <div class="ci"><i></i><div>Hero 区封面放大至 <b>164×219</b>，标题 26 宋体；操作药丸行 + 星级 + 语义标签同手机端</div></div>
+      </div>
+      <div class="sec">
+        <h3>内容网格（1.45fr / 1fr）</h3>
+        <div class="ci"><i></i><div><b>主列</b>：标签云 → 简介 → 预览 4 列 → 评论（完整卡片：作者 / 时间 / 正文 / 点赞 / 回复）</div></div>
+        <div class="ci"><i></i><div><b>侧列</b>：信息卡（页数 / 大小 / 语言 / 分类 / 发布时间 / 收藏数）、上传者卡、更多操作列表（Torrent / 归档 / 书签 / 屏蔽）</div></div>
+      </div>
+      <div class="sec">
+        <h3>自适应行为</h3>
+        <div class="ci"><i></i><div>≥840dp：列表 + 详情并排，点击左卡切换右栏；600–839dp：rail + 单栏 push；&lt;600dp：单栏 push 无底部导航</div></div>
+        <div class="ci"><i></i><div>弹层（评分 / H@H / 种子 / 版本 / 屏蔽）在 Expanded 下改为居中对话框（20dp 圆角，最大宽 480）</div></div>
+      </div>
+      <div class="spec-foot">Compose：ListDetailPaneScaffold + 详情页受 840dp 最大宽约束；与 01 共享卡片与标签组件</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<script>
+  document.getElementById('f1').innerHTML = Screens.detailPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.detailPhone('ink');
+  document.getElementById('t1').innerHTML = Screens.detailTablet('ink');
+  (function () {
+    var b = document.getElementById('board');
+    var s = document.createElement('div');
+    s.id = '__size';
+    s.style.display = 'none';
+    s.textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

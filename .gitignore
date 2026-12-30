@@ -1,0 +1,46 @@
+# Gradle / Kotlin / Android build outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+captures/
+
+# Local machine & SDK configuration
+local.properties
+.sdk/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Signing & secrets
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing.properties
+google-services.json
+.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+*.log
+*.tmp
+tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini

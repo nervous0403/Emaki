@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>06 · 设置 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">06 · 设置</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 06/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">06a · 手机 · 设置首页（纸 PAPER）</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">06b · 手机 · 阅读设置（墨 INK · 分段 / 滑条 / 开关）</div></div>
+    <div class="spec">
+      <div class="spec-h">06 · 设置 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>分组与行样式</h3>
+        <div class="ci"><i></i><div>去掉独立卡片分组：<b>眉题分组（通用 / 站点与网络 / 高级）+ 发丝分隔行</b>；行 = 32dp 图标底（卡 2 色，强调项朱砂软底）+ 标题 / 说明 + 等宽值 + 细箭头</div></div>
+        <div class="ci"><i></i><div>顶部 <b>账号条</b>：头像 + 登录状态 + 站点信息，点击进入账号页（登录 / Cookie / WebView 沿用）</div></div>
+      </div>
+      <div class="sec">
+        <h3>控件语言</h3>
+        <div class="ci"><i></i><div><b>分段选择</b>（翻页方式 / 缩放 / 方向）比下拉更直观；<b>3dp 细线滑条</b>（亮度 / 缓存）朱砂填充 + 圆点手柄</div></div>
+        <div class="ci"><i></i><div>开关 = 40×24 药丸，开启朱砂底 + 暖白圆点；所有旧设置项与文案 1:1 保留（阅读 / 下载 / EH / 高级 / 关于）</div></div>
+        <div class="ci"><i></i><div>设置搜索建议保留在页头图标；对话框统一 20dp 圆角居中卡片 + 药丸按钮（大纲：确认朱砂 / 取消墨线）</div></div>
+      </div>
+      <div class="spec-foot">设置数据层不变：SettingsRepository + 分组清单/行组件从 NovaSettingRow 演进为 FolioSettingRow</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">06c · 平板（1280×800 · EXPANDED · 纸 PAPER）· 分类列表 + 内容双栏（Canonical）</div></div>
+    <div class="spec">
+      <div class="spec-h">06 · 设置 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>Canonical 双栏</h3>
+        <div class="ci"><i></i><div><b>左栏 336dp</b>：账号条 + 分类列表（通用 / 阅读 / 下载 / 站点与网络 / 高级 / 关于），选中 = 白卡 + 发丝描边 + 朱砂左标</div></div>
+        <div class="ci"><i></i><div><b>右栏</b>：内容列最大宽 620 靠左，避免大屏行过长；分段 / 滑条 / 开关在宽行内右对齐</div></div>
+      </div>
+      <div class="sec">
+        <h3>Adaptive 行为</h3>
+        <div class="ci"><i></i><div>&lt;600dp：底部导航「更多」进入设置单栏列表 → push 子页；600–839dp：rail + 单栏；≥840dp：rail + 分类双栏</div></div>
+        <div class="ci"><i></i><div>首次启动 / 登录 / 安全锁页面复用同一套卡片、输入框与药丸按钮（不单独出图）</div></div>
+      </div>
+      <div class="spec-foot">Compose：ListDetailPaneScaffold(canonical) + NavigationSuiteScaffold 切换底部导航 ↔ Rail</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<script>
+  document.getElementById('f1').innerHTML = Screens.settingsPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.readingSettingsPhone('ink');
+  document.getElementById('t1').innerHTML = Screens.settingsTablet('paper');
+  (function () {
+    var b = document.getElementById('board');
+    var s = document.createElement('div');
+    s.id = '__size';
+    s.style.display = 'none';
+    s.textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

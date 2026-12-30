@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>04 · 下载 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">04 · 下载</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 04/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">04a · 手机 · 下载列表（纸 PAPER）</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">04b · 手机 · 选择模式（墨 INK · 底部选择 Dock）</div></div>
+    <div class="spec">
+      <div class="spec-h">04 · 下载 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>页头与统计</h3>
+        <div class="ci"><i></i><div>眉题 + 宋体「下载」；<b>统计条</b>改为发丝上下边 + 竖分隔：宋体大数字（进行中朱砂 / 已完成 / 占用空间）+ 等宽小标签，去掉卡片块</div></div>
+        <div class="ci"><i></i><div><b>状态筛选</b>改为下划线文字 tab（全部 / 下载中 / 已完成 / 失败，带等宽计数）；<b>下载标签</b>为墨色药丸（选中反白）+ 管理入口</div></div>
+      </div>
+      <div class="sec">
+        <h3>下载卡片</h3>
+        <div class="ci"><i></i><div>封面 56×75 + 标题（单行省略）+ 元信息（分类 · 页数 · 标签）+ 状态动作（圆形暂停 / 完成勾选）</div></div>
+        <div class="ci"><i></i><div><b>3dp 发丝进度条</b>（朱砂渐变）+ 等宽脚注：已下载 / 总大小 · 速度 | 剩余时间</div></div>
+      </div>
+      <div class="sec">
+        <h3>选择模式</h3>
+        <div class="ci"><i></i><div>顶栏变「已选 N 项」+ 全选 / 关闭；卡片左上出现朱砂勾选圆点</div></div>
+        <div class="ci"><i></i><div><b>墨色 Dock</b>（18dp 圆角）：已选摘要 + 开始 / 暂停 / 删除 / 移动 / 随机 / 排序 六格；删除用朱砂高亮</div></div>
+        <div class="ci"><i></i><div>长按进入选择；排序 / 筛选 / 重命名 / 搜索 / 导入 等旧对话框改 20dp 卡片式居中弹窗或底部弹层</div></div>
+      </div>
+      <div class="spec-foot">保留：拖拽排序、阅读进度、导入（本地 / 归档）、分页栏（46dp 浮层改发丝样式）、打开画廊详情</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">04c · 平板（1280×800 · EXPANDED · 纸 PAPER）· 队列列表 + 任务详情副栏</div></div>
+    <div class="spec">
+      <div class="spec-h">04 · 下载 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>双栏任务视图</h3>
+        <div class="ci"><i></i><div><b>左栏 404dp</b>：统计（紧凑）+ 状态 tab + 队列卡片；选中项朱砂左标 + 描边卡片</div></div>
+        <div class="ci"><i></i><div><b>右栏详情</b>：封面 128×171 + 宋体标题 + 作者 / 页数 / 标签；<b>宋体大号进度 45%</b> + 4dp 进度条 + 等宽速度 / 剩余</div></div>
+        <div class="ci"><i></i><div>操作药丸：暂停（朱砂）/ 停止 / 打开目录 / 删除；下方「已下载页」8 列缩略图 + 「下载标签」管理</div></div>
+        <div class="ci"><i></i><div>右侧任务信息卡：状态 / 已完成页 / 速度 / 已用时 / 保存位置 / 添加时间</div></div>
+      </div>
+      <div class="sec">
+        <h3>Adaptive 行为</h3>
+        <div class="ci"><i></i><div>&lt;840dp：单栏队列 + push 详情；Expanded：并排；选择模式在 Expanded 下 Dock 改为 <b>顶栏上下文操作条</b>（已选 N 项 + 动作）</div></div>
+      </div>
+      <div class="spec-foot">数据层不变：DownloadRepository Flow / 下载队列 Room / 状态机 / 标签计数全部复用</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<script>
+  document.getElementById('f1').innerHTML = Screens.dlPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.dlPhone('ink', { selection: true });
+  document.getElementById('t1').innerHTML = Screens.downloadsTablet('paper');
+  (function () {
+    var b = document.getElementById('board');
+    var s = document.createElement('div');
+    s.id = '__size';
+    s.style.display = 'none';
+    s.textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

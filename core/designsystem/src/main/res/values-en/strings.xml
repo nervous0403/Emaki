@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="folio_rating_description">Rating %1$s</string>
+    <string name="folio_pinned">Pinned</string>
+    <string name="folio_jump_title">Jump to page</string>
+    <string name="folio_jump_placeholder">Enter page number</string>
+    <string name="folio_jump_error_invalid">Enter a valid page number</string>
+    <string name="folio_jump_range_hint">Page range 1–%1$d</string>
+    <string name="folio_jump_error_range">Page out of range (1–%1$d)</string>
+    <string name="folio_jump_cancel">Cancel</string>
+    <string name="folio_jump_confirm">Go</string>
+    <string name="folio_date_jump_title">Jump to date</string>
+    <string name="folio_date_jump_1d">Yesterday</string>
+    <string name="folio_date_jump_3d">3 days ago</string>
+    <string name="folio_date_jump_1w">1 week ago</string>
+    <string name="folio_date_jump_2w">2 weeks ago</string>
+    <string name="folio_date_jump_1m">1 month ago</string>
+    <string name="folio_date_jump_6m">6 months ago</string>
+    <string name="folio_date_jump_1y">1 year ago</string>
+    <string name="folio_date_jump_2y">2 years ago</string>
+    <string name="folio_date_jump_pick_date">Pick a date</string>
+    <string name="folio_date_jump_date_placeholder">YYYY-MM-DD</string>
+    <string name="folio_date_jump_error_date">Enter a valid date (YYYY-MM-DD)</string>
+    <string name="folio_date_jump_error_range" tools:ignore="TypographyDashes">Date out of range (2007-03-20 to today)</string>
+    <string name="folio_selection_count">%1$d selected</string>
+    <string name="folio_selection_select_all">Select all</string>
+    <string name="folio_selection_clear">Cancel</string>
+    <string name="folio_selection_exit">Exit selection</string>
+    <string name="folio_open_drawer">Open navigation drawer</string>
+</resources>

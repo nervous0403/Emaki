@@ -1,0 +1,273 @@
+package com.emaki.core.database
+
+import android.app.Application
+import android.content.Context
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.emaki.core.database.entity.DownloadLabelEntity
+import com.emaki.core.database.entity.HistoryEntryEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [36])
+class DatabaseMigrationTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        EmakiDatabase::class.java,
+        emptyList(),
+        DatabaseTestSupport.PathSafeOpenHelperFactory(),
+    )
+
+    private val createdDatabases = mutableListOf<String>()
+
+    @After
+    fun tearDown() {
+        createdDatabases.forEach { context.deleteDatabase(it) }
+    }
+
+    private fun newDbName(prefix: String): String =
+        "$prefix-${System.nanoTime()}.db".also { createdDatabases += it }
+
+    @Test
+    fun exportedV1SchemaCreatesAllTables() {
+        val db = helper.createDatabase(newDbName("v1-schema"), 1)
+        try {
+            val tables = mutableSetOf<String>()
+            db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'table' " +
+                    "AND name NOT LIKE 'sqlite_%' " +
+                    "AND name != 'android_metadata' AND name != 'room_master_table'",
+            ).use { cursor ->
+                while (cursor.moveToNext()) tables += cursor.getString(0)
+            }
+            assertEquals(EXPECTED_TABLES, tables)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun databaseCreatedFromExportedSchemaOpensWithProductionBuilder() = runBlocking {
+        val dbName = newDbName("v1-open")
+        helper.createDatabase(dbName, 1).close()
+
+        val db = EmakiDatabase.create(context, dbName)
+        try {
+            assertTrue(db.downloadDao().getLabels().isEmpty())
+            db.maintenanceDao().clearCache()
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun productionBuilderSeedsDefaultLabelAndPersistsDataAcrossReopen() = runBlocking {
+        val dbName = newDbName("reopen")
+        val first = EmakiDatabase.create(context, dbName)
+        try {
+            val labels = first.downloadDao().getLabels()
+            assertEquals(1, labels.size)
+            assertEquals(DownloadLabelEntity.DEFAULT_ID, labels.single().id)
+            assertEquals(DownloadLabelEntity.DEFAULT_NAME, labels.single().name)
+            assertTrue(labels.single().isDefault)
+            first.historyDao().upsert(
+                HistoryEntryEntity(
+                    gid = 42L,
+                    title = "Persisted",
+                    readPage = 3,
+                    totalPages = 10,
+                    lastReadAt = 5_000L,
+                ),
+            )
+        } finally {
+            first.close()
+        }
+
+        val second = EmakiDatabase.create(context, dbName)
+        try {
+            val entry = second.historyDao().getByGid(42L)
+            assertEquals("Persisted", entry?.title)
+            assertEquals(3, entry?.readPage)
+            assertEquals(1, second.downloadDao().getLabels().count { it.isDefault })
+            val journalMode = second.openHelper.readableDatabase
+                .query("PRAGMA journal_mode")
+                .use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getString(0)
+                }
+            assertEquals("wal", journalMode.lowercase())
+        } finally {
+            second.close()
+        }
+    }
+
+    @Test
+    fun migrationRegistryCoversEveryVersionStepContiguously() {
+        val registered = EmakiDatabaseMigrations.ALL.map { it.startVersion to it.endVersion }
+        val expected = (1 until EmakiDatabase.VERSION).map { it to it + 1 }
+        assertEquals(
+            "Every schema version step needs one Migration in EmakiDatabaseMigrations.ALL",
+            expected,
+            registered,
+        )
+    }
+
+    @Test
+    fun migration1To2PreservesDownloadsAndAddsRetryCounters() {
+        val dbName = newDbName("migrate-1-2")
+        helper.createDatabase(dbName, 1).use { db ->
+            db.execSQL(
+                "INSERT INTO download_labels (id, name, is_default, sort_order, created_at) " +
+                    "VALUES (1, '默认', 1, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO download_tasks " +
+                    "(id, gid, token, title, category, page_count, label_id, status, sort_order, " +
+                    "created_at, updated_at) " +
+                    "VALUES (10, 123, 'tok', 'Legacy task', 'MANGA', 2, 1, 'DOWNLOADING', 0, 100, 100)",
+            )
+            db.execSQL(
+                "INSERT INTO download_pages (id, task_id, page_index, status, updated_at) " +
+                    "VALUES (20, 10, 0, 'DONE', 100), (21, 10, 1, 'DOWNLOADING', 100)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            2,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query(
+                "SELECT id, gid, token, title, status, retry_count FROM download_tasks WHERE id = 10",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(10L, cursor.getLong(0))
+                assertEquals(123L, cursor.getLong(1))
+                assertEquals("tok", cursor.getString(2))
+                assertEquals("Legacy task", cursor.getString(3))
+                assertEquals("DOWNLOADING", cursor.getString(4))
+                assertEquals(0, cursor.getInt(5))
+            }
+            db.query(
+                "SELECT id, status, attempt_count FROM download_pages WHERE task_id = 10 ORDER BY id",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("DONE", cursor.getString(1))
+                assertEquals(0, cursor.getInt(2))
+                assertTrue(cursor.moveToNext())
+                assertEquals("DOWNLOADING", cursor.getString(1))
+                assertEquals(0, cursor.getInt(2))
+            }
+        }
+    }
+
+    @Test
+    fun migration2To3AddsNullableSourceGidAndPreservesTasks() {
+        val dbName = newDbName("migrate-2-3")
+        helper.createDatabase(dbName, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO download_labels (id, name, is_default, sort_order, created_at) " +
+                    "VALUES (1, '默认', 1, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO download_tasks " +
+                    "(id, gid, token, title, category, page_count, label_id, status, sort_order, " +
+                    "retry_count, created_at, updated_at) " +
+                    "VALUES (10, 123, 'tok', 'Imported task', 'MANGA', 2, 1, 'COMPLETED', 0, 0, 100, 100)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            3,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query(
+                "SELECT id, title, status, source_gid FROM download_tasks WHERE id = 10",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(10L, cursor.getLong(0))
+                assertEquals("Imported task", cursor.getString(1))
+                assertEquals("COMPLETED", cursor.getString(2))
+                assertTrue(cursor.isNull(3))
+            }
+            db.execSQL("UPDATE download_tasks SET source_gid = 4373431 WHERE id = 10")
+            db.query("SELECT source_gid FROM download_tasks WHERE id = 10").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(4373431L, cursor.getLong(0))
+            }
+        }
+    }
+
+    @Test
+    fun migration3To4AddsNullablePostedAtAndPreservesTasks() {
+        val dbName = newDbName("migrate-3-4")
+        helper.createDatabase(dbName, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO download_labels (id, name, is_default, sort_order, created_at) " +
+                    "VALUES (1, '默认', 1, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO download_tasks " +
+                    "(id, gid, token, title, category, page_count, label_id, status, sort_order, " +
+                    "retry_count, created_at, updated_at, source_gid) " +
+                    "VALUES (10, 123, 'tok', 'Timed task', 'MANGA', 2, 1, 'COMPLETED', 0, 0, 100, 100, 4373431)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            4,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query(
+                "SELECT id, title, source_gid, posted_at FROM download_tasks WHERE id = 10",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(10L, cursor.getLong(0))
+                assertEquals("Timed task", cursor.getString(1))
+                assertEquals(4373431L, cursor.getLong(2))
+                assertTrue(cursor.isNull(3))
+            }
+            db.execSQL("UPDATE download_tasks SET posted_at = '2026-12-21 22:10' WHERE id = 10")
+            db.query("SELECT posted_at FROM download_tasks WHERE id = 10").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("2026-12-21 22:10", cursor.getString(0))
+            }
+        }
+    }
+
+    private companion object {
+        val EXPECTED_TABLES = setOf(
+            "gallery_summaries",
+            "gallery_details",
+            "search_history",
+            "quick_search",
+            "tag_definitions",
+            "history_entries",
+            "bookmarks",
+            "favorite_folders",
+            "favorite_galleries",
+            "subscriptions",
+            "uploader_blocks",
+            "download_labels",
+            "download_tasks",
+            "download_pages",
+        )
+    }
+}

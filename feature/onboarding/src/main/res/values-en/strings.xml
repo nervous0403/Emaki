@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_kicker">EMAKI · FIRST LAUNCH</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_step_format">%1$d / %2$d</string>
+    <string name="onboarding_progress">Onboarding progress</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_consent_continue">Agree and continue</string>
+    <string name="onboarding_finish">Finish</string>
+    <string name="onboarding_decline">Decline and exit</string>
+    <string name="onboarding_notice_save_failed">Could not save settings, please try again.</string>
+    <string name="onboarding_notice_dismiss">Dismiss</string>
+
+    <string name="onboarding_consent_title">Welcome to Emaki</string>
+    <string name="onboarding_consent_subtitle">Before you start, confirm your age and review the terms.</string>
+    <string name="onboarding_age_kicker">AGE NOTICE · 18+</string>
+    <string name="onboarding_age_body">Emaki browses and reads content on E-Hentai / ExHentai, which may include adult content. For users aged 18 or older (or the legal adult age in your region).</string>
+    <string name="onboarding_terms_kicker">TERMS &amp; PRIVACY</string>
+    <string name="onboarding_terms_item_1">Emaki is only a client for public site pages; it does not host or distribute any content.</string>
+    <string name="onboarding_terms_item_2">Sign-in happens on the official site page; cookies are stored only on this device, encrypted.</string>
+    <string name="onboarding_terms_item_3">No third-party analytics, ads, or crash reporting SDKs are bundled.</string>
+
+    <string name="onboarding_site_title">Choose a site</string>
+    <string name="onboarding_site_subtitle">Your site choice takes effect immediately and can be changed later in Settings.</string>
+    <string name="onboarding_site_ehentai_title">E-Hentai</string>
+    <string name="onboarding_site_ehentai_subtitle">e-hentai.org · Main site, browsable as a guest</string>
+    <string name="onboarding_site_exhentai_title">ExHentai</string>
+    <string name="onboarding_site_exhentai_subtitle">exhentai.org · Requires an authorized account</string>
+    <string name="onboarding_site_note">When ExHentai is selected, guests or accounts without access see the Sad Panda notice.</string>
+    <string name="onboarding_selected">Selected</string>
+    <string name="onboarding_not_selected">Not selected</string>
+
+    <string name="onboarding_appearance_title">Choose appearance</string>
+    <string name="onboarding_appearance_subtitle">Tap to apply instantly; you can change it anytime in Settings.</string>
+    <string name="onboarding_theme_system">Follow system</string>
+    <string name="onboarding_theme_system_desc">Paper in light mode, Ink in dark mode</string>
+    <string name="onboarding_theme_paper">Paper</string>
+    <string name="onboarding_theme_paper_desc">Warm light paper</string>
+    <string name="onboarding_theme_ink">Ink</string>
+    <string name="onboarding_theme_ink_desc">Warm dark ink</string>
+    <string name="onboarding_theme_black">Black</string>
+    <string name="onboarding_theme_black_desc">Pure black OLED</string>
+
+    <string name="onboarding_preferences_title">Privacy &amp; security</string>
+    <string name="onboarding_preferences_subtitle">Last step: choose your analytics preference and optionally enable the app lock.</string>
+    <string name="onboarding_telemetry_title">Anonymous usage analytics</string>
+    <string name="onboarding_telemetry_subtitle">Optional · Help improve Emaki</string>
+    <string name="onboarding_telemetry_body">Off by default. This version ships no third-party analytics or crash reporting SDKs; your choice is saved for future opt-in support.</string>
+    <string name="onboarding_security_lock_title">App security lock</string>
+    <string name="onboarding_security_lock_subtitle">Protect Emaki with your device biometrics or screen lock</string>
+    <string name="onboarding_security_lock_body">Enabling requires two consecutive verifications; disabling requires one. The lock overlay appears on cold start and when returning from the background.</string>
+    <string name="onboarding_lock_verifying">Verifying… (%1$d / %2$d)</string>
+    <string name="onboarding_lock_retry">Retry verification</string>
+    <string name="onboarding_lock_failure_failed">Verification failed; the security lock was not changed.</string>
+    <string name="onboarding_lock_failure_canceled">Verification canceled; the security lock was not changed.</string>
+    <string name="onboarding_lock_failure_unavailable">This device has no biometrics or screen lock set up, so the security lock cannot be changed.</string>
+    <string name="onboarding_lock_failure_error">Verification failed, please try again later.</string>
+
+    <string name="app_lock_kicker">EMAKI · LOCKED</string>
+    <string name="app_lock_title">Emaki is locked</string>
+    <string name="app_lock_subtitle">Verify your device lock to continue.</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_verifying">Verifying…</string>
+    <string name="app_lock_lockout">Too many attempts. Try again in %1$d seconds.</string>
+    <string name="app_lock_failure_failed">Verification failed, please try again.</string>
+    <string name="app_lock_failure_canceled">Verification canceled, tap Unlock to try again.</string>
+    <string name="app_lock_failure_unavailable">This device has no biometrics or screen lock set up, so verification cannot complete.</string>
+    <string name="app_lock_failure_error">Verification failed, please try again later.</string>
+</resources>

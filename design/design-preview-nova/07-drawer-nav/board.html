@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>07 · 左抽屉导航 — Folio 手机 / 宽矮窗口</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">07 · 左抽屉导航（替代底部导航）</div>
+    <div class="b-badge">FOLIO · COMPACT / WIDE-SHORT · 07</div>
+    <div class="b-note">2026-12-30 · 仅设计稿 · 未改动业务代码</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">07a · 手机 · 抽屉关闭 · 纸 PAPER 浅色</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">07b · 手机 · 抽屉展开 · 墨 INK 深色</div></div>
+    <div class="spec">
+      <div class="spec-h">07 · 左抽屉导航 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>去掉底部导航</h3>
+        <div class="ci"><i></i><div><b>取消底部 5 项导航栏</b>（画廊 / 订阅 / 收藏 / 下载 / 更多），页面纵向释放 <b>62dp</b> 给内容；FAB 由距底 84dp 下移到 <b>26dp</b></div></div>
+        <div class="ci"><i></i><div><b>菜单按钮与页面标题融合</b>：kicker 保持页边距，标题行 = 无边框菜单图标 + 标题（≡ 标题），图标与标题光学居中对齐；画廊 compact 补 masthead（kicker + 标题 + 自动菜单）；push 页（详情 / 搜索 / 阅读器 / 评论 / 预览）仍是返回箭头，不出菜单按钮</div></div>
+        <div class="ci"><i></i><div>「更多」中转页取消：热门 / 排行榜 / 历史 / 书签 / 设置 / 账号 直接在抽屉中列出，与平板 Rail 的 <b>10 个入口完全一致</b>（新增书签顶层入口）</div></div>
+      </div>
+      <div class="sec">
+        <h3>抽屉（左侧划出）</h3>
+        <div class="ci"><i></i><div><b>宽 312dp</b>，主题 surface 底 + 右侧发丝描边；遮罩用主题 scrim（纸 45% / 墨 64%），<b>点遮罩 / 系统返回</b>关闭</div></div>
+        <div class="ci"><i></i><div><b>头部品牌区</b>：E. 墨块 Logo + 名称 + 登录态（松绿圆点）；分组眉题 <b>浏览 / 书库 / 账户</b></div></div>
+        <div class="ci"><i></i><div>选中项 = <b>卡片底色 + 朱砂图标 + 加粗文字</b>（无左侧竖条）；收藏 / 下载 右侧等宽计数；选中即切换顶层页并收起抽屉</div></div>
+        <div class="ci"><i></i><div><b>左缘滑动呼出</b>仅在顶层页生效；Android 10+ 左缘被系统返回手势占用，实际以菜单按钮为主入口（抽屉展开时系统返回先关抽屉）</div></div>
+      </div>
+      <div class="spec-foot">代价：顶层切换由 1 次点击变为 2 次（菜单 → 目标）；换取纵向空间、去掉「更多」中转与两套导航入口</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="w1"></div><div class="plabel">07c · 宽矮窗口 844×390（横屏手机）· 抽屉关闭 · 纸 PAPER</div></div>
+    <div class="pwrap"><div id="w2"></div><div class="plabel">07d · 宽矮窗口 844×390 · 抽屉展开 · 墨 INK</div></div>
+  </div>
+
+  <div class="brow">
+    <div class="spec" style="width:auto;flex:1">
+      <div class="spec-h">07 · 宽矮窗口 <b>WIDE / SHORT · H &lt; 600dp</b></div>
+      <div class="sec">
+        <h3>与手机同一套骨架</h3>
+        <div class="ci"><i></i><div>原「矮窗口回退底部导航」（D-47）改为<b>同样回退到左抽屉</b>：横屏手机 / 超宽矮窗不再出现底部导航</div></div>
+        <div class="ci"><i></i><div>内容<b>保持宽度档位不变</b>：844×390 仍按 Expanded 渲染双栏（列表 404dp + 详情），导航形态与手机统一为「融合标题的菜单按钮 + 抽屉」（画廊宽矮窗口保留搜索行左菜单以省纵向空间）</div></div>
+        <div class="ci"><i></i><div>抽屉高度不足（390dp）时<b>列表内部滚动</b>，头部品牌区与底部版本条固定；抽屉宽度不变 312dp</div></div>
+      </div>
+      <div class="spec-foot">Medium / Expanded 且 H ≥ 640dp（10 项 Rail 约需 620dp）使用 Navigation Rail，Rail 同步加入书签</div>
+    </div>
+    <div class="spec" style="width:auto;flex:1">
+      <div class="spec-h">07 · 入口映射与取舍 <b>MAPPING</b></div>
+      <div class="sec">
+        <h3>旧底部 5 项 → 抽屉 10 项</h3>
+        <div class="ci"><i></i><div><b>画廊 / 订阅 / 收藏 / 下载</b> 原位保留并新增 <b>书签</b> 顶层入口；<b>更多</b> → 热门 / 排行榜 / 历史 / 设置 / 账号 在抽屉中直接展开</div></div>
+        <div class="ci"><i></i><div>实现上抽屉与 Rail 共用 <b>RailNavItems</b> 一份入口列表；CompactNavItems / MoreNavItems / More 路由可随之删除</div></div>
+      </div>
+      <div class="sec">
+        <h3>取舍</h3>
+        <div class="ci"><i></i><div>优点：纵向空间 +62dp；导航模型单一（不再有「更多」二级页）；顶栏更接近封面杂志的编辑版式</div></div>
+        <div class="ci"><i></i><div>代价：顶层切换 1 次点击 → 2 次；主要靠菜单按钮而非边缘滑动（系统返回手势占左缘）</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<div id="__size" style="display:none"></div>
+<script>
+  document.getElementById('f1').innerHTML = Screens.drawerPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.drawerPhone('ink', { open: true, active: 'gallery' });
+  document.getElementById('w1').innerHTML = Screens.drawerWideShort('paper');
+  document.getElementById('w2').innerHTML = Screens.drawerWideShort('ink', { open: true, active: 'gallery' });
+  (function () {
+    var b = document.getElementById('board');
+    document.getElementById('__size').textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+  })();
+</script>
+</body>
+</html>

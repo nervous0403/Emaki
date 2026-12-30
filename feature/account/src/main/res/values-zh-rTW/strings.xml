@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_title">帳號</string>
+    <string name="account_kicker">ACCOUNT · SESSION</string>
+    <string name="account_back">返回</string>
+    <string name="account_site_ehentai">E-Hentai</string>
+    <string name="account_site_exhentai">ExHentai</string>
+
+    <string name="account_status_unknown">正在檢查登入狀態…</string>
+    <string name="account_status_unknown_idle">登入狀態待確認</string>
+    <string name="account_status_signed_out">未登入</string>
+    <string name="account_status_signed_in">已登入</string>
+    <string name="account_status_signed_in_format">已登入 · @%1$s</string>
+    <string name="account_status_expired">登入已過期</string>
+    <string name="account_status_expired_format">登入已過期 · @%1$s</string>
+    <string name="account_status_loaded">已讀取</string>
+    <string name="account_subtitle_normal">%1$s · 會話正常</string>
+    <string name="account_subtitle_expired">%1$s · 請重新登入</string>
+    <string name="account_subtitle_signed_out">%1$s · 游客瀏覽</string>
+    <string name="account_subtitle_unknown_loading">%1$s · 正在檢查登入狀態</string>
+    <string name="account_subtitle_unknown_idle">%1$s · 請稍後重新整理會話</string>
+    <string name="account_expired_hint">登入 Cookie 已失效，請重新登入以同步收藏與訂閱。</string>
+    <string name="account_relogin">重新登入</string>
+
+    <string name="account_section_session">登入與會話</string>
+    <string name="account_web_login_title">網頁登入</string>
+    <string name="account_web_login_subtitle">在網站官方頁面登入，Cookie 加密儲存</string>
+    <string name="account_manual_title">手動匯入 Cookie</string>
+    <string name="account_manual_subtitle">編輯 Cookie 與顯示名</string>
+    <string name="account_refresh_title">重新整理會話</string>
+    <string name="account_refresh_subtitle">重新探測登入狀態與網站偏好</string>
+    <string name="account_sign_out_title">登出</string>
+    <string name="account_sign_out_subtitle">清除本機 Cookie、uconfig 與帳號快取</string>
+
+    <string name="account_section_site">網站與偏好</string>
+    <string name="account_site_row">當前網站</string>
+    <string name="account_uconfig_row">網站偏好（uconfig）</string>
+    <string name="account_uconfig_subtitle">登入後從網站讀取，儲存在 Cookie 中</string>
+    <string name="account_uconfig_default">網站預設</string>
+    <string name="account_uconfig_image_size">圖片尺寸 %1$s</string>
+    <string name="account_uconfig_result_count">每頁 %1$s</string>
+    <string name="account_uconfig_layout">布局 %1$s</string>
+    <string name="account_uconfig_excluded">排除語言 %1$s</string>
+    <string name="account_uconfig_sep">" · "</string>
+    <string name="account_privacy_note">Cookie 與 uconfig 僅加密儲存在本機；登出後會一併清除。</string>
+
+    <string name="account_notice_refresh_failed">重新整理會話失敗：%1$s</string>
+    <string name="account_notice_signed_out">已登出，Cookie 與帳號快取已清除。</string>
+    <string name="account_notice_sign_out_failed">登出失敗：%1$s</string>
+    <string name="account_notice_cookies_importing">Cookie 已匯入，正在驗證會話…</string>
+    <string name="account_notice_cookies_imported">Cookie 已匯入並完成會話驗證。</string>
+    <string name="account_notice_manual_import_failed">匯入 Cookie 失敗：%1$s</string>
+    <string name="account_notice_clipboard_empty">沒有可識別的 Cookie 欄位，請檢查內容後重試。</string>
+    <string name="account_notice_dismiss">關閉提示</string>
+
+    <string name="account_manual_sheet_title">手動匯入 Cookie</string>
+    <string name="account_manual_explain">在瀏覽器登入網站後，複製 ipb_member_id、ipb_pass_hash 與可選的 igneous；也可以複製完整 Cookie 後使用「從剪貼簿解析」。Cookie 不含使用者名稱，可在下方填寫顯示名。</string>
+    <string name="account_manual_member_id_label">ipb_member_id</string>
+    <string name="account_manual_pass_hash_label">ipb_pass_hash</string>
+    <string name="account_manual_igneous_label">igneous（可選）</string>
+    <string name="account_manual_member_id_hint">數字帳號 ID</string>
+    <string name="account_manual_pass_hash_hint">32 位小寫雜湊</string>
+    <string name="account_manual_igneous_hint">可留空</string>
+    <string name="account_manual_username_label">顯示名（可選）</string>
+    <string name="account_manual_username_hint">Cookie 不含使用者名稱，可在此手動填寫</string>
+    <string name="account_manual_error_empty">不能為空</string>
+    <string name="account_manual_error_member_id">應為純數字帳號 ID</string>
+    <string name="account_manual_error_pass_hash">應為 32 位小寫字母或數字</string>
+    <string name="account_manual_paste">從剪貼簿解析</string>
+    <string name="account_manual_plaintext_show">顯示明文</string>
+    <string name="account_manual_plaintext_hide">隱藏明文</string>
+    <string name="account_manual_submit">匯入並驗證</string>
+    <string name="account_manual_submitting">驗證中…</string>
+    <string name="account_manual_cancel">取消</string>
+
+    <string name="account_sign_out_dialog_title">登出？</string>
+    <string name="account_sign_out_dialog_message">將清除本機儲存的 Cookie、uconfig 與帳號快取，網站請求將不再攜帶舊 Cookie。</string>
+    <string name="account_sign_out_cancel">取消</string>
+    <string name="account_sign_out_confirm">登出</string>
+
+    <string name="account_error_network">網路連線失敗，請檢查網路後重試。</string>
+    <string name="account_error_timeout">請求超時，請稍後重試。</string>
+    <string name="account_error_http">伺服器返回異常狀態，請稍後重試。</string>
+    <string name="account_error_rate_limited">請求過於頻繁，請稍後重試。</string>
+    <string name="account_error_auth_required">需要登入後才能訪問該內容。</string>
+    <string name="account_error_site_challenge">網站要求驗證，請稍後重試或切換網路。</string>
+    <string name="account_error_parse">資料解析失敗。</string>
+    <string name="account_error_decode">圖片解碼失敗。</string>
+    <string name="account_error_storage">本地儲存讀寫失敗。</string>
+    <string name="account_error_offline">當前處於離線狀態，請檢查網路連線。</string>
+    <string name="account_error_cancelled">操作已取消。</string>
+
+    <string name="web_login_title">網頁登入</string>
+    <string name="web_login_kicker">ACCOUNT · WEB LOGIN</string>
+    <string name="web_login_back">返回</string>
+    <string name="web_login_loading">正在載入登入頁面…</string>
+    <string name="web_login_offline_title">當前處於離線狀態</string>
+    <string name="web_login_offline_message">請檢查網路連線後重試；也可以返回帳號頁改用手動 Cookie 匯入。</string>
+    <string name="web_login_error_title">登入頁面載入失敗</string>
+    <string name="web_login_error_message">請重試，或用系統瀏覽器打開登入頁；也可返回帳號頁改用手動 Cookie 匯入。</string>
+    <string name="web_login_unavailable_title">無法打開網頁登入</string>
+    <string name="web_login_unavailable_message">當前設備沒有可用的 WebView，請用系統瀏覽器打開登入頁，或返回帳號頁改用手動 Cookie 匯入。</string>
+    <string name="web_login_retry">重試</string>
+    <string name="web_login_close">關閉</string>
+    <string name="web_login_syncing">登入成功，正在同步帳號資訊…</string>
+    <string name="web_login_loading_progress_desc">頁面載入進度</string>
+    <string name="web_login_open_browser">用系統瀏覽器打開</string>
+    <string name="web_login_open_browser_desc">在系統瀏覽器中打開網站登入頁</string>
+</resources>

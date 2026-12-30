@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Chinese Doujinshi",
+    "mode": 0,
+    "category": 767,
+    "keyword": "language:chinese",
+    "advanceSearch": 3,
+    "minRating": 4,
+    "pageFrom": 10,
+    "pageTo": 50,
+    "time": 1700000000000
+  },
+  {
+    "name": "Tag: artist:foo",
+    "mode": 2,
+    "category": -1,
+    "keyword": "artist:foo",
+    "advanceSearch": -1,
+    "minRating": -1,
+    "pageFrom": -1,
+    "pageTo": -1,
+    "time": 1700000001000
+  }
+]

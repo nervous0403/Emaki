@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emaki</string>
+    <string name="placeholder_kicker">EMAKI · FOLIO</string>
+    <string name="nav_gallery">畫廊</string>
+    <string name="nav_subscriptions">訂閱</string>
+    <string name="nav_favorites">收藏</string>
+    <string name="nav_downloads">下載</string>
+    <string name="nav_popular">熱門</string>
+    <string name="nav_toplist">排行榜</string>
+    <string name="nav_history">歷史</string>
+    <string name="nav_bookmarks">書籤</string>
+    <string name="nav_settings">設定</string>
+    <string name="nav_profile">帳號</string>
+    <string name="nav_web_login">網頁登入</string>
+    <string name="gallery_detail_title">畫廊詳情</string>
+    <string name="nav_search">搜尋</string>
+    <string name="nav_reader">閱讀器</string>
+    <string name="nav_comments">留言</string>
+    <string name="nav_preview">預覽</string>
+    <string name="app_lock_prompt_title">解鎖 Emaki</string>
+    <string name="app_lock_prompt_subtitle">驗證裝置身分以繼續</string>
+    <string name="daily_event_title">每日獲取經驗</string>
+    <string name="daily_event_confirm">知道了</string>
+    <string name="drawer_logo">E.</string>
+    <string name="drawer_group_browse">瀏覽</string>
+    <string name="drawer_group_library">書庫</string>
+    <string name="drawer_group_account">帳戶</string>
+</resources>

@@ -1,0 +1,17 @@
+{
+  "quickSearches": [
+    {
+      "name": "Wrapped Preset",
+      "mode": "1",
+      "category": "0",
+      "keyword": "Pokom",
+      "advanceSearch": "0",
+      "minRating": "3",
+      "pageFrom": "1",
+      "pageTo": "9",
+      "time": "55"
+    },
+    {"mode": 0, "keyword": "missing name"},
+    {"name": "   ", "keyword": "blank name"}
+  ]
+}

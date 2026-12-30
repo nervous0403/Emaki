@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="folio_rating_description">评分 %1$s</string>
+    <string name="folio_pinned">置顶</string>
+    <string name="folio_jump_title">跳页</string>
+    <string name="folio_jump_placeholder">输入页码</string>
+    <string name="folio_jump_error_invalid">请输入有效的页码</string>
+    <string name="folio_jump_range_hint">页码范围 1–%1$d</string>
+    <string name="folio_jump_error_range">页码超出范围（1–%1$d）</string>
+    <string name="folio_jump_cancel">取消</string>
+    <string name="folio_jump_confirm">跳转</string>
+    <string name="folio_date_jump_title">日期跳转</string>
+    <string name="folio_date_jump_1d">昨天</string>
+    <string name="folio_date_jump_3d">3 天前</string>
+    <string name="folio_date_jump_1w">1 周前</string>
+    <string name="folio_date_jump_2w">2 周前</string>
+    <string name="folio_date_jump_1m">1 个月前</string>
+    <string name="folio_date_jump_6m">6 个月前</string>
+    <string name="folio_date_jump_1y">1 年前</string>
+    <string name="folio_date_jump_2y">2 年前</string>
+    <string name="folio_date_jump_pick_date">选择日期</string>
+    <string name="folio_date_jump_date_placeholder">YYYY-MM-DD</string>
+    <string name="folio_date_jump_error_date">请输入有效日期（YYYY-MM-DD）</string>
+    <string name="folio_date_jump_error_range" tools:ignore="TypographyDashes">日期超出可选范围（2007-03-20 至今天）</string>
+    <string name="folio_selection_count">已选 %1$d 项</string>
+    <string name="folio_selection_select_all">全选</string>
+    <string name="folio_selection_clear">取消</string>
+    <string name="folio_selection_exit">退出选择</string>
+    <string name="folio_open_drawer">打开导航抽屉</string>
+</resources>

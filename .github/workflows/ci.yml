@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # E9-06: nightly + manual runs execute the API 35 emulator instrumented job (and main pushes too).
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble debug
+        run: ./gradlew :app:assembleDebug
+
+      - name: Unit tests (incl. Konsist architecture rules)
+        run: ./gradlew testDebugUnitTest :domain:test :core:common:test :core:parser:test
+
+      - name: Verify Roborazzi screenshots
+        run: ./gradlew :app:verifyRoborazziDebug
+
+      - name: Lint
+        run: ./gradlew lintDebug
+
+      - name: Compile instrumented tests
+        run: ./gradlew :app:compileDebugAndroidTestKotlin
+
+      # E9-06: release tooling self-check. The real-site RC smoke (tools/release/rc_smoke.mjs) needs a
+      # local HTTPS proxy plus a MuMu-style emulator image and stays maintainer-run;
+      # syntax/version checks are repeatable in CI.
+      - name: Release tooling self-check
+        run: |
+          bash -n tools/release/verify_version.sh
+          sh tools/release/verify_version.sh
+          node --check tools/release/rc_smoke.mjs
+          node --check tools/release/rc_upgrade_test.mjs
+          python3 -m py_compile tools/release/make_smoke_archive.py
+
+  instrumented:
+    name: Instrumented tests (API 35 emulator)
+    # PRs run the fast verify job; instrumented tests run on main pushes, nightly schedule and
+    # manual dispatch (at least nightly per E9-06 / B-17).
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Hermetic androidTest suite (no real-site traffic): DownloadServiceInstrumentedTest,
+      # OfflineReadingInstrumentedTest, ReaderAnimationInstrumentedTest, ReaderPerformanceTest,
+      # ReaderImageExporterInstrumentedTest, GalleryScrollPerformanceTest.
+      - name: Run connected instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Upload instrumented test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-results
+          path: app/build/outputs/androidTest-results/
+          retention-days: 14

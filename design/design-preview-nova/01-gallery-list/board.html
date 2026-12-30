@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>01 · 画廊列表 — Folio 手机 / 平板</title>
+<link rel="stylesheet" href="../folio.css">
+</head>
+<body class="board-body">
+<div class="board" id="board">
+  <div class="bhead">
+    <div class="b-title">01 · 画廊列表</div>
+    <div class="b-badge">FOLIO · 手机 / 平板 · 01/06</div>
+    <div class="b-note">2026-12-23 · 画廊杂志/编辑风 · 仅设计稿</div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="f1"></div><div class="plabel">01a · 手机 · 纸 PAPER 浅色</div></div>
+    <div class="pwrap"><div id="f2"></div><div class="plabel">01b · 手机 · 墨 INK 深色</div></div>
+    <div class="spec">
+      <div class="spec-h">01 · 画廊列表 <b>PHONE / COMPACT</b></div>
+      <div class="sec">
+        <h3>顶栏 · 搜索 · 频道</h3>
+        <div class="ci"><i></i><div><b>眉题 kicker</b>（等宽小字 + 朱砂方点）+ <b>宋体大标题 34</b>；右侧淡色圆形图标（刷新 / 更多）</div></div>
+        <div class="ci"><i></i><div><b>搜索框</b> 42dp 高 12dp 圆角 + 筛选按钮（朱砂计数徽标）；点击展开搜索面板（分类格 / 高级选项 / 图片搜索，元素沿用旧版）</div></div>
+        <div class="ci"><i></i><div><b>频道改下划线文字 tab</b>：首页 / 订阅 / 热门 / 排行榜；选中墨色加粗 + 朱砂 2dp 下划线，去掉药丸底</div></div>
+      </div>
+      <div class="sec">
+        <h3>封面优先卡片（2 列网格）</h3>
+        <div class="ci"><i></i><div><b>封面 3:4 无遮挡</b>（圆角 12 + 发丝内描边），分类章与状态一律放到封面下方</div></div>
+        <div class="ci"><i></i><div><b>信息区</b>：标题 2 行（15sp 600）→ 作者 · 页数 + 5 星（11px，不显示分值）→ 分类原色小章 + 语义点标签（已下载松绿 / 已收藏梅紫 / 语言蓝灰）</div></div>
+        <div class="ci"><i></i><div>保留：触底加载更多、加载失败重试、空态与错误态；长按仍出旧菜单（复制 / 阅读 / 下载 / 收藏）</div></div>
+      </div>
+      <div class="sec">
+        <h3>导航 · 入口</h3>
+        <div class="ci"><i></i><div><b>底部导航 5 项</b>（画廊 / 订阅 / 收藏 / 下载 / 更多）取代隐藏左侧抽屉；选中 = 墨色图标文字 + 朱砂 2dp 顶线</div></div>
+        <div class="ci"><i></i><div><b>朱砂圆形 FAB 52dp</b> 置于底部导航上方，承载多标签筛选（计数）/ 跳页 / 刷新 / 随机</div></div>
+        <div class="ci"><i></i><div>热门 / 排行榜 / 历史 / 快速搜索 / 设置收进「更多」与「收藏」页标签；不再使用左抽屉</div></div>
+      </div>
+      <div class="spec-foot">INK &amp; JADE → FOLIO：青玉主色 → 朱砂单强调色；22dp 卡片 → 封面优先网格；发丝描边 + 纸墨底色；衬线大标题 + 等宽小标签</div>
+    </div>
+  </div>
+
+  <div class="brow">
+    <div class="pwrap"><div id="t1"></div><div class="plabel">01c · 平板（1280×800 · EXPANDED）· 导航 Rail + 列表主栏 404dp + 详情副栏</div></div>
+    <div class="spec">
+      <div class="spec-h">01 · 画廊列表 <b>TABLET / EXPANDED</b></div>
+      <div class="sec">
+        <h3>断点与导航</h3>
+        <div class="ci"><i></i><div>≥840dp 进入 <b>Expanded</b>：左侧 88dp 常驻 <b>Navigation Rail</b>（画廊 / 订阅 / 热门 / 排行 / 收藏 / 历史 / 下载 + 设置 + 头像），选中 = 墨色块 + 朱砂左标 3dp</div></div>
+        <div class="ci"><i></i><div>600–839dp 用 rail + 单栏；&lt;600dp 用底部导航 + 单栏（01a / 01b）</div></div>
+      </div>
+      <div class="sec">
+        <h3>双栏主从（ListDetailPaneScaffold）</h3>
+        <div class="ci"><i></i><div><b>列表栏 404dp</b>：横向参考卡（封面 68×91），选中项白卡 + 发丝描边 + 朱砂左侧标；搜索 / 频道 tab 保留在栏顶</div></div>
+        <div class="ci"><i></i><div><b>详情栏自适应</b>（内容最大宽 840 居中）：封面 164×219 hero、分类章 + 宋体标题 26、作者/时间、5 星 + 4.60 (128)、语义标签、操作药丸（阅读 / 下载 / 收藏 / 评分）</div></div>
+        <div class="ci"><i></i><div><b>内联详情</b>：标签云、简介、预览 4 列、评论；右侧信息卡 / 上传者 / 更多操作（Torrent、归档、书签、屏蔽）。选中左卡即切换右栏，不 push 路由</div></div>
+      </div>
+      <div class="sec">
+        <h3>适配规则</h3>
+        <div class="ci"><i></i><div>网格列数 <b>Adaptive(minSize 176dp)</b>：手机 2 列 / 平板内容栏 4–5 列；详情/设置类内容最大宽 840 居中，避免大屏拉伸</div></div>
+        <div class="ci"><i></i><div>Edge-to-edge：状态栏透明、内容延伸；平板底部无手势条冲突；预测返回在 &lt;840dp 生效</div></div>
+      </div>
+      <div class="spec-foot">元素沿用：卡片字段 1:1 保留（标题 / 上传者 / 页数 / 评分 / 分类 / 语言 / 状态 / 时间）；导航回归 8 个旧入口 + 设置</div>
+    </div>
+  </div>
+</div>
+<script src="../folio.js"></script>
+<script src="../screens.js"></script>
+<div id="__size" style="display:none"></div>
+<script>
+  document.getElementById('f1').innerHTML = Screens.galleryPhone('paper');
+  document.getElementById('f2').innerHTML = Screens.galleryPhone('ink');
+  document.getElementById('t1').innerHTML = Screens.galleryTablet('paper');
+  (function () {
+    var b = document.getElementById('board');
+    document.getElementById('__size').textContent = Math.ceil(b.offsetWidth) + ',' + Math.ceil(b.offsetHeight);
+  })();
+</script>
+</body>
+</html>
