@@ -4,7 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,12 +38,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +57,7 @@ import com.emaki.core.designsystem.components.FolioDialog
 import com.emaki.core.designsystem.components.FolioEmptyState
 import com.emaki.core.designsystem.components.FolioIconButton
 import com.emaki.core.designsystem.components.FolioKicker
+import com.emaki.core.designsystem.components.FolioPill
 import com.emaki.core.designsystem.components.FolioTiltCover
 import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.core.designsystem.theme.FolioLayout
@@ -64,7 +66,6 @@ import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.HairlineBorder
 import com.emaki.core.designsystem.theme.hairlineBorder
-import com.emaki.domain.download.DownloadLabel
 import com.emaki.domain.download.DownloadPage
 import com.emaki.domain.download.DownloadPageStatus
 import com.emaki.domain.download.DownloadProgress
@@ -108,6 +109,9 @@ internal fun DownloadDetailPane(
     }
     val coverLocalPath = remember(pageItems) {
         pageItems.firstOrNull { it.status == DownloadPageStatus.DONE && !it.filePath.isNullOrBlank() }?.filePath
+    }
+    val shareable = remember(detailPages) {
+        DownloadDetailPresenter.shareableFiles(detailPages)
     }
     Column(
         modifier = modifier
@@ -187,7 +191,6 @@ internal fun DownloadDetailPane(
                 DownloadMetaLine(
                     task = task,
                     progress = progress,
-                    label = entry.label,
                 )
                 Spacer(Modifier.height(10.dp))
                 val percentText = stringResource(
@@ -252,45 +255,13 @@ internal fun DownloadDetailPane(
                     progress = progress,
                     actions = actions,
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val shareable = remember(detailPages) {
-                        DownloadDetailPresenter.shareableFiles(detailPages)
-                    }
-                    FolioIconButton(
-                        icon = FolioIcons.Folder,
-                        contentDescription = stringResource(R.string.downloads_detail_open_directory),
-                        onClick = { actions.onDetailOpenDirectory(task) },
-                        enabled = task.status != DownloadTaskStatus.QUEUED || pageItems.any { it.status == DownloadPageStatus.DONE },
-                        modifier = Modifier.testTag("detail_action_directory"),
-                    )
-                    FolioIconButton(
-                        icon = FolioIcons.Share,
-                        contentDescription = stringResource(R.string.downloads_detail_share),
-                        onClick = { actions.onDetailShare(task) },
-                        enabled = shareable.isNotEmpty(),
-                        modifier = Modifier.testTag("detail_action_share"),
-                    )
-                    FolioIconButton(
-                        icon = FolioIcons.Edit,
-                        contentDescription = stringResource(R.string.downloads_detail_rename),
-                        onClick = { actions.onOpenRenameTask(task.id) },
-                        modifier = Modifier.testTag("detail_action_rename"),
-                    )
-                    FolioIconButton(
-                        icon = FolioIcons.External,
-                        contentDescription = stringResource(R.string.downloads_detail_open_gallery),
-                        onClick = { actions.onOpenGallery(task) },
-                        modifier = Modifier.testTag("detail_action_open_gallery"),
-                    )
-                    FolioIconButton(
-                        icon = FolioIcons.Trash,
-                        contentDescription = stringResource(R.string.downloads_detail_delete),
-                        onClick = { actions.onDetailDelete(task) },
-                        modifier = Modifier.testTag("detail_action_delete"),
+                if (!compact) {
+                    Spacer(Modifier.height(8.dp))
+                    DetailIconActions(
+                        task = task,
+                        pageItems = pageItems,
+                        shareEnabled = shareable.isNotEmpty(),
+                        actions = actions,
                     )
                 }
                 if (task.status != DownloadTaskStatus.COMPLETED) {
@@ -311,6 +282,17 @@ internal fun DownloadDetailPane(
                     )
                 }
             }
+        }
+        if (compact) {
+            Spacer(Modifier.height(10.dp))
+            DetailIconActions(
+                task = task,
+                pageItems = pageItems,
+                shareEnabled = shareable.isNotEmpty(),
+                actions = actions,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            )
         }
         Spacer(Modifier.height(18.dp))
         HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)
@@ -357,6 +339,55 @@ internal fun DownloadDetailPane(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailIconActions(
+    task: DownloadTask,
+    pageItems: List<DownloadPageItem>,
+    shareEnabled: Boolean,
+    actions: DownloadsActions,
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(6.dp),
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = horizontalArrangement,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FolioIconButton(
+            icon = FolioIcons.Folder,
+            contentDescription = stringResource(R.string.downloads_detail_open_directory),
+            onClick = { actions.onDetailOpenDirectory(task) },
+            enabled = task.status != DownloadTaskStatus.QUEUED || pageItems.any { it.status == DownloadPageStatus.DONE },
+            modifier = Modifier.testTag("detail_action_directory"),
+        )
+        FolioIconButton(
+            icon = FolioIcons.Share,
+            contentDescription = stringResource(R.string.downloads_detail_share),
+            onClick = { actions.onDetailShare(task) },
+            enabled = shareEnabled,
+            modifier = Modifier.testTag("detail_action_share"),
+        )
+        FolioIconButton(
+            icon = FolioIcons.Edit,
+            contentDescription = stringResource(R.string.downloads_detail_rename),
+            onClick = { actions.onOpenRenameTask(task.id) },
+            modifier = Modifier.testTag("detail_action_rename"),
+        )
+        FolioIconButton(
+            icon = FolioIcons.External,
+            contentDescription = stringResource(R.string.downloads_detail_open_gallery),
+            onClick = { actions.onOpenGallery(task) },
+            modifier = Modifier.testTag("detail_action_open_gallery"),
+        )
+        FolioIconButton(
+            icon = FolioIcons.Trash,
+            contentDescription = stringResource(R.string.downloads_detail_delete),
+            onClick = { actions.onDetailDelete(task) },
+            modifier = Modifier.testTag("detail_action_delete"),
+        )
     }
 }
 
@@ -427,7 +458,6 @@ private fun DetailPrimaryActions(
 private fun DownloadMetaLine(
     task: DownloadTask,
     progress: DownloadProgress,
-    label: DownloadLabel?,
 ) {
     val colors = FolioTheme.colors
     val folioCategory = task.category.toFolioCategory()
@@ -435,56 +465,46 @@ private fun DownloadMetaLine(
     val pageCount = progress.totalPages.takeIf { it > 0 } ?: task.pageCount
     val postedAt = task.postedAt?.trim()?.takeIf { it.isNotEmpty() }
     val lineHeight = FolioTypography.Meta.lineHeight
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("downloads_detail_meta_line"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        FolioCategoryStamp(
-            label = stringResource(task.category.labelRes()),
-            color = folioCategory?.color ?: colors.textTertiary,
-            modifier = Modifier.testTag("downloads_detail_category_stamp"),
-        )
-        var hasMeta = false
-        if (uploader != null) {
-            Text(
-                text = if (uploader.startsWith("@")) uploader else "@$uploader",
-                style = FolioTypography.Meta.copy(fontSize = 12.sp, lineHeight = lineHeight),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("downloads_detail_uploader"),
+    Column(modifier = Modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("downloads_detail_meta_line"),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            FolioCategoryStamp(
+                label = stringResource(task.category.labelRes()),
+                color = folioCategory?.color ?: colors.textTertiary,
+                modifier = Modifier.testTag("downloads_detail_category_stamp"),
             )
-            hasMeta = true
-        }
-        if (pageCount > 0) {
-            if (hasMeta) MetaSlash(lineHeight)
-            Text(
-                text = stringResource(R.string.downloads_detail_meta_pages, pageCount),
-                style = FolioTypography.Meta.copy(fontSize = 12.sp, lineHeight = lineHeight),
-                color = colors.textSecondary,
-                maxLines = 1,
-                modifier = Modifier.testTag("downloads_detail_pages"),
-            )
-            hasMeta = true
-        }
-        label?.let { downloadLabel ->
-            if (hasMeta) MetaSlash(lineHeight)
-            Text(
-                text = downloadLabel.name,
-                style = FolioTypography.Meta.copy(fontSize = 12.sp, lineHeight = lineHeight),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("downloads_detail_label_name"),
-            )
-            hasMeta = true
+            var hasMeta = false
+            if (uploader != null) {
+                Text(
+                    text = if (uploader.startsWith("@")) uploader else "@$uploader",
+                    style = FolioTypography.Meta.copy(fontSize = 12.sp, lineHeight = lineHeight),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("downloads_detail_uploader"),
+                )
+                hasMeta = true
+            }
+            if (pageCount > 0) {
+                if (hasMeta) MetaSlash(lineHeight)
+                Text(
+                    text = stringResource(R.string.downloads_detail_meta_pages, pageCount),
+                    style = FolioTypography.Meta.copy(fontSize = 12.sp, lineHeight = lineHeight),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("downloads_detail_pages"),
+                )
+                hasMeta = true
+            }
         }
         if (postedAt != null) {
-            if (hasMeta) MetaSlash(lineHeight)
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = postedAt,
                 style = FolioTypography.Mono.copy(fontSize = 9.5.sp, lineHeight = lineHeight),
@@ -736,7 +756,6 @@ private fun DetailLabelsSection(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TaskInfoCard(
     task: DownloadTask,
@@ -751,11 +770,6 @@ private fun TaskInfoCard(
     val elapsed = DownloadDetailPresenter.elapsedMillis(task, nowMillis)
     val speed = DownloadDetailPresenter.averageBytesPerSecond(task, progress, nowMillis)
     val savedLocation = DownloadDetailPresenter.saveLocation(task, pages)
-    val storage = savedLocation
-        ?: stringResource(
-            R.string.downloads_detail_storage_private,
-            DownloadStorageNaming.folderName(task.id),
-        )
     val fullPath = savedLocation ?: remember(task.id, context) {
         File(context.applicationContext.filesDir, "downloads/${DownloadStorageNaming.folderName(task.id)}")
             .absolutePath
@@ -807,12 +821,11 @@ private fun TaskInfoCard(
             value = formatDownloadDuration(elapsed) ?: stringResource(R.string.downloads_detail_info_empty),
             testTag = "detail_info_elapsed",
         )
-        DetailInfoRow(
+        DetailActionInfoRow(
             label = stringResource(R.string.downloads_detail_info_storage),
-            value = storage,
-            mono = true,
+            actionLabel = stringResource(R.string.downloads_detail_storage_action),
             testTag = "detail_info_storage",
-            onDoubleClick = { fullPathDialog = true },
+            onClick = { fullPathDialog = true },
         )
         DetailInfoRow(
             label = stringResource(R.string.downloads_detail_info_posted),
@@ -829,6 +842,7 @@ private fun TaskInfoCard(
         )
     }
     if (fullPathDialog) {
+        val clipboard = LocalClipboardManager.current
         FolioDialog(onDismissRequest = { fullPathDialog = false }) {
             Column(
                 modifier = Modifier
@@ -865,7 +879,8 @@ private fun TaskInfoCard(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FolioButton(
                         text = stringResource(R.string.downloads_detail_storage_full_path_close),
@@ -873,13 +888,48 @@ private fun TaskInfoCard(
                         variant = FolioButtonVariant.Tonal,
                         modifier = Modifier.testTag("detail_full_path_close"),
                     )
+                    FolioButton(
+                        text = stringResource(R.string.downloads_detail_storage_full_path_copy),
+                        onClick = { clipboard.setText(AnnotatedString(fullPath)) },
+                        variant = FolioButtonVariant.Primary,
+                        modifier = Modifier.testTag("detail_full_path_copy"),
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailActionInfoRow(
+    label: String,
+    actionLabel: String,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    val colors = FolioTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = FolioTypography.Meta,
+            color = colors.textTertiary,
+            modifier = Modifier.weight(1f),
+        )
+        FolioPill(
+            text = actionLabel,
+            selected = false,
+            onClick = onClick,
+            modifier = Modifier.testTag(testTag),
+        )
+    }
+}
+
 @Composable
 private fun DetailInfoRow(
     label: String,
@@ -887,7 +937,6 @@ private fun DetailInfoRow(
     testTag: String,
     valueColor: Color = androidx.compose.ui.graphics.Color.Unspecified,
     mono: Boolean = false,
-    onDoubleClick: (() -> Unit)? = null,
 ) {
     val colors = FolioTheme.colors
     Row(
@@ -915,13 +964,6 @@ private fun DetailInfoRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .then(
-                    if (onDoubleClick != null) {
-                        Modifier.combinedClickable(onClick = {}, onDoubleClick = onDoubleClick)
-                    } else {
-                        Modifier
-                    },
-                )
                 .testTag(testTag),
         )
     }

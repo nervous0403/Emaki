@@ -1,14 +1,15 @@
 package com.emaki.feature.downloads
 
 import android.app.Application
+import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -32,6 +33,7 @@ import com.emaki.domain.download.DownloadStorageNaming
 import com.emaki.domain.download.DownloadTask
 import com.emaki.domain.download.DownloadTaskStatus
 import com.emaki.domain.gallery.GalleryCategory
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
@@ -266,34 +268,73 @@ class DownloadsRouteTest {
     }
 
     @Test
-    fun compactDetailFallsBackToShortUuidStoragePathWhenTaskHasNoPages() {
+    fun compactDetailStorageActionDoesNotShowPathAndOpensFullPathDialog() {
         setRoute(
             tasks = listOf(task(3, DownloadTaskStatus.COMPLETED, title = "无页任务", pageCount = 2)),
         )
 
         composeRule.onNodeWithTag("download_card_3").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("detail_info_storage").assertTextEquals(
-            "应用私有目录 · downloads/${DownloadStorageNaming.folderName(3L)}",
-        )
-    }
-
-    @Test
-    fun compactDetailDoubleTapStorageShowsFullPathDialog() {
-        setRoute(
-            tasks = listOf(task(3, DownloadTaskStatus.COMPLETED, title = "无页任务", pageCount = 2)),
-        )
-
-        composeRule.onNodeWithTag("download_card_3").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("detail_info_storage").performTouchInput { doubleClick() }
+        composeRule.onNodeWithTag("detail_info_storage").assertTextEquals("查看路径")
+        composeRule.onAllNodesWithText("应用私有目录", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithTag("detail_info_storage").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("detail_full_path_dialog").assertExists()
         composeRule.onNodeWithTag("detail_full_path_value")
             .assertTextContains(DownloadStorageNaming.folderName(3L), substring = true)
+    }
+
+    @Test
+    fun compactDetailFullPathDialogCopiesFullPath() {
+        setRoute(
+            tasks = listOf(task(3, DownloadTaskStatus.COMPLETED, title = "无页任务", pageCount = 2)),
+        )
+
+        composeRule.onNodeWithTag("download_card_3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_info_storage").performClick()
+        composeRule.waitForIdle()
+        val shownPath = composeRule.onNodeWithTag("detail_full_path_value")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .joinToString("") { it.text }
+        assertTrue(shownPath.contains(DownloadStorageNaming.folderName(3L)))
+        composeRule.onNodeWithTag("detail_full_path_copy").performClick()
+        composeRule.waitForIdle()
+        val clipboard = ApplicationProvider.getApplicationContext<Application>()
+            .getSystemService(ClipboardManager::class.java)
+        assertEquals(shownPath, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
         composeRule.onNodeWithTag("detail_full_path_close").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("detail_full_path_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun compactDetailPlacesIconActionsInCenteredRowWithEvenSpacing() {
+        setRoute(
+            tasks = listOf(task(2, DownloadTaskStatus.COMPLETED, title = "已下载的画廊", pageCount = 2)),
+        )
+
+        composeRule.onNodeWithTag("download_card_2").performClick()
+        composeRule.waitForIdle()
+        val pane = composeRule.onNodeWithTag("downloads_detail_pane").fetchSemanticsNode().boundsInRoot
+        val read = composeRule.onNodeWithTag("detail_action_read").fetchSemanticsNode().boundsInRoot
+        val bounds = listOf(
+            "detail_action_directory",
+            "detail_action_share",
+            "detail_action_rename",
+            "detail_action_open_gallery",
+            "detail_action_delete",
+        ).map { tag -> composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot }
+
+        bounds.forEach { action ->
+            assertTrue("icon actions should sit below the primary actions", action.top >= read.bottom - 1f)
+            assertTrue("icon actions should stay inside the pane", action.left >= pane.left && action.right <= pane.right)
+        }
+        val gaps = bounds.zipWithNext { left, right -> right.left - left.right }
+        gaps.forEach { gap -> assertEquals(gaps.first(), gap, 2f) }
+        val rowCenter = (bounds.first().left + bounds.last().right) / 2f
+        assertEquals(pane.center.x, rowCenter, 2f)
     }
 
     @Test
@@ -514,8 +555,14 @@ class DownloadsRouteTest {
         composeRule.onNodeWithTag("downloads_detail_meta_line").assertExists()
         composeRule.onNodeWithTag("downloads_detail_uploader").assertTextEquals("@aoi")
         composeRule.onNodeWithTag("downloads_detail_pages").assertTextEquals("4 页")
-        composeRule.onNodeWithTag("downloads_detail_label_name").assertTextEquals("默认")
+        composeRule.onNodeWithTag("downloads_detail_label_name").assertDoesNotExist()
+        composeRule.onNodeWithTag("detail_label_chip").assertExists()
         composeRule.onNodeWithTag("downloads_detail_posted_at").assertTextEquals("2026-12-21 22:10")
+        val metaLine = composeRule.onNodeWithTag("downloads_detail_meta_line")
+            .fetchSemanticsNode().boundsInRoot
+        val postedAt = composeRule.onNodeWithTag("downloads_detail_posted_at")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("posted time should sit on its own line below the meta line", postedAt.top >= metaLine.bottom - 1f)
         composeRule.onNodeWithTag("detail_info_posted").assertTextEquals("2026-12-21 22:10")
         composeRule.onNodeWithTag("detail_action_rename").assertExists()
         composeRule.onNodeWithTag("detail_action_delete").assertExists()
@@ -803,7 +850,12 @@ class DownloadsRouteTest {
         composeRule.onNodeWithTag("detail_info_pages").assertTextEquals("2 / 2")
         composeRule.onNodeWithTag("detail_info_elapsed").assertTextEquals("16:40:00")
         composeRule.onNodeWithTag("detail_info_speed").assertTextEquals("166 B/s")
-        composeRule.onNodeWithTag("detail_info_storage").assertTextEquals("/files/downloads/task_3")
+        composeRule.onNodeWithTag("detail_info_storage").assertTextEquals("查看路径")
+        composeRule.onNodeWithTag("detail_info_storage").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_full_path_value").assertTextEquals("/files/downloads/task_3")
+        composeRule.onNodeWithTag("detail_full_path_close").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("detail_info_added").assertExists()
         composeRule.onNodeWithTag("detail_offline_hint").assertDoesNotExist()
         composeRule.onNodeWithTag("detail_action_read").assertIsEnabled()

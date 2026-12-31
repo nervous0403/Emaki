@@ -202,8 +202,10 @@
     <string name="downloads_detail_info_value_pages">%1$d / %2$d</string>
     <string name="downloads_detail_info_empty">—</string>
     <string name="downloads_detail_storage_private">應用私有目錄 · downloads/%1$s</string>
+    <string name="downloads_detail_storage_action">檢視路徑</string>
     <string name="downloads_detail_storage_full_path_title">完整路徑</string>
-    <string name="downloads_detail_storage_full_path_hint">雙擊儲存位置可隨時查看完整路徑，長按可複製。</string>
+    <string name="downloads_detail_storage_full_path_hint">可一鍵複製完整路徑，貼到檔案管理器或其他應用。</string>
+    <string name="downloads_detail_storage_full_path_copy">複製</string>
     <string name="downloads_detail_storage_full_path_close">關閉</string>
     <string name="downloads_detail_importing">正在匯入本地歸檔…</string>
     <string name="downloads_single_delete_title">刪除任務？</string>
