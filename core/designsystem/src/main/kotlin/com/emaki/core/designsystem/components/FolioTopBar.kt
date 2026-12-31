@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +35,7 @@ import com.emaki.core.designsystem.R
 import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.core.designsystem.theme.FolioLayout
 import com.emaki.core.designsystem.theme.FolioTheme
+import com.emaki.core.designsystem.theme.FolioTouchTarget
 import com.emaki.core.designsystem.theme.FolioTypography
 
 /**
@@ -98,6 +100,7 @@ fun FolioTopBar(
     navigation: (@Composable () -> Unit)? = null,
     showDrawerMenu: Boolean = true,
     startPadding: Dp = FolioLayout.Phone.PageMargin,
+    titleModifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val drawerMenu = if (showDrawerMenu && navigation == null) LocalDrawerMenuAction.current else null
@@ -118,8 +121,12 @@ fun FolioTopBar(
                 // Leading navigation (back/close) and the drawer menu are fused into the title
                 // line so the kicker keeps the page margin and the glyph reads as the title's mark.
                 val hasLeading = navigation != null || drawerMenu != null
+                // Reserve the leading-button height even without a leading icon so the title
+                // baseline matches pages that do render a drawer menu or back button.
                 Row(
-                    modifier = if (hasLeading) Modifier.offset(x = FusedLeadingShift) else Modifier,
+                    modifier = Modifier
+                        .heightIn(min = FolioTouchTarget.Recommended)
+                        .then(if (hasLeading) Modifier.offset(x = FusedLeadingShift) else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (navigation != null) {
@@ -136,7 +143,7 @@ fun FolioTopBar(
                         title = title,
                         style = titleStyle,
                         marquee = titleMarquee,
-                        modifier = Modifier.weight(1f),
+                        modifier = titleModifier.weight(1f),
                     )
                 }
             } else if (navigation != null) {
