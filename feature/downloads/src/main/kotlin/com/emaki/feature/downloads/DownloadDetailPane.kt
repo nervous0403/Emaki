@@ -2,7 +2,6 @@ package com.emaki.feature.downloads
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,9 +55,9 @@ import com.emaki.core.designsystem.components.FolioCategoryStamp
 import com.emaki.core.designsystem.components.FolioDialog
 import com.emaki.core.designsystem.components.FolioEmptyState
 import com.emaki.core.designsystem.components.FolioIconButton
-import com.emaki.core.designsystem.components.FolioKicker
 import com.emaki.core.designsystem.components.FolioPill
 import com.emaki.core.designsystem.components.FolioTiltCover
+import com.emaki.core.designsystem.components.FolioTopBar
 import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.core.designsystem.theme.FolioLayout
 import com.emaki.core.designsystem.theme.FolioShapes
@@ -113,195 +112,214 @@ internal fun DownloadDetailPane(
     val shareable = remember(detailPages) {
         DownloadDetailPresenter.shareableFiles(detailPages)
     }
+    val pageMargin = if (compact) FolioLayout.Phone.PageMargin else FolioLayout.Tablet.PageMargin
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = if (compact) FolioLayout.Phone.PageMargin else 28.dp,
-                vertical = if (compact) 12.dp else 20.dp,
-            )
             .testTag("downloads_detail_pane"),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FolioKicker(
-                text = stringResource(R.string.downloads_detail_kicker),
-                modifier = Modifier.weight(1f),
-            )
-            if (state.importing) {
-                Text(
-                    text = stringResource(R.string.downloads_detail_importing),
-                    style = FolioTypography.Meta,
-                    color = colors.textSecondary,
-                    modifier = Modifier.testTag("detail_importing"),
+        FolioTopBar(
+            title = task.title,
+            kicker = stringResource(R.string.downloads_detail_kicker),
+            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+            startPadding = pageMargin,
+            titleMarquee = true,
+            titleModifier = Modifier.testTag("downloads_detail_title"),
+            navigation = {
+                FolioIconButton(
+                    icon = FolioIcons.Back,
+                    contentDescription = stringResource(R.string.downloads_detail_back),
+                    onClick = actions.onDetailBack,
+                    modifier = Modifier.testTag("downloads_detail_back"),
                 )
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        // Back arrow fuses into the title line like the drawer menu on top-level pages.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FolioIconButton(
-                icon = FolioIcons.Back,
-                contentDescription = stringResource(R.string.downloads_detail_back),
-                onClick = actions.onDetailBack,
-                modifier = Modifier.testTag("downloads_detail_back"),
-            )
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = task.title,
-                style = FolioTypography.Title,
-                color = colors.text,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .weight(1f)
-                    .basicMarquee(iterations = Int.MAX_VALUE)
-                    .testTag("downloads_detail_title"),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 20.dp)) {
-            FolioTiltCover(
-                model = task.thumbUrl ?: coverLocalPath,
-                shape = RoundedCornerShape(11.dp),
-                placeholderIconSize = 22.dp,
-                modifier = Modifier
-                    .width(if (compact) 92.dp else 112.dp)
-                    .testTag("downloads_detail_cover"),
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 2.dp),
-            ) {
-                task.titleJpn?.takeIf { it.isNotBlank() }?.let { jpn ->
+            },
+            actions = {
+                if (state.importing) {
                     Text(
-                        text = jpn,
+                        text = stringResource(R.string.downloads_detail_importing),
                         style = FolioTypography.Meta,
                         color = colors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("downloads_detail_title_jpn"),
+                        modifier = Modifier.testTag("detail_importing"),
                     )
-                    Spacer(Modifier.height(6.dp))
                 }
-                DownloadMetaLine(
-                    task = task,
-                    progress = progress,
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = pageMargin,
+                    end = pageMargin,
+                    top = 2.dp,
+                    bottom = if (compact) 12.dp else 20.dp,
+                ),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 20.dp)) {
+                FolioTiltCover(
+                    model = task.thumbUrl ?: coverLocalPath,
+                    shape = RoundedCornerShape(11.dp),
+                    placeholderIconSize = 22.dp,
+                    modifier = Modifier
+                        .width(if (compact) 92.dp else 112.dp)
+                        .testTag("downloads_detail_cover"),
                 )
-                Spacer(Modifier.height(10.dp))
-                val percentText = stringResource(
-                    R.string.downloads_detail_percent_format,
-                    percentOf(progress.fraction),
-                )
-                val summaryText = stringResource(
-                    R.string.downloads_detail_pages_format,
-                    progress.donePages,
-                    progress.totalPages,
-                    formatDownloadBytes(progress.doneBytes),
-                ) + " · " + stringResource(task.status.labelRes())
-                val percentStyle = FolioTypography.Display.copy(
-                    fontSize = if (compact) 32.sp else 34.sp,
-                    lineHeight = if (compact) 36.sp else 38.sp,
-                )
-                val summaryStyle = FolioTypography.Mono.copy(fontSize = 10.sp, lineHeight = 14.sp)
-                if (compact) {
-                    Column {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 2.dp),
+                ) {
+                    task.titleJpn?.takeIf { it.isNotBlank() }?.let { jpn ->
                         Text(
-                            text = percentText,
-                            style = percentStyle,
-                            color = colors.text,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = summaryText,
-                            style = summaryStyle,
-                            color = colors.textTertiary,
-                            maxLines = 1,
+                            text = jpn,
+                            style = FolioTypography.Meta,
+                            color = colors.textSecondary,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("downloads_detail_title_jpn"),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    DownloadMetaLine(
+                        task = task,
+                        progress = progress,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val percentText = stringResource(
+                        R.string.downloads_detail_percent_format,
+                        percentOf(progress.fraction),
+                    )
+                    val summaryText = stringResource(
+                        R.string.downloads_detail_pages_format,
+                        progress.donePages,
+                        progress.totalPages,
+                        formatDownloadBytes(progress.doneBytes),
+                    ) + " · " + stringResource(task.status.labelRes())
+                    val percentStyle = FolioTypography.Display.copy(
+                        fontSize = if (compact) 32.sp else 34.sp,
+                        lineHeight = if (compact) 36.sp else 38.sp,
+                    )
+                    val summaryStyle = FolioTypography.Mono.copy(fontSize = 10.sp, lineHeight = 14.sp)
+                    if (compact) {
+                        Column {
+                            Text(
+                                text = percentText,
+                                style = percentStyle,
+                                color = colors.text,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = summaryText,
+                                style = summaryStyle,
+                                color = colors.textTertiary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = percentText,
+                                style = percentStyle,
+                                color = colors.text,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = summaryText,
+                                style = summaryStyle,
+                                color = colors.textTertiary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    DownloadProgressLine(
+                        progress = if (task.status == DownloadTaskStatus.COMPLETED) 1f else progress.fraction,
+                        done = task.status == DownloadTaskStatus.COMPLETED,
+                        failed = task.status == DownloadTaskStatus.FAILED,
+                        height = 4.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    DetailPrimaryActions(
+                        task = task,
+                        progress = progress,
+                        actions = actions,
+                    )
+                    if (!compact) {
+                        Spacer(Modifier.height(8.dp))
+                        DetailIconActions(
+                            task = task,
+                            pageItems = pageItems,
+                            shareEnabled = shareable.isNotEmpty(),
+                            actions = actions,
+                        )
+                    }
+                    if (task.status != DownloadTaskStatus.COMPLETED) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (progress.donePages > 0) {
+                                stringResource(
+                                    R.string.downloads_detail_offline_partial,
+                                    progress.donePages,
+                                    progress.totalPages,
+                                )
+                            } else {
+                                stringResource(R.string.downloads_detail_offline_none)
+                            },
+                            style = FolioTypography.Meta,
+                            color = colors.textTertiary,
+                            modifier = Modifier.testTag("detail_offline_hint"),
+                        )
+                    }
+                }
+            }
+            if (compact) {
+                Spacer(Modifier.height(10.dp))
+                DetailIconActions(
+                    task = task,
+                    pageItems = pageItems,
+                    shareEnabled = shareable.isNotEmpty(),
+                    actions = actions,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)
+            Spacer(Modifier.height(16.dp))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth >= TWO_COLUMN_MIN_WIDTH_DP.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Column(modifier = Modifier.weight(1.35f)) {
+                            DetailLabelsSection(entry = entry, actions = actions)
+                            Spacer(Modifier.height(16.dp))
+                            DetailPagesSection(
+                                task = task,
+                                progress = progress,
+                                pageItems = pageItems,
+                                actions = actions,
+                            )
+                        }
+                        TaskInfoCard(
+                            task = task,
+                            progress = progress,
+                            pages = detailPages,
+                            nowMillis = state.nowMillis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 } else {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = percentText,
-                            style = percentStyle,
-                            color = colors.text,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = summaryText,
-                            style = summaryStyle,
-                            color = colors.textTertiary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                DownloadProgressLine(
-                    progress = if (task.status == DownloadTaskStatus.COMPLETED) 1f else progress.fraction,
-                    done = task.status == DownloadTaskStatus.COMPLETED,
-                    failed = task.status == DownloadTaskStatus.FAILED,
-                    height = 4.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                DetailPrimaryActions(
-                    task = task,
-                    progress = progress,
-                    actions = actions,
-                )
-                if (!compact) {
-                    Spacer(Modifier.height(8.dp))
-                    DetailIconActions(
-                        task = task,
-                        pageItems = pageItems,
-                        shareEnabled = shareable.isNotEmpty(),
-                        actions = actions,
-                    )
-                }
-                if (task.status != DownloadTaskStatus.COMPLETED) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (progress.donePages > 0) {
-                            stringResource(
-                                R.string.downloads_detail_offline_partial,
-                                progress.donePages,
-                                progress.totalPages,
-                            )
-                        } else {
-                            stringResource(R.string.downloads_detail_offline_none)
-                        },
-                        style = FolioTypography.Meta,
-                        color = colors.textTertiary,
-                        modifier = Modifier.testTag("detail_offline_hint"),
-                    )
-                }
-            }
-        }
-        if (compact) {
-            Spacer(Modifier.height(10.dp))
-            DetailIconActions(
-                task = task,
-                pageItems = pageItems,
-                shareEnabled = shareable.isNotEmpty(),
-                actions = actions,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)
-        Spacer(Modifier.height(16.dp))
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth >= TWO_COLUMN_MIN_WIDTH_DP.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    Column(modifier = Modifier.weight(1.35f)) {
+                    Column {
                         DetailLabelsSection(entry = entry, actions = actions)
+                        Spacer(Modifier.height(16.dp))
+                        TaskInfoCard(
+                            task = task,
+                            progress = progress,
+                            pages = detailPages,
+                            nowMillis = state.nowMillis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         Spacer(Modifier.height(16.dp))
                         DetailPagesSection(
                             task = task,
@@ -310,32 +328,6 @@ internal fun DownloadDetailPane(
                             actions = actions,
                         )
                     }
-                    TaskInfoCard(
-                        task = task,
-                        progress = progress,
-                        pages = detailPages,
-                        nowMillis = state.nowMillis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            } else {
-                Column {
-                    DetailLabelsSection(entry = entry, actions = actions)
-                    Spacer(Modifier.height(16.dp))
-                    TaskInfoCard(
-                        task = task,
-                        progress = progress,
-                        pages = detailPages,
-                        nowMillis = state.nowMillis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    DetailPagesSection(
-                        task = task,
-                        progress = progress,
-                        pageItems = pageItems,
-                        actions = actions,
-                    )
                 }
             }
         }
