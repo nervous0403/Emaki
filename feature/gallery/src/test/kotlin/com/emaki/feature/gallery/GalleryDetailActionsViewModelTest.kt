@@ -284,8 +284,6 @@ class GalleryDetailActionsViewModelTest {
         viewModel.load(1L, "tok1")
         advanceUntilIdle()
 
-        viewModel.requestShare()
-        assertEquals(DetailOverlay.SHARE, viewModel.uiState.value.overlay)
         viewModel.openMore()
         assertEquals(DetailOverlay.MORE, viewModel.uiState.value.overlay)
         viewModel.openCover()

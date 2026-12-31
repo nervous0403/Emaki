@@ -136,9 +136,6 @@ internal fun GalleryDetailOverlays(
         DetailOverlay.RATING -> OverlayContainer(expanded, actions.onDismiss) {
             RatingContent(state, actions)
         }
-        DetailOverlay.SHARE -> OverlayContainer(expanded, actions.onDismiss) {
-            ShareContent(actions)
-        }
         DetailOverlay.MORE -> OverlayContainer(expanded, actions.onDismiss) {
             MoreContent(state, detail, actions)
         }
@@ -421,36 +418,6 @@ private fun RatingContent(
 }
 
 @Composable
-private fun ShareContent(actions: GalleryDetailOverlayActions) {
-    val colors = FolioTheme.colors
-    Text(
-        text = stringResource(R.string.detail_share_title),
-        style = FolioTypography.Section,
-        color = colors.text,
-    )
-    Spacer(Modifier.height(6.dp))
-    FolioSettingRow(
-        title = stringResource(R.string.detail_share_system),
-        icon = FolioIcons.Share,
-        onClick = actions.onShareSystem,
-        modifier = Modifier.testTag("share_system"),
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.detail_share_copy),
-        icon = FolioIcons.Edit,
-        onClick = actions.onCopyLink,
-        modifier = Modifier.testTag("share_copy"),
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.detail_share_browser),
-        icon = FolioIcons.Glob,
-        onClick = actions.onOpenInBrowser,
-        showDivider = false,
-        modifier = Modifier.testTag("share_browser"),
-    )
-}
-
-@Composable
 private fun MoreContent(
     state: GalleryDetailUiState,
     detail: GalleryDetail?,
@@ -468,6 +435,18 @@ private fun MoreContent(
         icon = FolioIcons.Eye,
         onClick = actions.onOpenCover,
         modifier = Modifier.testTag("more_cover"),
+    )
+    FolioSettingRow(
+        title = stringResource(R.string.detail_share_system),
+        icon = FolioIcons.Share,
+        onClick = actions.onShareSystem,
+        modifier = Modifier.testTag("more_share_system"),
+    )
+    FolioSettingRow(
+        title = stringResource(R.string.detail_share_copy),
+        icon = FolioIcons.Edit,
+        onClick = actions.onCopyLink,
+        modifier = Modifier.testTag("more_share_copy"),
     )
     if (!detail?.title.isNullOrBlank()) {
         FolioSettingRow(

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -95,7 +96,6 @@ data class GalleryDetailActions(
     val onFavorite: () -> Unit = {},
     val onFavoriteLongPress: () -> Unit = {},
     val onRate: () -> Unit = {},
-    val onShare: () -> Unit = {},
     val onMore: () -> Unit = {},
     val onOpenPreview: () -> Unit = {},
     val onOpenReaderAtPage: (Int) -> Unit = {},
@@ -172,12 +172,6 @@ fun GalleryDetailScreen(
                         )
                     },
                     actions = {
-                        FolioIconButton(
-                            icon = FolioIcons.Share,
-                            contentDescription = stringResource(R.string.gallery_detail_share),
-                            onClick = actions.onShare,
-                            modifier = Modifier.testTag("detail_share"),
-                        )
                         FolioIconButton(
                             icon = FolioIcons.More,
                             contentDescription = stringResource(R.string.gallery_detail_more),
@@ -358,10 +352,6 @@ private fun DetailContent(
             if (compact) {
                 Spacer(Modifier.height(14.dp))
                 DetailActionBar(detail = detail, actions = actions)
-                DetailMetaDots(
-                    detail = detail,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
             }
             Spacer(Modifier.height(if (compact) 14.dp else 20.dp))
             HorizontalDivider(thickness = 1.dp, color = colors.border)
@@ -373,8 +363,14 @@ private fun DetailContent(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         DetailTagsSection(detail = detail, actions = actions, tagTranslations = tagTranslations, tagDisplayMode = tagDisplayMode)
-                        DetailPreviewsSection(detail = detail, actions = actions, tagTranslations = tagTranslations, tagDisplayMode = tagDisplayMode)
                         DetailCommentsSection(detail = detail, actions = actions)
+                        DetailPreviewsSection(
+                            detail = detail,
+                            actions = actions,
+                            tagTranslations = tagTranslations,
+                            tagDisplayMode = tagDisplayMode,
+                            compact = compact,
+                        )
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -392,8 +388,14 @@ private fun DetailContent(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     DetailTagsSection(detail = detail, actions = actions, tagTranslations = tagTranslations, tagDisplayMode = tagDisplayMode)
-                    DetailPreviewsSection(detail = detail, actions = actions, tagTranslations = tagTranslations, tagDisplayMode = tagDisplayMode)
                     DetailCommentsSection(detail = detail, actions = actions)
+                    DetailPreviewsSection(
+                        detail = detail,
+                        actions = actions,
+                        tagTranslations = tagTranslations,
+                        tagDisplayMode = tagDisplayMode,
+                        compact = compact,
+                    )
                     InfoCard(detail = detail)
                     UploaderCard(detail = detail, actions = actions)
                     MoreActionsCard(
@@ -443,9 +445,21 @@ private fun DetailHero(
                 )
             }
             DetailUploaderLine(detail = detail, compact = compact, actions = actions)
+            detail.postedAt?.trim()?.takeIf { it.isNotBlank() }?.let { posted ->
+                Text(
+                    text = posted,
+                    style = FolioTypography.Mono.copy(
+                        fontSize = if (compact) 9.5.sp else 10.sp,
+                        lineHeight = FolioTypography.Meta.lineHeight,
+                    ),
+                    color = colors.textTertiary,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("detail_posted_at"),
+                )
+            }
+            DetailMetaDots(detail = detail)
             DetailRatingLine(detail = detail, compact = compact)
             if (!compact) {
-                DetailMetaDots(detail = detail)
                 DetailActionBar(detail = detail, actions = actions)
             }
         }
@@ -479,8 +493,7 @@ private fun DetailUploaderLine(
     val colors = FolioTheme.colors
     val category = detail.category.toFolioCategory()
     val uploader = detail.uploader?.trim()?.takeIf { it.isNotEmpty() }
-    val posted = detail.postedAt?.takeIf { it.isNotBlank() }
-    if (category == null && uploader == null && posted == null) return
+    if (category == null && uploader == null) return
     val lineHeight = FolioTypography.Meta.lineHeight
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -510,30 +523,6 @@ private fun DetailUploaderLine(
                         .clip(FolioShapes.Sm)
                         .clickable(role = Role.Button, onClick = actions.onOpenUploaderSearch)
                         .testTag("detail_uploader_name"),
-                )
-            }
-        }
-        if (posted != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (uploader != null) {
-                    Text(
-                        text = "/",
-                        style = FolioTypography.Meta.copy(lineHeight = lineHeight),
-                        color = colors.textTertiary,
-                    )
-                }
-                Text(
-                    text = posted,
-                    style = FolioTypography.Mono.copy(
-                        fontSize = if (compact) 9.5.sp else 10.sp,
-                        lineHeight = lineHeight,
-                    ),
-                    color = colors.textTertiary,
-                    maxLines = 1,
-                    modifier = Modifier.testTag("detail_posted_at"),
                 )
             }
         }
@@ -593,13 +582,20 @@ private fun DetailMetaDots(
         languageDisplay(detail.language)?.let { add(it to FolioMetaTone.Slate) }
     }
     if (semanticTags.isEmpty()) return
+    val tagGap = 12.dp
     FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.testTag("detail_meta_dots"),
+        horizontalArrangement = Arrangement.spacedBy(tagGap),
+        verticalArrangement = Arrangement.spacedBy(tagGap),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         semanticTags.forEach { (label, tone) ->
-            FolioMetaDot(text = label, tone = tone)
+            Box(
+                modifier = Modifier.heightIn(min = 18.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                FolioMetaDot(text = label, tone = tone)
+            }
         }
     }
 }
@@ -843,8 +839,17 @@ private fun TagChip(
     )
 }
 
-private const val PREVIEW_COLUMNS = 3
-private const val PREVIEW_VISIBLE = 9
+private const val PREVIEW_COLUMNS_PHONE = 5
+private const val PREVIEW_VISIBLE_PHONE = 25
+private const val PREVIEW_COLUMNS_WIDE = 6
+private const val PREVIEW_VISIBLE_WIDE = 20
+private val PREVIEW_TILE_SHAPE = RoundedCornerShape(5.dp)
+
+private fun previewColumns(compact: Boolean): Int =
+    if (compact) PREVIEW_COLUMNS_PHONE else PREVIEW_COLUMNS_WIDE
+
+private fun previewVisible(compact: Boolean): Int =
+    if (compact) PREVIEW_VISIBLE_PHONE else PREVIEW_VISIBLE_WIDE
 
 @Composable
 private fun DetailPreviewsSection(
@@ -852,6 +857,7 @@ private fun DetailPreviewsSection(
     actions: GalleryDetailActions,
     tagTranslations: TagTranslations,
     tagDisplayMode: TagDisplayMode,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val previewItems = detail.preview?.items.orEmpty()
@@ -859,7 +865,8 @@ private fun DetailPreviewsSection(
     val totalPreviewPages = detail.preview?.pagination?.totalPages
         ?: detail.previewPages
         ?: previewItems.size
-    val visibleItems = previewItems.take(PREVIEW_VISIBLE)
+    val columns = previewColumns(compact)
+    val visibleItems = previewItems.take(previewVisible(compact))
     val sharedUrlCounts = remember(previewItems) { previewItems.groupingBy { it.imageUrl }.eachCount() }
     val menuTarget = remember(detail.gid, detail.token, detail.title) {
         GalleryCardMenuTarget(
@@ -882,12 +889,12 @@ private fun DetailPreviewsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("detail_preview_grid"),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            visibleItems.chunked(PREVIEW_COLUMNS).forEach { rowItems ->
+            visibleItems.chunked(columns).forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     rowItems.forEach { item ->
                         PreviewTile(
@@ -901,7 +908,7 @@ private fun DetailPreviewsSection(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    repeat(PREVIEW_COLUMNS - rowItems.size) {
+                    repeat(columns - rowItems.size) {
                         Spacer(Modifier.weight(1f))
                     }
                 }
@@ -1011,9 +1018,9 @@ private fun PreviewTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(item.previewAspectRatio())
-                .clip(FolioShapes.Sm)
+                .clip(PREVIEW_TILE_SHAPE)
                 .background(colors.card2)
-                .hairlineBorder(colors.border, FolioShapes.Sm)
+                .hairlineBorder(colors.border, PREVIEW_TILE_SHAPE)
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,
@@ -1384,16 +1391,18 @@ private fun DetailSkeleton(
         repeat(3) { section ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FolioSkeletonBlock(modifier = Modifier.size(96.dp, 18.dp), shape = FolioShapes.Xs)
-                if (section == 1) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(PREVIEW_VISIBLE / PREVIEW_COLUMNS) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                repeat(PREVIEW_COLUMNS) {
+                if (section == 2) {
+                    val skeletonColumns = previewColumns(compact)
+                    val skeletonRows = previewVisible(compact) / skeletonColumns
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(skeletonRows) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                repeat(skeletonColumns) {
                                     FolioSkeletonBlock(
                                         modifier = Modifier
                                             .weight(1f)
                                             .aspectRatio(2f / 3f),
-                                        shape = FolioShapes.Sm,
+                                        shape = PREVIEW_TILE_SHAPE,
                                     )
                                 }
                             }

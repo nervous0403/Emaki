@@ -175,7 +175,6 @@ fun GalleryDetailRoute(
         onFavorite = viewModel::requestFavorite,
         onFavoriteLongPress = viewModel::requestUnfavorite,
         onRate = viewModel::requestRating,
-        onShare = viewModel::requestShare,
         onMore = viewModel::openMore,
         onOpenPreview = { detail?.let(callbacks.onOpenPreview) },
         onOpenReaderAtPage = callbacks.onOpenReaderAtPage,

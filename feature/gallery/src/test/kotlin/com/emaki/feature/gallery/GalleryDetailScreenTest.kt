@@ -54,7 +54,6 @@ class GalleryDetailScreenTest {
                 onDownload = count("download"),
                 onFavorite = count("favorite"),
                 onRate = count("rate"),
-                onShare = count("share"),
                 onMore = count("more"),
                 onOpenPreview = count("preview"),
                 onOpenComments = count("comments"),
@@ -81,9 +80,15 @@ class GalleryDetailScreenTest {
         composeRule.onNodeWithTag("detail_preview_1").assertExists()
         composeRule.onNodeWithTag("detail_preview_4").assertExists()
         composeRule.onNodeWithText("全部 8 页").assertExists()
+        composeRule.onNodeWithTag("detail_share").assertDoesNotExist()
         composeRule.onNodeWithText("评论 · 2").assertExists()
         composeRule.onNodeWithText("评论内容 1").assertExists()
         composeRule.onNodeWithText("全部评论").assertExists()
+        val tagsHeader = composeRule.onNodeWithTag("detail_tags_header").fetchSemanticsNode().boundsInRoot
+        val commentsHeader = composeRule.onNodeWithTag("detail_comments_header").fetchSemanticsNode().boundsInRoot
+        val previewGrid = composeRule.onNodeWithTag("detail_preview_grid").fetchSemanticsNode().boundsInRoot
+        assertTrue("comments should sit right below tags", commentsHeader.top >= tagsHeader.bottom - 1f)
+        assertTrue("previews should sit below comments", previewGrid.top >= commentsHeader.bottom - 1f)
         composeRule.onNodeWithTag("detail_info_card").assertExists()
         composeRule.onNodeWithText("24 页").assertExists()
         composeRule.onNodeWithText("38.2 MB").assertExists()
@@ -97,7 +102,6 @@ class GalleryDetailScreenTest {
         composeRule.onNodeWithText("屏蔽上传者").assertExists()
 
         clickAndAssert("detail_back", "back", counters, scroll = false)
-        clickAndAssert("detail_share", "share", counters, scroll = false)
         clickAndAssert("detail_more", "more", counters, scroll = false)
         clickAndAssert("detail_read", "read", counters)
         clickAndAssert("detail_download", "download", counters)
@@ -165,7 +169,7 @@ class GalleryDetailScreenTest {
     }
 
     @Test
-    fun heroCategoryStampSitsBeforeUploaderAndAlignsOnTheSameLine() {
+    fun heroStackKeepsUploaderTimeAndMetaTagsOnSeparateLines() {
         setScreen(
             state = GalleryDetailUiState(
                 gid = 1L,
@@ -177,12 +181,18 @@ class GalleryDetailScreenTest {
         val stamp = composeRule.onNodeWithTag("detail_category_stamp").fetchSemanticsNode().boundsInRoot
         val uploader = composeRule.onNodeWithTag("detail_uploader_name").fetchSemanticsNode().boundsInRoot
         val posted = composeRule.onNodeWithTag("detail_posted_at").fetchSemanticsNode().boundsInRoot
+        val metaDots = composeRule.onNodeWithTag("detail_meta_dots").fetchSemanticsNode().boundsInRoot
+        val read = composeRule.onNodeWithTag("detail_read").fetchSemanticsNode().boundsInRoot
         assertTrue("category stamp should sit before uploader", stamp.right <= uploader.left + 1f)
         val stampCenterY = (stamp.top + stamp.bottom) / 2f
         val uploaderCenterY = (uploader.top + uploader.bottom) / 2f
-        val postedCenterY = (posted.top + posted.bottom) / 2f
         assertEquals("category stamp and uploader should share one line", stampCenterY, uploaderCenterY, 2f)
-        assertEquals("uploader and posted time should share one line height", uploaderCenterY, postedCenterY, 2f)
+        assertTrue("posted time should sit on its own line below uploader", posted.top >= uploader.bottom + 2f)
+        assertTrue("meta tags should sit on a line below time", metaDots.top >= posted.bottom + 2f)
+        assertTrue("meta tags should stay above the action bar", metaDots.bottom <= read.top + 1f)
+        with(composeRule.density) {
+            assertTrue("meta tag line should keep a stable height", metaDots.height >= 18.dp.toPx())
+        }
     }
 
     @Test
@@ -232,10 +242,11 @@ class GalleryDetailScreenTest {
     }
 
     @Test
-    fun previewGridShowsNineLargerTilesAtSourceAspectRatio() {
+    @Config(qualifiers = "zh-rCN-w390dp-h1750dp-xhdpi")
+    fun previewGridOnPhoneShowsTwentyFiveTilesInFiveColumns() {
         val detail = FakeGalleryData.detail(
-            previewPages = 12,
-            preview = FakeGalleryData.preview(gid = 1L, pages = 12, itemsIncluded = 10),
+            previewPages = 30,
+            preview = FakeGalleryData.preview(gid = 1L, pages = 30, itemsIncluded = 27),
         )
         setScreen(
             state = GalleryDetailUiState(
@@ -245,21 +256,29 @@ class GalleryDetailScreenTest {
             ),
         )
 
-        for (page in 1..9) {
+        for (page in 1..25) {
             composeRule.onNodeWithTag("detail_preview_$page").assertExists()
         }
-        composeRule.onNodeWithTag("detail_preview_10").assertDoesNotExist()
-        val tile = composeRule.onNodeWithTag("detail_preview_1").fetchSemanticsNode().boundsInRoot
-        val minWidth = with(composeRule.density) { 96.dp.toPx() }
-        assertTrue("preview tiles should be larger than the legacy 4-column tiles", tile.width >= minWidth)
-        assertEquals(1800f / 1280f, tile.height / tile.width, 0.05f)
+        composeRule.onNodeWithTag("detail_preview_26").assertDoesNotExist()
+        val first = composeRule.onNodeWithTag("detail_preview_1").fetchSemanticsNode().boundsInRoot
+        val fifthColumn = composeRule.onNodeWithTag("detail_preview_5").fetchSemanticsNode().boundsInRoot
+        val secondRowFirst = composeRule.onNodeWithTag("detail_preview_6").fetchSemanticsNode().boundsInRoot
+        val last = composeRule.onNodeWithTag("detail_preview_25").fetchSemanticsNode().boundsInRoot
+        val expectedWidth = with(composeRule.density) { ((350.dp - 24.dp) / 5).toPx() }
+        assertEquals(expectedWidth, first.width, with(composeRule.density) { 2.dp.toPx() })
+        assertEquals(1800f / 1280f, first.height / first.width, 0.05f)
+        assertEquals("row 2 should start in the first column", first.left, secondRowFirst.left, 2f)
+        assertTrue("row 2 should sit below row 1", secondRowFirst.top >= first.bottom - 1f)
+        assertTrue("fifth tile should sit in a later column", fifthColumn.left > first.left)
+        assertEquals("fifth row should end in the fifth column", fifthColumn.left, last.left, 2f)
+        assertTrue("fifth row should sit below earlier rows", last.top > fifthColumn.top)
     }
 
     @Test
-    fun widePreviewGridShowsNineTiles() {
+    fun widePreviewGridShowsTwentyTiles() {
         val detail = FakeGalleryData.detail(
-            previewPages = 12,
-            preview = FakeGalleryData.preview(gid = 1L, pages = 12, itemsIncluded = 10),
+            previewPages = 24,
+            preview = FakeGalleryData.preview(gid = 1L, pages = 24, itemsIncluded = 22),
         )
         setScreen(
             state = GalleryDetailUiState(
@@ -271,10 +290,10 @@ class GalleryDetailScreenTest {
             compact = false,
         )
 
-        for (page in 1..9) {
+        for (page in 1..20) {
             composeRule.onNodeWithTag("detail_preview_$page").assertExists()
         }
-        composeRule.onNodeWithTag("detail_preview_10").assertDoesNotExist()
+        composeRule.onNodeWithTag("detail_preview_21").assertDoesNotExist()
     }
 
     @Test

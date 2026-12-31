@@ -122,7 +122,6 @@
     <string name="gallery_detail_title">畫廊詳情</string>
     <string name="gallery_detail_kicker">GALLERY · DETAIL</string>
     <string name="gallery_detail_back">返回</string>
-    <string name="gallery_detail_share">分享</string>
     <string name="gallery_detail_more">更多</string>
     <string name="gallery_detail_action_read">閱讀</string>
     <string name="gallery_detail_action_download">下載</string>
@@ -230,10 +229,8 @@
     <string name="detail_rating_instruction">選擇 1–5 星並提交</string>
     <string name="detail_rating_selected">已選擇 %1$d 星</string>
     <string name="detail_rating_submit">提交評分</string>
-    <string name="detail_share_title">分享</string>
     <string name="detail_share_system">系統分享</string>
     <string name="detail_share_copy">複製連結</string>
-    <string name="detail_share_browser">在瀏覽器打開</string>
     <string name="detail_more_title">更多</string>
     <string name="detail_more_cover">全屏封面</string>
     <string name="detail_more_copy_english_title">複製英文標題</string>

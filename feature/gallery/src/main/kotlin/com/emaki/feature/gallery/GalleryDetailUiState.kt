@@ -27,7 +27,6 @@ enum class DetailOverlay {
     FAVORITE_FOLDERS,
     UNFAVORITE_CONFIRM,
     RATING,
-    SHARE,
     MORE,
     COVER,
     TORRENTS,

@@ -218,10 +218,6 @@ class GalleryDetailViewModel @Inject constructor(
         }
     }
 
-    fun requestShare() {
-        _uiState.update { it.copy(overlay = DetailOverlay.SHARE, overlayError = null) }
-    }
-
     fun openMore() {
         _uiState.update { it.copy(overlay = DetailOverlay.MORE, overlayError = null) }
     }

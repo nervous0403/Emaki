@@ -174,13 +174,15 @@ class GalleryDetailActionsUiTest {
     }
 
     @Test
-    fun shareCopiesLinkAndMoreOpensFullscreenCover() {
+    fun shareIsMergedIntoMoreAndCopiesLink() {
         setRoute(repo = detailRepo())
         waitForText("画廊 01")
 
-        composeRule.onNodeWithTag("detail_share").performClick()
+        composeRule.onNodeWithTag("detail_share").assertDoesNotExist()
+        composeRule.onNodeWithTag("detail_more").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("复制链接").performClick()
+        composeRule.onNodeWithTag("more_share_system").assertExists()
+        composeRule.onNodeWithTag("more_share_copy").performClick()
         waitForText("链接已复制")
         val clipboard = ApplicationProvider.getApplicationContext<Application>()
             .getSystemService(ClipboardManager::class.java)
@@ -201,11 +203,11 @@ class GalleryDetailActionsUiTest {
         composeRule.onNodeWithTag("cover_viewer").assertDoesNotExist()
         composeRule.onNodeWithText("画廊 01").assertExists()
 
-        composeRule.onNodeWithTag("detail_share").performClick()
+        composeRule.onNodeWithTag("detail_more").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("在浏览器打开").performClick()
+        composeRule.onNodeWithTag("more_open_browser").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("在浏览器打开").assertDoesNotExist()
+        composeRule.onNodeWithTag("more_open_browser").assertDoesNotExist()
     }
 
     @Test
@@ -435,10 +437,10 @@ class GalleryDetailActionsUiTest {
         setRoute(repo = detailRepo(), compact = false, wide = true)
         waitForText("画廊 01")
 
-        composeRule.onNodeWithTag("detail_share").performClick()
+        composeRule.onNodeWithTag("detail_share").assertDoesNotExist()
+        composeRule.onNodeWithTag("detail_more").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("分享").assertExists()
-        composeRule.onNodeWithText("复制链接").performClick()
+        composeRule.onNodeWithTag("more_share_copy").performClick()
         waitForText("链接已复制")
 
         composeRule.onNodeWithTag("detail_more").performClick()
