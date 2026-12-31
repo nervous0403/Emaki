@@ -1,6 +1,6 @@
 # Emaki 开发计划
 
-> 基线日期：2026-12-23 · **当前版本 `1.0.0`（`1000009`）正式版已发布**（签名 APK、校验和与签名指纹随 GitHub Release 发布）。
+> 基线日期：2026-12-23 · **当前版本 `1.1.0`（`1001009`）正式版已发布**（签名 APK、校验和与签名指纹随 GitHub Release 发布）。
 > 进度：M0–M8 全部 39 / 39 切片完成（MVP 截止线 M0–M6 达成）+ M9「1.0 正式版加固」7 / 7 切片完成 —— 1.0.0 正式版收口。
 > 原型快照：[Folio 原型](../../design/design-preview-nova/README.md)（只读参考，位于 `design/design-preview-nova/`；token 基准见 `design/folio/tokens.json`，来源记录见 [SOURCE.md](../../design/design-preview-nova/SOURCE.md)）。
 

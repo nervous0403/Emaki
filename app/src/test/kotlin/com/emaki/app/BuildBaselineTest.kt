@@ -13,7 +13,7 @@ class BuildBaselineTest {
 
     @Test
     fun versionNameComesFromBuildConfig() {
-        assertEquals("1.0.0", BuildConfig.VERSION_NAME)
-        assertEquals(1000009, BuildConfig.VERSION_CODE)
+        assertEquals("1.1.0", BuildConfig.VERSION_NAME)
+        assertEquals(1001009, BuildConfig.VERSION_CODE)
     }
 }

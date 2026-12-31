@@ -8,7 +8,7 @@ Kotlin · Jetpack Compose · 单 Activity · 手机 / 平板全响应式
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-API%2026%2B-3DDC84.svg)](#构建与运行)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg)](gradle/libs.versions.toml)
-![Version](https://img.shields.io/badge/version-1.0.0-c8471a.svg)
+![Version](https://img.shields.io/badge/version-1.1.0-c8471a.svg)
 
 </div>
 
@@ -16,7 +16,7 @@ Kotlin · Jetpack Compose · 单 Activity · 手机 / 平板全响应式
 
 Emaki 是一个从零实现的 Android 原生画廊客户端（Kotlin + Jetpack Compose，单 Activity、手机 / 平板全响应式），视觉与信息架构对齐 **Folio 设计系统**（画廊杂志 / 编辑风），覆盖 **E-Hentai / ExHentai** 站点的浏览、搜索、阅读、下载与资料库能力。
 
-> **当前状态**：**1.0.0 正式版（General Availability）** 已发布——M0–M8 全部 39 / 39 切片完成，M9「1.0 正式版加固」7 / 7 切片完成；签名 APK 与校验和随 GitHub Release 发布。
+> **当前状态**：**1.1.0 正式版** 已发布——在 1.0.0 基础上新增本地收藏夹、评论图片与链接解析、画廊链接应用内打开，并优化详情收藏弹层等体验；签名 APK 与校验和随 GitHub Release 发布。
 
 ## 功能特性
 
