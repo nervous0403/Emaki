@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -18,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +42,6 @@ fun FolioSettingRow(
     showDivider: Boolean = true,
 ) {
     val colors = FolioTheme.colors
-    val largeFont = LocalDensity.current.fontScale >= 1.5f
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -54,7 +53,7 @@ fun FolioSettingRow(
                         Modifier
                     },
                 )
-                .padding(vertical = 10.dp),
+                .padding(top = 10.dp, bottom = if (subtitle != null) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -74,42 +73,22 @@ fun FolioSettingRow(
                     )
                 }
             }
-            Column(
+            Text(
+                text = title,
+                style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
-                    color = colors.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                        color = colors.textTertiary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (value != null && largeFont) {
-                    Text(
-                        text = value,
-                        style = FolioTypography.Mono.copy(fontSize = 11.5.sp),
-                        color = colors.textTertiary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (value != null && !largeFont) {
+            )
+            if (value != null) {
                 Text(
                     text = value,
                     style = FolioTypography.Mono.copy(fontSize = 11.5.sp),
                     color = colors.textTertiary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 180.dp),
                 )
             }
             if (trailing != null) {
@@ -122,6 +101,18 @@ fun FolioSettingRow(
                     modifier = Modifier.size(15.dp),
                 )
             }
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                color = colors.textTertiary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = if (icon != null) 44.dp else 0.dp, bottom = 10.dp),
+            )
         }
         if (showDivider) {
             HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)

@@ -231,36 +231,35 @@ fun FolioSettingSegmentedRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(top = 8.dp, bottom = if (subtitle != null) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
+            Text(
+                text = label,
+                style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = label,
-                    style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
-                    color = colors.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                        color = colors.textTertiary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            )
             FolioSegmented(
                 options = options,
                 selectedIndex = selectedIndex,
                 onSelect = onSelect,
                 modifier = Modifier.width(segmentedWidth),
+            )
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                color = colors.textTertiary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
             )
         }
         if (showDivider) {
@@ -286,37 +285,36 @@ fun FolioSettingSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(top = 10.dp, bottom = if (subtitle != null) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
+            Text(
+                text = title,
+                style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
-                    color = colors.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                        color = colors.textTertiary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            )
             FolioSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
                 contentDescription = title,
                 modifier = switchModifier,
+            )
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                color = colors.textTertiary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
             )
         }
         if (showDivider) {
