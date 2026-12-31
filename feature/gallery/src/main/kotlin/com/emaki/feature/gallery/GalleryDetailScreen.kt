@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -369,7 +371,6 @@ private fun DetailContent(
                             actions = actions,
                             tagTranslations = tagTranslations,
                             tagDisplayMode = tagDisplayMode,
-                            compact = compact,
                         )
                     }
                     Column(
@@ -394,7 +395,6 @@ private fun DetailContent(
                         actions = actions,
                         tagTranslations = tagTranslations,
                         tagDisplayMode = tagDisplayMode,
-                        compact = compact,
                     )
                     InfoCard(detail = detail)
                     UploaderCard(detail = detail, actions = actions)
@@ -444,7 +444,7 @@ private fun DetailHero(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DetailUploaderLine(detail = detail, compact = compact, actions = actions)
+            DetailUploaderAndMetaLine(detail = detail, compact = compact, actions = actions)
             detail.postedAt?.trim()?.takeIf { it.isNotBlank() }?.let { posted ->
                 Text(
                     text = posted,
@@ -457,7 +457,6 @@ private fun DetailHero(
                     modifier = Modifier.testTag("detail_posted_at"),
                 )
             }
-            DetailMetaDots(detail = detail)
             DetailRatingLine(detail = detail, compact = compact)
             if (!compact) {
                 DetailActionBar(detail = detail, actions = actions)
@@ -530,6 +529,63 @@ private fun DetailUploaderLine(
 }
 
 @Composable
+private fun DetailUploaderAndMetaLine(
+    detail: GalleryDetail,
+    compact: Boolean,
+    actions: GalleryDetailActions,
+) {
+    val semanticTags = buildList {
+        if (detail.isFavorited) {
+            add(stringResource(R.string.gallery_detail_favorited_tag) to FolioMetaTone.Plum)
+        }
+        languageDisplay(detail.language)?.let { add(it to FolioMetaTone.Slate) }
+    }
+    val hasUploaderLine = detail.category.toFolioCategory() != null || !detail.uploader.isNullOrBlank()
+    if (!hasUploaderLine && semanticTags.isEmpty()) return
+    val horizontalGap = 10.dp
+    val verticalGap = if (compact) 6.dp else 8.dp
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("detail_uploader_meta_line"),
+        content = {
+            Box {
+                DetailUploaderLine(detail = detail, compact = compact, actions = actions)
+            }
+            if (semanticTags.isNotEmpty()) {
+                DetailMetaDots(tags = semanticTags)
+            }
+        },
+    ) { measurables, constraints ->
+        val left = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth))
+        val gapH = horizontalGap.roundToPx()
+        val gapV = verticalGap.roundToPx()
+        if (measurables.size < 2) {
+            return@Layout layout(constraints.maxWidth, left.height) {
+                left.placeRelative(0, 0)
+            }
+        }
+        val tags = measurables[1].measure(Constraints(maxWidth = constraints.maxWidth))
+        val inline = left.width == 0 ||
+            (tags.width > 0 && left.width + gapH + tags.width <= constraints.maxWidth)
+        if (inline) {
+            val height = maxOf(left.height, tags.height)
+            val tagsX = if (left.width > 0 && tags.width > 0) left.width + gapH else 0
+            layout(constraints.maxWidth, height) {
+                left.placeRelative(0, 0)
+                tags.placeRelative(tagsX, (height - tags.height) / 2)
+            }
+        } else {
+            val height = left.height + gapV + tags.height
+            layout(constraints.maxWidth, height) {
+                left.placeRelative(0, 0)
+                tags.placeRelative(0, left.height + gapV)
+            }
+        }
+    }
+}
+
+@Composable
 private fun DetailRatingLine(
     detail: GalleryDetail,
     compact: Boolean,
@@ -572,16 +628,10 @@ private fun DetailRatingLine(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailMetaDots(
-    detail: GalleryDetail,
+    tags: List<Pair<String, FolioMetaTone>>,
     modifier: Modifier = Modifier,
 ) {
-    val semanticTags = buildList {
-        if (detail.isFavorited) {
-            add(stringResource(R.string.gallery_detail_favorited_tag) to FolioMetaTone.Plum)
-        }
-        languageDisplay(detail.language)?.let { add(it to FolioMetaTone.Slate) }
-    }
-    if (semanticTags.isEmpty()) return
+    if (tags.isEmpty()) return
     val tagGap = 12.dp
     FlowRow(
         modifier = modifier.testTag("detail_meta_dots"),
@@ -589,7 +639,7 @@ private fun DetailMetaDots(
         verticalArrangement = Arrangement.spacedBy(tagGap),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        semanticTags.forEach { (label, tone) ->
+        tags.forEach { (label, tone) ->
             Box(
                 modifier = Modifier.heightIn(min = 18.dp),
                 contentAlignment = Alignment.CenterStart,
@@ -839,17 +889,14 @@ private fun TagChip(
     )
 }
 
-private const val PREVIEW_COLUMNS_PHONE = 5
-private const val PREVIEW_VISIBLE_PHONE = 25
-private const val PREVIEW_COLUMNS_WIDE = 6
-private const val PREVIEW_VISIBLE_WIDE = 20
+private const val PREVIEW_COLUMNS = 5
+private const val PREVIEW_ROWS = 4
+private const val PREVIEW_VISIBLE = PREVIEW_COLUMNS * PREVIEW_ROWS
 private val PREVIEW_TILE_SHAPE = RoundedCornerShape(5.dp)
 
-private fun previewColumns(compact: Boolean): Int =
-    if (compact) PREVIEW_COLUMNS_PHONE else PREVIEW_COLUMNS_WIDE
+private fun previewColumns(): Int = PREVIEW_COLUMNS
 
-private fun previewVisible(compact: Boolean): Int =
-    if (compact) PREVIEW_VISIBLE_PHONE else PREVIEW_VISIBLE_WIDE
+private fun previewVisible(): Int = PREVIEW_VISIBLE
 
 @Composable
 private fun DetailPreviewsSection(
@@ -857,7 +904,6 @@ private fun DetailPreviewsSection(
     actions: GalleryDetailActions,
     tagTranslations: TagTranslations,
     tagDisplayMode: TagDisplayMode,
-    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val previewItems = detail.preview?.items.orEmpty()
@@ -865,8 +911,8 @@ private fun DetailPreviewsSection(
     val totalPreviewPages = detail.preview?.pagination?.totalPages
         ?: detail.previewPages
         ?: previewItems.size
-    val columns = previewColumns(compact)
-    val visibleItems = previewItems.take(previewVisible(compact))
+    val columns = previewColumns()
+    val visibleItems = previewItems.take(previewVisible())
     val sharedUrlCounts = remember(previewItems) { previewItems.groupingBy { it.imageUrl }.eachCount() }
     val menuTarget = remember(detail.gid, detail.token, detail.title) {
         GalleryCardMenuTarget(
@@ -1392,8 +1438,8 @@ private fun DetailSkeleton(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FolioSkeletonBlock(modifier = Modifier.size(96.dp, 18.dp), shape = FolioShapes.Xs)
                 if (section == 2) {
-                    val skeletonColumns = previewColumns(compact)
-                    val skeletonRows = previewVisible(compact) / skeletonColumns
+                    val skeletonColumns = previewColumns()
+                    val skeletonRows = PREVIEW_ROWS
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         repeat(skeletonRows) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

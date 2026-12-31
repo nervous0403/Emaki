@@ -1,6 +1,7 @@
 package com.emaki.feature.gallery
 
 import android.app.Application
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -224,5 +225,11 @@ class GalleryPreviewRouteTest {
 
     companion object {
         private const val TIMEOUT = 5_000L
+    }
+
+    @Test
+    fun previewGridUsesFiveColumnsOnAllWidths() {
+        assertEquals(GridCells.Fixed(5), previewGridColumns(compact = true))
+        assertEquals(GridCells.Fixed(5), previewGridColumns(compact = false))
     }
 }

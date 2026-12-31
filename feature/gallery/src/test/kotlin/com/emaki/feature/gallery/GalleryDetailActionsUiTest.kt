@@ -2,6 +2,7 @@ package com.emaki.feature.gallery
 
 import android.app.Application
 import android.content.ClipboardManager
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -458,6 +459,44 @@ class GalleryDetailActionsUiTest {
         FakeGalleryRepository().apply {
             onDetail = { _, _, _ -> AppResult.Success(detail) }
         }
+
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h480dp-xhdpi")
+    fun moreOverlayListScrollsToBottomOnShortScreens() {
+        setRoute(
+            repo = detailRepo(
+                FakeGalleryData.detail(parentUrl = "https://e-hentai.org/g/1/tok1/?nw=1"),
+            ),
+        )
+        waitForText("画廊 01")
+
+        composeRule.onNodeWithTag("detail_more").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("more_content_list").assertExists()
+        composeRule.onNodeWithTag("more_new_version").performScrollTo()
+        composeRule.onNodeWithTag("more_new_version").assertIsDisplayed()
+    }
+
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h480dp-xhdpi")
+    fun expandedMoreDialogListScrollsOnShortScreens() {
+        setRoute(
+            repo = detailRepo(
+                FakeGalleryData.detail(parentUrl = "https://e-hentai.org/g/1/tok1/?nw=1"),
+            ),
+            compact = false,
+            wide = true,
+        )
+        waitForText("画廊 01")
+
+        composeRule.onNodeWithTag("detail_more").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("more_content_list").assertExists()
+        composeRule.onNodeWithTag("more_new_version").performScrollTo()
+        composeRule.onNodeWithTag("more_new_version").assertIsDisplayed()
+    }
 
     private fun setRoute(
         repo: FakeGalleryRepository,

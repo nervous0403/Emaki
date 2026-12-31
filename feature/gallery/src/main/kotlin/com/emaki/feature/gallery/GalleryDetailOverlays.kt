@@ -424,87 +424,95 @@ private fun MoreContent(
     actions: GalleryDetailOverlayActions,
 ) {
     val colors = FolioTheme.colors
-    Text(
-        text = stringResource(R.string.detail_more_title),
-        style = FolioTypography.Section,
-        color = colors.text,
-    )
-    Spacer(Modifier.height(6.dp))
-    FolioSettingRow(
-        title = stringResource(R.string.detail_more_cover),
-        icon = FolioIcons.Eye,
-        onClick = actions.onOpenCover,
-        modifier = Modifier.testTag("more_cover"),
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.detail_share_system),
-        icon = FolioIcons.Share,
-        onClick = actions.onShareSystem,
-        modifier = Modifier.testTag("more_share_system"),
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.detail_share_copy),
-        icon = FolioIcons.Edit,
-        onClick = actions.onCopyLink,
-        modifier = Modifier.testTag("more_share_copy"),
-    )
-    if (!detail?.title.isNullOrBlank()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .testTag("more_content_list"),
+    ) {
+        Text(
+            text = stringResource(R.string.detail_more_title),
+            style = FolioTypography.Section,
+            color = colors.text,
+        )
+        Spacer(Modifier.height(6.dp))
         FolioSettingRow(
-            title = stringResource(R.string.detail_more_copy_english_title),
+            title = stringResource(R.string.detail_more_cover),
+            icon = FolioIcons.Eye,
+            onClick = actions.onOpenCover,
+            modifier = Modifier.testTag("more_cover"),
+        )
+        FolioSettingRow(
+            title = stringResource(R.string.detail_share_system),
+            icon = FolioIcons.Share,
+            onClick = actions.onShareSystem,
+            modifier = Modifier.testTag("more_share_system"),
+        )
+        FolioSettingRow(
+            title = stringResource(R.string.detail_share_copy),
             icon = FolioIcons.Edit,
-            onClick = actions.onCopyEnglishTitle,
-            modifier = Modifier.testTag("more_copy_english_title"),
+            onClick = actions.onCopyLink,
+            modifier = Modifier.testTag("more_share_copy"),
         )
-    }
-    if (!detail?.titleJpn.isNullOrBlank()) {
+        if (!detail?.title.isNullOrBlank()) {
+            FolioSettingRow(
+                title = stringResource(R.string.detail_more_copy_english_title),
+                icon = FolioIcons.Edit,
+                onClick = actions.onCopyEnglishTitle,
+                modifier = Modifier.testTag("more_copy_english_title"),
+            )
+        }
+        if (!detail?.titleJpn.isNullOrBlank()) {
+            FolioSettingRow(
+                title = stringResource(R.string.detail_more_copy_japanese_title),
+                icon = FolioIcons.Edit,
+                onClick = actions.onCopyJapaneseTitle,
+                modifier = Modifier.testTag("more_copy_japanese_title"),
+            )
+        }
         FolioSettingRow(
-            title = stringResource(R.string.detail_more_copy_japanese_title),
-            icon = FolioIcons.Edit,
-            onClick = actions.onCopyJapaneseTitle,
-            modifier = Modifier.testTag("more_copy_japanese_title"),
-        )
-    }
-    FolioSettingRow(
-        title = stringResource(R.string.detail_more_open_browser),
-        icon = FolioIcons.External,
-        onClick = actions.onOpenInBrowser,
-        modifier = Modifier.testTag("more_open_browser"),
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.gallery_detail_torrents),
-        icon = FolioIcons.Download,
-        onClick = actions.onOpenTorrents,
-    )
-    FolioSettingRow(
-        title = stringResource(R.string.gallery_detail_archive),
-        icon = FolioIcons.Folder,
-        onClick = actions.onOpenArchive,
-    )
-    val hasUploader = !detail?.uploader.isNullOrBlank()
-    val hasNewVersion = !detail?.parentUrl.isNullOrBlank()
-    FolioSettingRow(
-        title = stringResource(
-            if (state.bookmarked) R.string.gallery_detail_bookmark_remove else R.string.gallery_detail_bookmark,
-        ),
-        icon = FolioIcons.Bookmark,
-        onClick = actions.onBookmark,
-        showDivider = hasUploader || hasNewVersion,
-    )
-    if (hasUploader) {
-        FolioSettingRow(
-            title = stringResource(R.string.gallery_detail_block_uploader),
-            icon = FolioIcons.Lock,
-            onClick = actions.onBlockUploader,
-            showDivider = hasNewVersion,
-        )
-    }
-    if (hasNewVersion) {
-        FolioSettingRow(
-            title = stringResource(R.string.detail_more_new_version),
+            title = stringResource(R.string.detail_more_open_browser),
             icon = FolioIcons.External,
-            onClick = actions.onOpenNewVersion,
-            showDivider = false,
+            onClick = actions.onOpenInBrowser,
+            modifier = Modifier.testTag("more_open_browser"),
         )
+        FolioSettingRow(
+            title = stringResource(R.string.gallery_detail_torrents),
+            icon = FolioIcons.Download,
+            onClick = actions.onOpenTorrents,
+        )
+        FolioSettingRow(
+            title = stringResource(R.string.gallery_detail_archive),
+            icon = FolioIcons.Folder,
+            onClick = actions.onOpenArchive,
+        )
+        val hasUploader = !detail?.uploader.isNullOrBlank()
+        val hasNewVersion = !detail?.parentUrl.isNullOrBlank()
+        FolioSettingRow(
+            title = stringResource(
+                if (state.bookmarked) R.string.gallery_detail_bookmark_remove else R.string.gallery_detail_bookmark,
+            ),
+            icon = FolioIcons.Bookmark,
+            onClick = actions.onBookmark,
+            showDivider = hasUploader || hasNewVersion,
+        )
+        if (hasUploader) {
+            FolioSettingRow(
+                title = stringResource(R.string.gallery_detail_block_uploader),
+                icon = FolioIcons.Lock,
+                onClick = actions.onBlockUploader,
+                showDivider = hasNewVersion,
+            )
+        }
+        if (hasNewVersion) {
+            FolioSettingRow(
+                title = stringResource(R.string.detail_more_new_version),
+                icon = FolioIcons.External,
+                onClick = actions.onOpenNewVersion,
+                showDivider = false,
+                modifier = Modifier.testTag("more_new_version"),
+            )
+        }
     }
 }
 

@@ -246,12 +246,9 @@ private fun previewSubtitle(state: GalleryPreviewUiState): String {
     }
 }
 
-internal fun previewGridColumns(compact: Boolean): GridCells =
-    if (compact) {
-        GridCells.Fixed(3)
-    } else {
-        GridCells.Adaptive(FolioLayout.Grid.AdaptiveMinCellWidth)
-    }
+internal fun previewGridColumns(compact: Boolean): GridCells = GridCells.Fixed(PREVIEW_GRID_COLUMNS)
+
+private const val PREVIEW_GRID_COLUMNS = 5
 
 @Composable
 private fun PreviewTile(
@@ -395,7 +392,7 @@ private fun PreviewPageErrorBanner(
 
 @Composable
 private fun PreviewSkeleton(pageMargin: androidx.compose.ui.unit.Dp) {
-    val columns = 3
+    val columns = PREVIEW_GRID_COLUMNS
     Column(
         modifier = Modifier
             .fillMaxSize()
