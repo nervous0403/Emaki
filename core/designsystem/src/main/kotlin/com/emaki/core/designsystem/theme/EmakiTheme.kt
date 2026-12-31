@@ -56,12 +56,14 @@ private fun ProvideFolioColors(
     colors: FolioColors,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalFolioColors provides colors) {
-        MaterialTheme(
-            colorScheme = colors.toMaterialColorScheme(),
-            typography = FolioTypography.toMaterialTypography(),
-            content = content,
-        )
+    ProvideFolioDensity {
+        CompositionLocalProvider(LocalFolioColors provides colors) {
+            MaterialTheme(
+                colorScheme = colors.toMaterialColorScheme(),
+                typography = FolioTypography.toMaterialTypography(),
+                content = content,
+            )
+        }
     }
 }
 
