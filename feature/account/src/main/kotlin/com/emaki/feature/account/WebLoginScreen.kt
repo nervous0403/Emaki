@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,111 +54,131 @@ fun WebLoginScreen(
     val colors = FolioTheme.colors
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     val topBarHeight = with(LocalDensity.current) { topBarHeightPx.toDp() }
+    val pageMargin = if (compact) FolioLayout.Phone.PageMargin else FolioLayout.Tablet.PageMargin
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
             .testTag("web_login_screen"),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Spacer(Modifier.fillMaxWidth().height(topBarHeight))
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxHeight()
+                    .then(
+                        if (!compact) {
+                            Modifier.widthIn(max = FolioLayout.Tablet.ContentMaxWidth)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .fillMaxWidth(),
             ) {
-                when (state.phase) {
-                    WebLoginPhase.ERROR,
-                    WebLoginPhase.OFFLINE,
-                    WebLoginPhase.UNAVAILABLE,
-                    -> WebLoginErrorContent(phase = state.phase, actions = actions)
-                    WebLoginPhase.LOADING,
-                    WebLoginPhase.READY,
-                    -> {
-                        webViewContent()
-                        if (state.phase == WebLoginPhase.LOADING) {
-                            LinearProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .align(Alignment.TopCenter),
-                                color = colors.primary,
-                                trackColor = colors.track,
-                            )
-                        }
-                    }
-                }
-                if (state.refreshing || state.completed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                ) {
+                    Spacer(Modifier.fillMaxWidth().height(topBarHeight))
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(colors.background.copy(alpha = 0.94f))
-                            .testTag("web_login_syncing"),
-                        contentAlignment = Alignment.Center,
+                            .weight(1f)
+                            .fillMaxWidth(),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = FolioLayout.Tablet.DialogMaxWidth)
-                                .padding(horizontal = 28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.web_login_syncing),
-                                style = FolioTypography.TitlePhone,
-                                color = colors.text,
-                                textAlign = TextAlign.Center,
-                            )
-                            LinearProgressIndicator(
+                        when (state.phase) {
+                            WebLoginPhase.ERROR,
+                            WebLoginPhase.OFFLINE,
+                            WebLoginPhase.UNAVAILABLE,
+                            -> WebLoginErrorContent(phase = state.phase, actions = actions)
+                            WebLoginPhase.LOADING,
+                            WebLoginPhase.READY,
+                            -> {
+                                webViewContent()
+                                if (state.phase == WebLoginPhase.LOADING) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .align(Alignment.TopCenter),
+                                        color = colors.primary,
+                                        trackColor = colors.track,
+                                    )
+                                }
+                            }
+                        }
+                        if (state.refreshing || state.completed) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .testTag("web_login_syncing_progress"),
-                                color = colors.primary,
-                                trackColor = colors.track,
-                            )
+                                    .fillMaxSize()
+                                    .background(colors.background.copy(alpha = 0.94f))
+                                    .testTag("web_login_syncing"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .widthIn(max = FolioLayout.Tablet.DialogMaxWidth)
+                                        .padding(horizontal = 28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.web_login_syncing),
+                                        style = FolioTypography.TitlePhone,
+                                        color = colors.text,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .testTag("web_login_syncing_progress"),
+                                        color = colors.primary,
+                                        trackColor = colors.track,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
-        // Drawn after the native WebView so the top bar stays visible even when the WebView
-        // hardware layer ignores its parent offset on some emulators.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.background)
-                .statusBarsPadding(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { topBarHeightPx = it.height },
-            ) {
-                FolioTopBar(
-                    title = stringResource(R.string.web_login_title),
-                    kicker = stringResource(R.string.web_login_kicker),
-                    titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
-                    navigation = {
-                        FolioIconButton(
-                            icon = FolioIcons.Back,
-                            contentDescription = stringResource(R.string.web_login_back),
-                            onClick = actions.onBack,
-                            modifier = Modifier.testTag("web_login_back"),
+                // Drawn after the native WebView so the top bar stays visible even when the WebView
+                // hardware layer ignores its parent offset on some emulators.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.background)
+                        .statusBarsPadding(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { topBarHeightPx = it.height },
+                    ) {
+                        FolioTopBar(
+                            title = stringResource(R.string.web_login_title),
+                            kicker = stringResource(R.string.web_login_kicker),
+                            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
+                            startPadding = pageMargin,
+                            navigation = {
+                                FolioIconButton(
+                                    icon = FolioIcons.Back,
+                                    contentDescription = stringResource(R.string.web_login_back),
+                                    onClick = actions.onBack,
+                                    modifier = Modifier.testTag("web_login_back"),
+                                )
+                            },
+                            actions = {
+                                FolioIconButton(
+                                    icon = FolioIcons.External,
+                                    contentDescription = stringResource(R.string.web_login_open_browser_desc),
+                                    onClick = actions.onOpenInBrowser,
+                                    modifier = Modifier.testTag("web_login_open_browser"),
+                                )
+                            },
                         )
-                    },
-                    actions = {
-                        FolioIconButton(
-                            icon = FolioIcons.External,
-                            contentDescription = stringResource(R.string.web_login_open_browser_desc),
-                            onClick = actions.onOpenInBrowser,
-                            modifier = Modifier.testTag("web_login_open_browser"),
-                        )
-                    },
-                )
+                    }
+                }
             }
         }
     }
