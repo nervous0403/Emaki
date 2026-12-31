@@ -54,7 +54,6 @@ class ScreenshotCoverageTest {
             "shell_short_wide_paper.png",
             "shell_compact_drawer_paper.png",
             "shell_compact_drawer_ink.png",
-            "shell_short_wide_drawer_paper.png",
         ),
         "01 画廊列表 · 列表/搜索/长按" to themes.flatMap {
             listOf(

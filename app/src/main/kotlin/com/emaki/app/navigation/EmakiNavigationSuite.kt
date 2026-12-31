@@ -24,15 +24,9 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3AdaptiveNavigationSuiteApi
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -52,6 +46,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emaki.app.BuildConfig
@@ -65,7 +60,6 @@ import kotlinx.coroutines.launch
 
 private val DrawerWidth = 312.dp
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3AdaptiveNavigationSuiteApi::class)
 @Composable
 fun EmakiNavigationSuite(
     items: List<EmakiNavItem>,
@@ -300,7 +294,6 @@ private fun EmakiDrawerItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3AdaptiveNavigationSuiteApi::class)
 @Composable
 private fun EmakiRailNavigation(
     items: List<EmakiNavItem>,
@@ -309,63 +302,101 @@ private fun EmakiRailNavigation(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val colors = FolioTheme.colors
-    val itemColors = NavigationSuiteDefaults.itemColors(
-        navigationRailItemColors = NavigationRailItemDefaults.colors(
-            selectedIconColor = colors.primary,
-            selectedTextColor = colors.primary,
-            indicatorColor = colors.primarySoft,
-            unselectedIconColor = colors.textTertiary,
-            unselectedTextColor = colors.textTertiary,
-        ),
+    EmakiScrollableRailNavigation(
+        items = items,
+        selectedKey = selectedKey,
+        onSelect = onSelect,
+        modifier = modifier,
+        content = content,
     )
-    NavigationSuiteScaffold(
-        layoutType = NavigationSuiteType.NavigationRail,
-        navigationSuiteItems = {
-            items.forEach { item ->
-                val selected = item.key == selectedKey
-                item(
-                    selected = selected,
-                    onClick = { onSelect(item.key) },
-                    icon = {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    modifier = Modifier
-                        .testTag("nav_item_${item.testId}")
-                        .then(
-                            if (selected) {
-                                Modifier.drawBehind {
-                                    drawRect(
-                                        color = colors.primary,
-                                        size = Size(3.dp.toPx(), size.height),
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    label = {
+}
+
+private val RailWidth = 54.dp
+
+@Composable
+private fun EmakiScrollableRailNavigation(
+    items: List<EmakiNavItem>,
+    selectedKey: EmakiNavKey,
+    onSelect: (EmakiNavKey) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = FolioTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background),
+    ) {
+        Surface(
+            color = colors.background,
+            contentColor = colors.text,
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(RailWidth),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items.forEach { item ->
+                    val selected = item.key == selectedKey
+                    Column(
+                        modifier = Modifier
+                            .width(RailWidth - 4.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item.key) })
+                            .testTag("nav_item_${item.testId}")
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 40.dp, height = 28.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) colors.primarySoft else Color.Transparent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = if (selected) colors.primary else colors.textTertiary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                         Text(
                             text = stringResource(item.labelRes),
                             style = FolioTypography.Meta.copy(
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 8.sp,
+                                lineHeight = 10.sp,
                                 fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
                             ),
+                            color = if (selected) colors.primary else colors.textTertiary,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    },
-                    colors = itemColors,
-                )
+                    }
+                }
             }
-        },
-        modifier = modifier,
-        containerColor = colors.background,
-        contentColor = colors.text,
-        content = content,
-    )
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(colors.border),
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        ) {
+            content()
+        }
+    }
 }

@@ -77,11 +77,6 @@ class EmakiShellScreenshotTest {
         captureDrawer(WindowWidthSizeClass.Compact, FolioThemeMode.Ink, "shell_compact_drawer_ink.png")
 
     @Test
-    @Config(qualifiers = "zh-rCN-w1120dp-h460dp-xhdpi")
-    fun shortWideDrawerPaper() =
-        captureDrawer(WindowWidthSizeClass.Expanded, FolioThemeMode.Paper, "shell_short_wide_drawer_paper.png")
-
-    @Test
     @Config(qualifiers = "zh-rCN-w1280dp-h800dp-xhdpi")
     fun expandedSelectedDetailPaper() {
         composeRule.setContent {

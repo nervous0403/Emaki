@@ -10,8 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -251,10 +249,6 @@ private data class EmakiNavActions(
     val onOpenSearchTag: (String) -> Unit,
 )
 
-// The ten-item navigation rail needs roughly 620dp of vertical space; below this threshold the
-// shell switches to the compact left drawer.
-private val WIDE_SHORT_RAIL_MIN_HEIGHT = 640.dp
-
 @Composable
 fun EmakiApp(
     widthSizeClass: WindowWidthSizeClass,
@@ -279,13 +273,6 @@ fun EmakiApp(
 ) {
     val compact = widthSizeClass == WindowWidthSizeClass.Compact
     val expanded = widthSizeClass == WindowWidthSizeClass.Expanded
-    // A wide-but-short window (landscape ultra-wide phone / resized desktop window) cannot fit the
-    // nine-item navigation rail; keep the width-based content layouts but fall back to the compact
-    // bottom navigation (five items + More) when the window is shorter than the rail needs.
-    val windowHeight = with(LocalDensity.current) {
-        LocalWindowInfo.current.containerSize.height.toDp()
-    }
-    val navigationCompact = compact || windowHeight < WIDE_SHORT_RAIL_MIN_HEIGHT
     val initialDeepLink = remember { deepLink }
     val initialKeys: Array<NavKey> = remember {
         buildList<NavKey> {
@@ -454,7 +441,7 @@ fun EmakiApp(
                 items = RailNavItems,
                 selectedKey = topLevelKey,
                 onSelect = selectTopLevel,
-                compact = navigationCompact,
+                compact = compact,
                 modifier = Modifier.fillMaxSize(),
                 topLevelDestination = onTopLevelDestination,
             ) {

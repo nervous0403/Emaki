@@ -22,12 +22,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.emaki.app.ui.EmakiApp
 import com.emaki.app.ui.GalleryCardMenuCallbacks
 import com.emaki.app.ui.GalleryContent
@@ -37,6 +39,7 @@ import com.emaki.core.testing.FakeGalleryData
 import com.emaki.feature.gallery.GalleryCardMenuMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -247,7 +250,11 @@ class EmakiNavigationShellTest {
     @Test
     fun mediumUsesRailInsteadOfBottomNavigation() {
         setShell(WindowWidthSizeClass.Medium)
-        composeRule.onNodeWithTag("nav_item_gallery").assertExists().assertIsSelected()
+        val galleryItem = composeRule.onNodeWithTag("nav_item_gallery").assertExists().assertIsSelected()
+            .fetchSemanticsNode().boundsInRoot
+        val screen = composeRule.onAllNodesWithTag("gallery_search_input").fetchSemanticsNodes().first().boundsInRoot
+        assertTrue("rail item width should stay compact", galleryItem.width <= with(composeRule.density) { 60.dp.toPx() })
+        assertTrue("search content should start beside the rail", screen.left > galleryItem.right)
         composeRule.onNodeWithTag("nav_item_settings").assertExists()
         composeRule.onNodeWithTag("nav_item_popular").assertExists()
         composeRule.onNodeWithTag("nav_item_bookmarks").assertExists()
@@ -266,27 +273,25 @@ class EmakiNavigationShellTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w1120dp-h460dp-xhdpi")
-    fun shortWideWindowUsesDrawerAndKeepsExpandedContent() {
+    fun shortWideWindowUsesRailAndKeepsExpandedContent() {
         setShell(WindowWidthSizeClass.Expanded)
         composeRule.onNodeWithTag("nav_item_more").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_drawer_open").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_drawer").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_item_gallery").assertExists().assertIsDisplayed()
 
-        // Content keeps the width-based Expanded layout even though navigation is compact.
+        // Content keeps the width-based Expanded layout while navigation stays a visible rail.
         composeRule.onNodeWithText("画廊 01").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("详情 gid=1 token=tok1 title=画廊 01 wide=true").assertExists()
         pressBack()
 
-        // Wide-short windows fall back to the same left drawer as phones.
-        openDrawer()
-        composeRule.onNodeWithTag("nav_drawer").assertIsDisplayed()
-        // The 390dp-tall drawer scrolls: the account group needs a scroll to reach.
         composeRule.onNodeWithTag("nav_item_settings").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_screen").assertExists()
         composeRule.onNodeWithTag("settings_category_general").assertExists()
         composeRule.onNodeWithTag("settings_category_reading").assertExists()
-        // Expanded settings renders its own header and still exposes the drawer menu.
-        composeRule.onNodeWithTag("nav_drawer_open").assertExists()
+        composeRule.onNodeWithTag("nav_drawer_open").assertDoesNotExist()
     }
 
     @Test
