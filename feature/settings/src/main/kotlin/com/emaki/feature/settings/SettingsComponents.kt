@@ -401,7 +401,7 @@ internal fun SettingsCategoryBody(
 ) {
     when (category) {
         SettingsCategory.GENERAL -> SettingsGeneralContent(state, actions, expanded, compact, modifier)
-        SettingsCategory.READING -> SettingsReadingContent(state, actions, expanded, modifier)
+        SettingsCategory.READING -> SettingsReadingContent(state, actions, expanded, compact, modifier)
         SettingsCategory.DOWNLOAD -> SettingsDownloadContent(state, actions, expanded, modifier)
         SettingsCategory.SITE_NETWORK -> SettingsSiteNetworkContent(state, actions, expanded, modifier)
         SettingsCategory.ADVANCED -> SettingsAdvancedContent(state, actions, isDebugBuild, modifier)
@@ -576,17 +576,34 @@ private fun ThemePreviewCard(
     }
 }
 
+@StringRes
+private fun PageTurningMode.settingsLabelRes(): Int = when (this) {
+    PageTurningMode.HORIZONTAL -> R.string.settings_reading_page_horizontal
+    PageTurningMode.VERTICAL -> R.string.settings_reading_page_vertical
+    PageTurningMode.DOUBLE_PAGE -> R.string.settings_reading_page_double
+}
+
 @Composable
 private fun SettingsReadingContent(
     state: SettingsUiState,
     actions: SettingsActions,
     expanded: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val reading = state.reading
     val pending = state.pendingScrollTarget
     val consume = actions.onScrollTargetConsumed
-    val pageModes = PageTurningMode.entries
+    val pageModes = if (compact) {
+        listOf(PageTurningMode.HORIZONTAL, PageTurningMode.VERTICAL)
+    } else {
+        PageTurningMode.entries
+    }
+    val selectedPageMode = if (compact && reading.pageTurningMode == PageTurningMode.DOUBLE_PAGE) {
+        PageTurningMode.HORIZONTAL
+    } else {
+        reading.pageTurningMode
+    }
     val pageAnimations = PageTurnAnimation.entries
     val scaleModes = PageScaleMode.entries
     val directions = ReadingDirection.entries
@@ -594,12 +611,8 @@ private fun SettingsReadingContent(
         SettingsGroupHeader(stringResource(R.string.settings_reading_section_page))
         FolioSettingSegmentedRow(
             label = stringResource(R.string.settings_reading_page_mode),
-            options = listOf(
-                stringResource(R.string.settings_reading_page_horizontal),
-                stringResource(R.string.settings_reading_page_vertical),
-                stringResource(R.string.settings_reading_page_double),
-            ),
-            selectedIndex = pageModes.indexOf(reading.pageTurningMode),
+            options = pageModes.map { stringResource(it.settingsLabelRes()) },
+            selectedIndex = pageModes.indexOf(selectedPageMode).coerceAtLeast(0),
             onSelect = { index -> actions.onSetPageTurningMode(pageModes[index]) },
             segmentedWidth = if (expanded) 230.dp else 190.dp,
             showDivider = true,

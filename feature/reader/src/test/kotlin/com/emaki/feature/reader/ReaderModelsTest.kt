@@ -2,6 +2,7 @@ package com.emaki.feature.reader
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.domain.reader.PageTargetSize
 import com.emaki.domain.settings.PageScaleMode
 import com.emaki.domain.settings.PageTurnAnimation
@@ -59,6 +60,34 @@ class ReaderModelsTest {
         assertEquals(ReaderAxis.VERTICAL, ReaderGestures.axis(PageTurningMode.VERTICAL))
         assertEquals(ReaderAxis.HORIZONTAL, ReaderGestures.axis(PageTurningMode.DOUBLE_PAGE))
         assertTrue(ReaderGestures.isVertical(PageTurningMode.VERTICAL))
+    }
+
+    @Test
+    fun nextArrowFollowsPageTurningModeAndReadingDirection() {
+        assertEquals(
+            FolioIcons.ArrowR,
+            readerNextArrowIcon(PageTurningMode.HORIZONTAL, ReadingDirection.LEFT_TO_RIGHT),
+        )
+        assertEquals(
+            FolioIcons.ArrowR,
+            readerNextArrowIcon(PageTurningMode.DOUBLE_PAGE, ReadingDirection.LEFT_TO_RIGHT),
+        )
+        assertEquals(
+            FolioIcons.ArrowL,
+            readerNextArrowIcon(PageTurningMode.HORIZONTAL, ReadingDirection.RIGHT_TO_LEFT),
+        )
+        assertEquals(
+            FolioIcons.ArrowL,
+            readerNextArrowIcon(PageTurningMode.DOUBLE_PAGE, ReadingDirection.RIGHT_TO_LEFT),
+        )
+        assertEquals(
+            FolioIcons.ArrowDown,
+            readerNextArrowIcon(PageTurningMode.VERTICAL, ReadingDirection.LEFT_TO_RIGHT),
+        )
+        assertEquals(
+            FolioIcons.ArrowDown,
+            readerNextArrowIcon(PageTurningMode.VERTICAL, ReadingDirection.RIGHT_TO_LEFT),
+        )
     }
 
     @Test

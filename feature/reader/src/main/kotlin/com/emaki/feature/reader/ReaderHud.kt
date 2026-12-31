@@ -77,6 +77,8 @@ import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.hairlineBorder
 import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.ReaderOfflineInfo
+import com.emaki.domain.settings.PageTurningMode
+import com.emaki.domain.settings.ReadingDirection
 import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -495,12 +497,22 @@ private fun ReaderHudNextTool(
     actions: ReaderActions,
 ) {
     ReaderHudTool(
-        icon = FolioIcons.ArrowR,
+        icon = readerNextArrowIcon(state.reading.pageTurningMode, state.reading.direction),
         label = stringResource(R.string.reader_tool_next),
         onClick = actions.onNextPage,
         enabled = !state.isLastPage,
         modifier = Modifier.testTag("reader_tool_next"),
     )
+}
+
+/** Next-page arrow follows the page axis and reading direction: down / left / right. */
+internal fun readerNextArrowIcon(
+    pageTurningMode: PageTurningMode,
+    direction: ReadingDirection,
+): ImageVector = when {
+    ReaderGestures.isVertical(pageTurningMode) -> FolioIcons.ArrowDown
+    direction == ReadingDirection.RIGHT_TO_LEFT -> FolioIcons.ArrowL
+    else -> FolioIcons.ArrowR
 }
 
 @Composable

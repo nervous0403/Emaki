@@ -7,7 +7,7 @@ import org.junit.Test
 class FolioIconsTest {
     @Test
     fun allPrototypeIconsBuild() {
-        assertEquals(57, FolioIcons.all.size)
+        assertEquals(58, FolioIcons.all.size)
         FolioIcons.all.forEach { icon ->
             assertTrue("Icon name is empty", icon.name.isNotBlank())
             assertEquals(24f, icon.defaultWidth.value, 0.001f)

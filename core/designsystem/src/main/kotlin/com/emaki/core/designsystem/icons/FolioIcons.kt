@@ -125,6 +125,8 @@ object FolioIcons {
     // iconName: arrowR
     val ArrowUp: ImageVector by lazy { buildIcon("ArrowUp", listOf(stroke("M12 19V5M6 11l6-6 6 6"))) }
     // iconName: arrowUp
+    val ArrowDown: ImageVector by lazy { buildIcon("ArrowDown", listOf(stroke("M12 5v14M6 13l6 6 6-6"))) }
+    // iconName: arrowDown
     val Thumb: ImageVector by lazy { buildIcon("Thumb", listOf(stroke("M7.5 11.2v8.3H4.6v-8.3h2.9z"), stroke("M7.5 11.2l3.6-6.2a1.8 1.8 0 0 1 2.9 1.6v3.4h3.7a1.8 1.8 0 0 1 1.8 2.1l-1 5.6a1.8 1.8 0 0 1-1.8 1.5H7.5"))) }
     // iconName: thumb
 
@@ -156,7 +158,7 @@ object FolioIcons {
 
     val all: List<ImageVector> by lazy {
         listOf(
-            Menu, Search, Filter, Refresh, More, MoreH, Back, ChevR, ChevD, Close, Plus, Heart, HeartLine, Download, Star, Pause, Play, Stop, Check, CheckSq, Share, Sort, Trash, Folder, Shuffle, Jump, List, Grid, Bookmark, Clock, Trending, Trophy, Gear, User, Sun, Moon, Edit, Eye, Image, Info, Comment, Lock, Wifi, Glob, Rss, Tag, Book, Bright, Sliders, Drag, Like, Upload, External, ArrowL, ArrowR, ArrowUp, Thumb,
+            Menu, Search, Filter, Refresh, More, MoreH, Back, ChevR, ChevD, Close, Plus, Heart, HeartLine, Download, Star, Pause, Play, Stop, Check, CheckSq, Share, Sort, Trash, Folder, Shuffle, Jump, List, Grid, Bookmark, Clock, Trending, Trophy, Gear, User, Sun, Moon, Edit, Eye, Image, Info, Comment, Lock, Wifi, Glob, Rss, Tag, Book, Bright, Sliders, Drag, Like, Upload, External, ArrowL, ArrowR, ArrowUp, ArrowDown, Thumb,
         )
     }
 }

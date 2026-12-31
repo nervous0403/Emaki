@@ -290,7 +290,9 @@ class ReaderRouteTest {
         dismissGuide()
         composeRule.onNodeWithTag("reader_tool_settings").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("reader_setting_double_hint").assertExists()
+        composeRule.onNodeWithTag("reader_setting_double_hint").assertDoesNotExist()
+        composeRule.onNodeWithText("双页").assertDoesNotExist()
+        composeRule.onNodeWithText("左右").assertExists()
 
         composeRule.onNodeWithText("上下").performClick()
         composeRule.waitForIdle()
@@ -600,6 +602,7 @@ class ReaderRouteTest {
         dismissGuide()
         composeRule.onNodeWithTag("reader_tool_settings").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("双页").assertExists()
         composeRule.onNodeWithTag("reader_setting_double_hint").assertExists()
         composeRule.onNodeWithText("当前为双页对开布局。").assertExists()
 

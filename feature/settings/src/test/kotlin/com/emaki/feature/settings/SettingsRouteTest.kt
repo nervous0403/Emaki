@@ -354,6 +354,9 @@ class SettingsRouteTest {
         composeRule.onNodeWithText("阅读设置").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_category_page_reading").assertExists()
+        composeRule.onNodeWithText("双页").assertDoesNotExist()
+        composeRule.onNodeWithText("左右").assertIsSelected()
+        composeRule.onNodeWithText("上下").assertExists()
 
         composeRule.onNodeWithText("上下").performClick()
         composeRule.waitForIdle()
@@ -420,6 +423,25 @@ class SettingsRouteTest {
         composeRule.onNodeWithTag("settings_back").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_home_reading").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h800dp-xhdpi")
+    fun wideScreensKeepDoublePageOption() {
+        val harness = setRoute(
+            settings = AppSettings(reading = ReadingSettings(pageTurningMode = PageTurningMode.HORIZONTAL)),
+            compact = false,
+            expanded = true,
+        )
+
+        composeRule.onNodeWithTag("settings_category_reading").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_row_reading_page_mode").performScrollTo()
+        composeRule.onNodeWithText("双页").assertExists()
+
+        composeRule.onNodeWithText("双页").performClick()
+        composeRule.waitForIdle()
+        assertEquals(PageTurningMode.DOUBLE_PAGE, harness.settings.current.reading.pageTurningMode)
     }
 
     @Test

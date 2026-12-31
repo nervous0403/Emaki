@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,7 @@ import com.emaki.core.designsystem.components.FolioSettingSliderRow
 import com.emaki.core.designsystem.components.FolioSettingSwitchRow
 import com.emaki.core.designsystem.components.FolioSheet
 import com.emaki.core.designsystem.icons.FolioIcons
+import com.emaki.core.designsystem.theme.FolioLayout
 import com.emaki.core.designsystem.theme.FolioShapes
 import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
@@ -98,6 +100,13 @@ internal fun ReaderSheetHeader(
 }
 
 @StringRes
+private fun PageTurningMode.pageModeLabelRes(): Int = when (this) {
+    PageTurningMode.HORIZONTAL -> R.string.reader_setting_page_horizontal
+    PageTurningMode.VERTICAL -> R.string.reader_setting_page_vertical
+    PageTurningMode.DOUBLE_PAGE -> R.string.reader_setting_page_double
+}
+
+@StringRes
 private fun PageTurnAnimation.labelRes(): Int = when (this) {
     PageTurnAnimation.DEFAULT -> R.string.reader_setting_animation_default
     PageTurnAnimation.COVER -> R.string.reader_setting_animation_cover
@@ -111,6 +120,18 @@ internal fun ReaderSettingsSheet(
 ) {
     val reading = state.reading
     val sheetScroll = rememberScrollState()
+    val compact = LocalConfiguration.current.screenWidthDp.toFloat() <
+        FolioLayout.Breakpoints.MediumMinWidth.value
+    val pageModes = if (compact) {
+        listOf(PageTurningMode.HORIZONTAL, PageTurningMode.VERTICAL)
+    } else {
+        PageTurningMode.entries
+    }
+    val selectedPageMode = if (compact && reading.pageTurningMode == PageTurningMode.DOUBLE_PAGE) {
+        PageTurningMode.HORIZONTAL
+    } else {
+        reading.pageTurningMode
+    }
     FolioSheet(
         onDismissRequest = actions.onDismissOverlay,
         skipPartiallyExpanded = true,
@@ -129,16 +150,12 @@ internal fun ReaderSettingsSheet(
             Spacer(Modifier.height(4.dp))
             FolioSettingSegmentedRow(
                 label = stringResource(R.string.reader_setting_page_mode),
-                options = listOf(
-                    stringResource(R.string.reader_setting_page_horizontal),
-                    stringResource(R.string.reader_setting_page_vertical),
-                    stringResource(R.string.reader_setting_page_double),
-                ),
-                selectedIndex = reading.pageTurningMode.ordinal,
-                onSelect = { index -> actions.onSetPageTurningMode(PageTurningMode.entries[index]) },
+                options = pageModes.map { stringResource(it.pageModeLabelRes()) },
+                selectedIndex = pageModes.indexOf(selectedPageMode).coerceAtLeast(0),
+                onSelect = { index -> actions.onSetPageTurningMode(pageModes[index]) },
                 modifier = Modifier.testTag("reader_setting_page_mode"),
             )
-            if (reading.pageTurningMode == PageTurningMode.DOUBLE_PAGE) {
+            if (!compact && reading.pageTurningMode == PageTurningMode.DOUBLE_PAGE) {
                 Text(
                     text = stringResource(
                         if (state.spreadEnabled) {
