@@ -160,7 +160,7 @@ fun GalleryDetailScreen(
                 FolioTopBar(
                     title = topBarTitle,
                     kicker = stringResource(R.string.gallery_detail_kicker),
-                    titleStyle = if (compact) FolioTypography.TitlePhone else FolioTypography.Title,
+                    titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
                     startPadding = pageMargin,
                     titleMarquee = true,
                     navigation = {

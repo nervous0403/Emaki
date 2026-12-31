@@ -218,7 +218,7 @@ private fun SearchInputContent(
         FolioTopBar(
             title = stringResource(R.string.search_title),
             kicker = stringResource(R.string.search_kicker),
-            titleStyle = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
+            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
             startPadding = pageMargin,
             navigation = {
                 FolioIconButton(
@@ -485,7 +485,7 @@ private fun SearchResultsContent(
         FolioTopBar(
             title = stringResource(R.string.search_results_title),
             kicker = stringResource(R.string.search_results_kicker),
-            titleStyle = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
+            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
             startPadding = pageMargin,
             navigation = {
                 FolioIconButton(
