@@ -202,6 +202,9 @@
     <string name="downloads_detail_info_value_pages">%1$d / %2$d</string>
     <string name="downloads_detail_info_empty">—</string>
     <string name="downloads_detail_storage_private">App private folder · downloads/%1$s</string>
+    <string name="downloads_detail_storage_full_path_title">Full path</string>
+    <string name="downloads_detail_storage_full_path_hint">Double-tap the save location to view the full path; long-press to copy.</string>
+    <string name="downloads_detail_storage_full_path_close">Close</string>
     <string name="downloads_detail_importing">Importing local archive…</string>
     <string name="downloads_single_delete_title">Delete task?</string>
     <string name="downloads_single_delete_message">“%1$s” and its downloaded page files will be deleted. This cannot be undone.</string>

@@ -6,7 +6,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -274,6 +276,24 @@ class DownloadsRouteTest {
         composeRule.onNodeWithTag("detail_info_storage").assertTextEquals(
             "应用私有目录 · downloads/${DownloadStorageNaming.folderName(3L)}",
         )
+    }
+
+    @Test
+    fun compactDetailDoubleTapStorageShowsFullPathDialog() {
+        setRoute(
+            tasks = listOf(task(3, DownloadTaskStatus.COMPLETED, title = "无页任务", pageCount = 2)),
+        )
+
+        composeRule.onNodeWithTag("download_card_3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_info_storage").performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_full_path_dialog").assertExists()
+        composeRule.onNodeWithTag("detail_full_path_value")
+            .assertTextContains(DownloadStorageNaming.folderName(3L), substring = true)
+        composeRule.onNodeWithTag("detail_full_path_close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_full_path_dialog").assertDoesNotExist()
     }
 
     @Test

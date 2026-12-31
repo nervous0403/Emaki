@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,19 +22,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +52,7 @@ import coil3.compose.AsyncImage
 import com.emaki.core.designsystem.components.FolioButton
 import com.emaki.core.designsystem.components.FolioButtonVariant
 import com.emaki.core.designsystem.components.FolioCategoryStamp
+import com.emaki.core.designsystem.components.FolioDialog
 import com.emaki.core.designsystem.components.FolioEmptyState
 import com.emaki.core.designsystem.components.FolioIconButton
 import com.emaki.core.designsystem.components.FolioKicker
@@ -729,6 +736,7 @@ private fun DetailLabelsSection(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TaskInfoCard(
     task: DownloadTask,
@@ -738,13 +746,20 @@ private fun TaskInfoCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = FolioTheme.colors
+    val context = LocalContext.current
+    var fullPathDialog by remember { mutableStateOf(false) }
     val elapsed = DownloadDetailPresenter.elapsedMillis(task, nowMillis)
     val speed = DownloadDetailPresenter.averageBytesPerSecond(task, progress, nowMillis)
-    val storage = DownloadDetailPresenter.saveLocation(task, pages)
+    val savedLocation = DownloadDetailPresenter.saveLocation(task, pages)
+    val storage = savedLocation
         ?: stringResource(
             R.string.downloads_detail_storage_private,
             DownloadStorageNaming.folderName(task.id),
         )
+    val fullPath = savedLocation ?: remember(task.id, context) {
+        File(context.applicationContext.filesDir, "downloads/${DownloadStorageNaming.folderName(task.id)}")
+            .absolutePath
+    }
     val statusColor = when (task.status) {
         DownloadTaskStatus.DOWNLOADING,
         DownloadTaskStatus.RESOLVING,
@@ -797,6 +812,7 @@ private fun TaskInfoCard(
             value = storage,
             mono = true,
             testTag = "detail_info_storage",
+            onDoubleClick = { fullPathDialog = true },
         )
         DetailInfoRow(
             label = stringResource(R.string.downloads_detail_info_posted),
@@ -812,8 +828,58 @@ private fun TaskInfoCard(
             testTag = "detail_info_added",
         )
     }
+    if (fullPathDialog) {
+        FolioDialog(onDismissRequest = { fullPathDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("detail_full_path_dialog"),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.downloads_detail_storage_full_path_title),
+                    style = FolioTypography.TitlePhone,
+                    color = colors.text,
+                )
+                Text(
+                    text = stringResource(R.string.downloads_detail_storage_full_path_hint),
+                    style = FolioTypography.Meta,
+                    color = colors.textSecondary,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(FolioShapes.Md)
+                        .background(colors.card)
+                        .hairlineBorder(colors.border, FolioShapes.Md)
+                        .padding(12.dp),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = fullPath,
+                            style = FolioTypography.Mono.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                            color = colors.text,
+                            modifier = Modifier.testTag("detail_full_path_value"),
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    FolioButton(
+                        text = stringResource(R.string.downloads_detail_storage_full_path_close),
+                        onClick = { fullPathDialog = false },
+                        variant = FolioButtonVariant.Tonal,
+                        modifier = Modifier.testTag("detail_full_path_close"),
+                    )
+                }
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DetailInfoRow(
     label: String,
@@ -821,6 +887,7 @@ private fun DetailInfoRow(
     testTag: String,
     valueColor: Color = androidx.compose.ui.graphics.Color.Unspecified,
     mono: Boolean = false,
+    onDoubleClick: (() -> Unit)? = null,
 ) {
     val colors = FolioTheme.colors
     Row(
@@ -848,6 +915,13 @@ private fun DetailInfoRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
+                .then(
+                    if (onDoubleClick != null) {
+                        Modifier.combinedClickable(onClick = {}, onDoubleClick = onDoubleClick)
+                    } else {
+                        Modifier
+                    },
+                )
                 .testTag(testTag),
         )
     }
