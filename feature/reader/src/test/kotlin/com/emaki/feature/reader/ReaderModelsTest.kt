@@ -4,9 +4,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.emaki.domain.reader.PageTargetSize
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
+import com.emaki.domain.settings.ReadingSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,6 +59,16 @@ class ReaderModelsTest {
         assertEquals(ReaderAxis.VERTICAL, ReaderGestures.axis(PageTurningMode.VERTICAL))
         assertEquals(ReaderAxis.HORIZONTAL, ReaderGestures.axis(PageTurningMode.DOUBLE_PAGE))
         assertTrue(ReaderGestures.isVertical(PageTurningMode.VERTICAL))
+    }
+
+    @Test
+    fun pageTurnAnimationPoliciesDifferentiateDefaultFromOverlayAnimations() {
+        assertFalse(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.DEFAULT))
+        assertTrue(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.COVER))
+        assertTrue(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.PUSH))
+        assertFalse(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.DEFAULT))
+        assertTrue(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.COVER))
+        assertTrue(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.PUSH))
     }
 
     @Test

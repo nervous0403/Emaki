@@ -207,6 +207,7 @@ fun ReaderRoute(
         onDismissGuide = viewModel::dismissGuide,
         onDismissNotice = viewModel::dismissNotice,
         onSetPageTurningMode = viewModel::setPageTurningMode,
+        onSetPageTurnAnimation = viewModel::setPageTurnAnimation,
         onSetScaleMode = viewModel::setScaleMode,
         onSetDirection = viewModel::setDirection,
         onSetBrightness = viewModel::setBrightness,
@@ -223,6 +224,7 @@ fun ReaderRoute(
         onShareOriginal = viewModel::shareOriginal,
         onShowGuide = viewModel::showGuide,
         onToggleAnimation = viewModel::toggleAnimation,
+        onRequestNeighborPage = viewModel::requestNeighborPage,
     )
 
     Box(

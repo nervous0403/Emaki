@@ -67,6 +67,11 @@
     <string name="reader_setting_page_vertical">上下</string>
     <string name="reader_setting_page_double">雙頁</string>
     <string name="reader_setting_page_double_hint">窗口不支援對開或開啟單頁回退時，將以單頁顯示。</string>
+    <string name="reader_setting_page_animation">翻頁動畫</string>
+    <string name="reader_setting_page_animation_desc">預設動畫左右滑動時相鄰頁頁邊緊貼，覆蓋蓋住舊頁，推入推走舊頁</string>
+    <string name="reader_setting_animation_default">預設</string>
+    <string name="reader_setting_animation_cover">覆蓋</string>
+    <string name="reader_setting_animation_push">推入</string>
     <string name="reader_setting_spread_active_hint">當前為雙頁對開佈局。</string>
     <string name="reader_setting_spread_fallback">單頁回退</string>
     <string name="reader_setting_spread_fallback_desc">對開異常時降級為單頁顯示</string>

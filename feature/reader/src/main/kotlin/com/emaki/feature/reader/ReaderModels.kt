@@ -12,6 +12,7 @@ import com.emaki.domain.reader.PageTargetSize
 import com.emaki.domain.reader.ReaderOfflineInfo
 import com.emaki.domain.reader.ReaderPage
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -64,6 +65,15 @@ object ReaderGestures {
     }
 
     fun isVertical(mode: PageTurningMode): Boolean = axis(mode) == ReaderAxis.VERTICAL
+
+    /**
+     * Whether page changes are animated by the full-screen cover/push overlay. The default
+     * animation uses the pager's own edge-to-edge swipe instead.
+     */
+    fun usesTransitionOverlay(animation: PageTurnAnimation): Boolean =
+        animation == PageTurnAnimation.COVER || animation == PageTurnAnimation.PUSH
+
+    fun usesInstantPagerSeek(animation: PageTurnAnimation): Boolean = usesTransitionOverlay(animation)
 }
 
 /** One reader spread: the single cover (page 1), a pair, or a single trailing page. */
@@ -542,6 +552,8 @@ data class ReaderUiState(
     val thumbnails: Map<Int, Bitmap> = emptyMap(),
     /** User-initiated pause of auto page turn from the HUD toggle; reset on exit. */
     val autoTurnPaused: Boolean = false,
+    /** Decoded states for adjacent pages kept visible while swiping in the default pager. */
+    val neighborPageStates: Map<Int, ReaderPageUiState> = emptyMap(),
 ) {
     val readyPages: List<ReaderPage>? get() = (pagesState as? ReaderPagesState.Ready)?.pages
 
@@ -633,6 +645,7 @@ data class ReaderActions(
     val onDismissGuide: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
     val onSetPageTurningMode: (PageTurningMode) -> Unit = {},
+    val onSetPageTurnAnimation: (PageTurnAnimation) -> Unit = {},
     val onSetScaleMode: (PageScaleMode) -> Unit = {},
     val onSetDirection: (ReadingDirection) -> Unit = {},
     val onSetBrightness: (Int) -> Unit = {},
@@ -649,4 +662,5 @@ data class ReaderActions(
     val onShareOriginal: () -> Unit = {},
     val onShowGuide: () -> Unit = {},
     val onToggleAnimation: () -> Unit = {},
+    val onRequestNeighborPage: (Int) -> Unit = {},
 )

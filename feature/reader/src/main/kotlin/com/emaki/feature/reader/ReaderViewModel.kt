@@ -34,6 +34,7 @@ import com.emaki.domain.reader.ReaderPageLoader
 import com.emaki.domain.reader.ReaderPageSource
 import com.emaki.domain.reader.ReaderThumbnailLoader
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -106,6 +107,7 @@ class ReaderViewModel @Inject constructor(
     private var listJob: Job? = null
     private var pageJob: Job? = null
     private var metaJob: Job? = null
+    private val neighborLoads = mutableMapOf<Int, Job>()
     private var guideDismissedThisSession = false
     @Volatile
     private var guideSeen = false
@@ -264,6 +266,7 @@ class ReaderViewModel @Inject constructor(
         listJob?.cancel()
         pageJob?.cancel()
         pageLoader.cancelPrefetch()
+        clearNeighborPages()
         stopVisibleAnimations()
         _uiState.update {
             it.copy(
@@ -277,6 +280,7 @@ class ReaderViewModel @Inject constructor(
                 guideVisible = false,
                 offlineInfo = null,
                 animationPaused = false,
+                neighborPageStates = emptyMap(),
             )
         }
         listJob = viewModelScope.launch {
@@ -422,6 +426,62 @@ class ReaderViewModel @Inject constructor(
         updateLayout(reload = true)
     }
 
+    /**
+     * Loads a non-current page into [ReaderUiState.neighborPageStates] so the pager can render
+     * the previous/next page while swiping (edge to edge, like the classic pager).
+     */
+    fun requestNeighborPage(index: Int) {
+        val state = _uiState.value
+        if (index == state.currentIndex) return
+        if (state.spreadEnabled && index == state.secondaryPageIndex) return
+        val page = state.readyPages?.firstOrNull { it.index == index } ?: return
+        val target = targetSize ?: return
+        val ref = galleryRef ?: return
+        val existing = state.neighborPageStates[index]
+        if (existing is ReaderPageUiState.Ready || existing is ReaderPageUiState.Error) return
+        if (neighborLoads[index]?.isActive == true) return
+        val generation = loadGeneration
+        val gid = state.gid
+        neighborLoads[index] = viewModelScope.launch {
+            val result = try {
+                pageLoader.loadPage(ref, page, target)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                PageLoadResult.Failure(AppError.Decode(error.message))
+            }
+            if (generation != loadGeneration ||
+                targetSize != target ||
+                _uiState.value.gid != gid
+            ) {
+                return@launch
+            }
+            val loaded = when (result) {
+                is PageLoadResult.Success ->
+                    result.loaded.page.image.toReaderPageUiState(result.loaded.origin)
+                is PageLoadResult.Failure ->
+                    if (result.error == AppError.Cancelled) {
+                        return@launch
+                    } else {
+                        ReaderPageUiState.Error(result.error)
+                    }
+            }
+            _uiState.update { current ->
+                current.copy(
+                    neighborPageStates = current.neighborPageStates + (index to loaded),
+                )
+            }
+        }
+    }
+
+    private fun clearNeighborPages() {
+        neighborLoads.values.forEach { it.cancel() }
+        neighborLoads.clear()
+        if (_uiState.value.neighborPageStates.isNotEmpty()) {
+            _uiState.update { it.copy(neighborPageStates = emptyMap()) }
+        }
+    }
+
     private fun shouldUseSpread(reading: ReadingSettings): Boolean {
         val dp = viewportDp ?: return false
         return !spreadFallback &&
@@ -432,13 +492,13 @@ class ReaderViewModel @Inject constructor(
     private fun thumbsStripFits(): Boolean =
         viewportDp?.let { ReaderSpreadLayout.showsThumbStrip(it.second) } == true
 
-    private fun computeTargetSize(spread: Boolean, scaleMode: PageScaleMode): PageTargetSize? {
+    private fun computeTargetSize(spread: Boolean, reading: ReadingSettings): PageTargetSize? {
         val px = viewportPx ?: return null
         return if (spread) {
             val dp = viewportDp ?: return null
-            ReaderSpreadLayout.pageTargetSize(px.first, px.second, dp.first, dp.second, scaleMode)
+            ReaderSpreadLayout.pageTargetSize(px.first, px.second, dp.first, dp.second, reading.scaleMode)
         } else {
-            ReaderDisplayPolicy.targetSize(px.first, px.second, scaleMode)
+            ReaderDisplayPolicy.targetSize(px.first, px.second, reading.scaleMode)
         }
     }
 
@@ -449,7 +509,7 @@ class ReaderViewModel @Inject constructor(
     private fun updateLayout(reload: Boolean) {
         val state = _uiState.value
         val spread = shouldUseSpread(state.reading)
-        val newTarget = computeTargetSize(spread, state.reading.scaleMode) ?: return
+        val newTarget = computeTargetSize(spread, state.reading) ?: return
         val pages = state.readyPages
         val pageCount = pages?.size ?: 0
         val alignedIndex = if (spread && pageCount > 0) {
@@ -459,10 +519,14 @@ class ReaderViewModel @Inject constructor(
         }
         val indexChanged = alignedIndex != state.currentIndex
         val thumbsVisible = spread && thumbsStripFits()
+        val targetChanged = newTarget != targetSize
         val layoutChanged = spread != state.spreadEnabled ||
-            newTarget != targetSize ||
+            targetChanged ||
             indexChanged ||
             thumbsVisible != state.spreadThumbsVisible
+        if (targetChanged || spread != state.spreadEnabled) {
+            clearNeighborPages()
+        }
         targetSize = newTarget
         if (!layoutChanged) {
             if (pages != null && state.pageState is ReaderPageUiState.Loading && pageJob?.isActive != true) {
@@ -725,6 +789,17 @@ class ReaderViewModel @Inject constructor(
         pageJob?.cancel()
         savedStateHandle[savedKey(state.gid)] = target
         val secondaryIndex = if (state.spreadEnabled) secondaryIndexFor(target, pages.size) else null
+        val seededNeighbors = state.neighborPageStates.toMutableMap()
+        (state.pageState as? ReaderPageUiState.Ready)?.let { seededNeighbors[state.currentIndex] = it }
+        state.secondaryPageIndex?.let { oldSecondary ->
+            (state.secondaryPageState as? ReaderPageUiState.Ready)?.let { seededNeighbors[oldSecondary] = it }
+        }
+        val neighborRange = if (state.spreadEnabled) {
+            (target - 3)..(target + 3)
+        } else {
+            (target - 1)..(target + 1)
+        }
+        val retainedNeighbors = seededNeighbors.filterKeys { key -> key in neighborRange }
         stopVisibleAnimations()
         _uiState.update {
             it.copy(
@@ -735,6 +810,7 @@ class ReaderViewModel @Inject constructor(
                 overlay = null,
                 notice = null,
                 animationPaused = false,
+                neighborPageStates = retainedNeighbors,
             )
         }
         recordProgress()
@@ -901,6 +977,9 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun setPageTurningMode(mode: PageTurningMode) = updateReading { it.copy(pageTurningMode = mode) }
+
+    fun setPageTurnAnimation(animation: PageTurnAnimation) =
+        updateReading { it.copy(pageTurnAnimation = animation) }
 
     fun setScaleMode(mode: PageScaleMode) = updateReading { it.copy(scaleMode = mode) }
 
@@ -1104,6 +1183,7 @@ class ReaderViewModel @Inject constructor(
         pageLoader.cancelPrefetch()
         pageJob?.cancel()
         pageJob = null
+        clearNeighborPages()
         clearThumbnails()
         flushProgress()
         _uiState.update {
@@ -1115,6 +1195,7 @@ class ReaderViewModel @Inject constructor(
                 foreground = false,
                 animationPaused = false,
                 autoTurnPaused = false,
+                neighborPageStates = emptyMap(),
             )
         }
     }
@@ -1123,6 +1204,7 @@ class ReaderViewModel @Inject constructor(
         listJob?.cancel()
         pageJob?.cancel()
         metaJob?.cancel()
+        clearNeighborPages()
         pageLoader.cancelPrefetch()
         stopVisibleAnimations()
         pageLoader.clearMemory()

@@ -1,5 +1,6 @@
 package com.emaki.feature.reader
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.hairlineBorder
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -83,6 +85,13 @@ internal fun ReaderSheetHeader(
             )
         }
     }
+}
+
+@StringRes
+private fun PageTurnAnimation.labelRes(): Int = when (this) {
+    PageTurnAnimation.DEFAULT -> R.string.reader_setting_animation_default
+    PageTurnAnimation.COVER -> R.string.reader_setting_animation_cover
+    PageTurnAnimation.PUSH -> R.string.reader_setting_animation_push
 }
 
 @Composable
@@ -143,6 +152,18 @@ internal fun ReaderSettingsSheet(
                     showDivider = false,
                 )
             }
+            FolioSettingSegmentedRow(
+                label = stringResource(R.string.reader_setting_page_animation),
+                subtitle = stringResource(R.string.reader_setting_page_animation_desc),
+                options = PageTurnAnimation.entries.map { animation ->
+                    stringResource(animation.labelRes())
+                },
+                selectedIndex = reading.pageTurnAnimation.ordinal,
+                onSelect = { index -> actions.onSetPageTurnAnimation(PageTurnAnimation.entries[index]) },
+                segmentedWidth = 200.dp,
+                showDivider = true,
+                modifier = Modifier.testTag("reader_setting_page_animation"),
+            )
             FolioSettingSegmentedRow(
                 label = stringResource(R.string.reader_setting_scale),
                 options = listOf(

@@ -1,6 +1,9 @@
 package com.emaki.feature.reader
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,11 +30,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -44,8 +50,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -71,10 +81,14 @@ import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.hairlineBorder
 import com.emaki.domain.reader.ReaderPage
+import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.ReadingDirection
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -110,11 +124,115 @@ private fun ReaderReadyContent(
     state: ReaderUiState,
     actions: ReaderActions,
 ) {
+    val transition = remember { ReaderPageTransitionState() }
+    val animation = state.reading.pageTurnAnimation
+    var bottomHudHeightPx by remember { mutableIntStateOf(0) }
+    val offlineInfo = state.offlineInfo
+    var offlineBadgeVisible by remember(state.gid, state.token) { mutableStateOf(offlineInfo != null) }
+    LaunchedEffect(state.gid, state.token, offlineInfo) {
+        offlineBadgeVisible = offlineInfo != null
+        if (offlineInfo != null) {
+            delay(OFFLINE_BADGE_AUTO_HIDE_MILLIS)
+            offlineBadgeVisible = false
+        }
+    }
+    val displayKey = if (state.spreadEnabled) state.currentSpreadIndex else state.currentIndex
+    val primaryReady = state.pageState as? ReaderPageUiState.Ready
+    val secondaryReady = state.secondaryPageState as? ReaderPageUiState.Ready
+    val displayReady: Boolean
+    val displayBitmaps: List<Bitmap>
+    if (state.spreadEnabled) {
+        val spread = state.currentSpread
+        displayReady = spread != null && primaryReady != null &&
+            (spread.pages.size < 2 || secondaryReady != null)
+        displayBitmaps = if (spread != null && primaryReady != null) {
+            spread.displayOrder(state.reading.direction).mapNotNull { index ->
+                if (index == state.currentIndex) primaryReady.bitmap else secondaryReady?.bitmap
+            }
+        } else {
+            emptyList()
+        }
+    } else {
+        displayReady = primaryReady != null
+        displayBitmaps = listOfNotNull(primaryReady?.bitmap)
+    }
+    val currentSnapshot = if (displayReady && displayBitmaps.isNotEmpty()) {
+        ReaderFrameSnapshot(
+            key = displayKey,
+            bitmaps = displayBitmaps,
+            spread = state.spreadEnabled,
+            direction = state.reading.direction,
+        )
+    } else {
+        null
+    }
+    SideEffect {
+        if (!ReaderGestures.usesTransitionOverlay(animation)) {
+            transition.clearOverlay()
+            transition.lastKey = displayKey
+            if (currentSnapshot != null) transition.committed = currentSnapshot
+            return@SideEffect
+        }
+        if (displayKey != transition.lastKey) {
+            val previous = transition.committed
+            transition.lastKey = displayKey
+            if (previous != null && previous.key != displayKey) {
+                transition.outgoing = previous
+                transition.incoming = null
+                transition.targetKey = displayKey
+                transition.progress = 0f
+            } else {
+                transition.clearOverlay()
+            }
+        }
+        val pageError = state.pageState is ReaderPageUiState.Error ||
+            (state.spreadEnabled && state.secondaryPageState is ReaderPageUiState.Error)
+        if (pageError && transition.targetKey == displayKey) {
+            transition.clearOverlay()
+        }
+        if (currentSnapshot != null) {
+            transition.committed = currentSnapshot
+            if (transition.targetKey == displayKey && transition.outgoing != null && transition.incoming == null) {
+                transition.incoming = currentSnapshot
+            }
+        }
+    }
+    val transitionTargetKey = transition.targetKey
+    val transitionIncoming = transition.incoming
+    LaunchedEffect(transitionTargetKey, transitionIncoming) {
+        if (transitionTargetKey == null || transitionIncoming == null) return@LaunchedEffect
+        val animatable = Animatable(0f)
+        animatable.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        ) {
+            transition.progress = value
+        }
+        if (transition.targetKey == transitionTargetKey && transition.incoming === transitionIncoming) {
+            transition.clearOverlay()
+        }
+    }
+    val transitionOutgoing = transition.outgoing
     Box(modifier = Modifier.fillMaxSize()) {
         if (state.spreadEnabled) {
             ReaderSpreadPager(state = state, actions = actions)
         } else {
             ReaderPager(state = state, actions = actions)
+        }
+        if (transitionOutgoing != null && ReaderGestures.usesTransitionOverlay(animation)) {
+            ReaderPageTransitionOverlay(
+                outgoing = transitionOutgoing,
+                incoming = transitionIncoming,
+                animation = animation,
+                progress = { transition.progress },
+                vertical = ReaderGestures.isVertical(state.reading.pageTurningMode),
+                scaleMode = state.reading.scaleMode,
+                rtl = state.reading.direction == ReadingDirection.RIGHT_TO_LEFT,
+                background = FolioTheme.colors.background,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("reader_transition_overlay"),
+            )
         }
 
         val dimAlpha = ReaderDisplayPolicy.overlayAlpha(state.reading.brightnessPercent)
@@ -134,19 +252,25 @@ private fun ReaderReadyContent(
             )
         }
 
-        state.offlineInfo?.let { info ->
-            ReaderOfflineBadge(info = info)
+        if (offlineBadgeVisible && offlineInfo != null) {
+            ReaderOfflineBadge(info = offlineInfo)
         }
 
         if (state.hasFirstFrameOnlyAnimation) {
             ReaderAnimationFallbackBadge(
-                modifier = Modifier.padding(top = if (state.offlineInfo != null) 36.dp else 0.dp),
+                modifier = Modifier.padding(
+                    top = if (offlineBadgeVisible && offlineInfo != null) 36.dp else 0.dp,
+                ),
             )
         }
 
         if (state.hudVisible) {
             ReaderHudTop(state = state, actions = actions)
-            ReaderHudBottom(state = state, actions = actions)
+            ReaderHudBottom(
+                state = state,
+                actions = actions,
+                onHeightChanged = { bottomHudHeightPx = it },
+            )
         }
 
         val notice = state.notice
@@ -155,7 +279,11 @@ private fun ReaderReadyContent(
         }
 
         if (state.overlay == ReaderOverlay.BRIGHTNESS) {
-            ReaderBrightnessOverlay(state = state, actions = actions)
+            ReaderBrightnessOverlay(
+                state = state,
+                actions = actions,
+                bottomHudHeightPx = bottomHudHeightPx,
+            )
         }
 
         if (state.guideVisible) {
@@ -192,7 +320,8 @@ private fun ReaderPager(
         LaunchedEffect(state.currentIndex) {
             val target = state.currentIndex.coerceIn(0, pageCount - 1)
             if (pagerState.currentPage != target) {
-                if (abs(target - pagerState.currentPage) > 1) {
+                val instant = ReaderGestures.usesInstantPagerSeek(state.reading.pageTurnAnimation)
+                if (instant || abs(target - pagerState.currentPage) > 1) {
                     pagerState.scrollToPage(target)
                 } else {
                     pagerState.animateScrollToPage(target)
@@ -246,7 +375,14 @@ private fun ReaderPageItem(
     modifier: Modifier = Modifier,
 ) {
     val isCurrent = page.index == currentIndex
-    val pageState: ReaderPageUiState = if (isCurrent) state.pageState else ReaderPageUiState.Loading
+    val neighborState = state.neighborPageStates[page.index]
+    val pageState: ReaderPageUiState = when {
+        isCurrent && (state.pageState is ReaderPageUiState.Ready || state.pageState is ReaderPageUiState.Error) ->
+            state.pageState
+        neighborState != null -> neighborState
+        isCurrent -> state.pageState
+        else -> ReaderPageUiState.Loading
+    }
     val colors = FolioTheme.colors
     var zoom by remember(page.index) { mutableFloatStateOf(1f) }
     var offset by remember(page.index) { mutableStateOf(Offset.Zero) }
@@ -259,6 +395,15 @@ private fun ReaderPageItem(
         if (viewport != IntSize.Zero) {
             zoom = 1f
             offset = Offset.Zero
+        }
+    }
+    LaunchedEffect(page.index, currentIndex, isCurrent, pageState, viewport, state.spreadEnabled, scaleMode) {
+        if (!isCurrent &&
+            viewport != IntSize.Zero &&
+            pageState !is ReaderPageUiState.Ready &&
+            pageState !is ReaderPageUiState.Error
+        ) {
+            actions.onRequestNeighborPage(page.index)
         }
     }
 
@@ -515,7 +660,8 @@ private fun ReaderSpreadPager(
             val target = ReaderSpreadPlanner.spreadIndexOfPage(state.currentIndex, pageCount)
                 .coerceIn(0, spreadCount - 1)
             if (pagerState.currentPage != target) {
-                if (abs(target - pagerState.currentPage) > 1) {
+                val instant = ReaderGestures.usesInstantPagerSeek(state.reading.pageTurnAnimation)
+                if (instant || abs(target - pagerState.currentPage) > 1) {
                     pagerState.scrollToPage(target)
                 } else {
                     pagerState.animateScrollToPage(target)
@@ -558,17 +704,44 @@ private fun ReaderSpreadItem(
     var zoom by remember(spread.startIndex) { mutableFloatStateOf(1f) }
     var offset by remember(spread.startIndex) { mutableStateOf(Offset.Zero) }
 
-    val primaryState = if (isCurrentSpread) state.pageState else null
-    val secondaryState = if (isCurrentSpread) state.secondaryPageState else null
+    val primaryState = if (isCurrentSpread) {
+        state.pageState
+    } else {
+        state.neighborPageStates[spread.startIndex]
+    }
+    val secondaryState = if (isCurrentSpread) {
+        state.secondaryPageState
+    } else {
+        spread.pages.getOrNull(1)?.let { state.neighborPageStates[it] }
+    }
     val primaryBitmap = (primaryState as? ReaderPageUiState.Ready)?.bitmap
     val secondaryBitmap = (secondaryState as? ReaderPageUiState.Ready)?.bitmap
     val interactive = isCurrentSpread && state.overlay == null && !state.guideVisible
 
+    LaunchedEffect(
+        spread.startIndex,
+        state.currentIndex,
+        isCurrentSpread,
+        stageSize,
+        state.reading.scaleMode,
+        state.spreadEnabled,
+        primaryState,
+        secondaryState,
+    ) {
+        if (isCurrentSpread || stageSize == IntSize.Zero) return@LaunchedEffect
+        spread.pages.forEach { pageIndex ->
+            val pageState = state.neighborPageStates[pageIndex]
+            if (pageState !is ReaderPageUiState.Ready && pageState !is ReaderPageUiState.Error) {
+                actions.onRequestNeighborPage(pageIndex)
+            }
+        }
+    }
+
     fun stateForPage(index: Int): ReaderPageUiState? = when {
-        !isCurrentSpread -> null
-        index == state.currentIndex -> primaryState
-        index == state.secondaryPageIndex -> secondaryState
-        else -> null
+        isCurrentSpread && index == state.currentIndex -> primaryState
+        isCurrentSpread && index == state.secondaryPageIndex -> secondaryState
+        isCurrentSpread -> null
+        else -> state.neighborPageStates[index]
     }
 
     fun bitmapForPage(index: Int): Bitmap? = (stateForPage(index) as? ReaderPageUiState.Ready)?.bitmap
@@ -855,6 +1028,162 @@ private fun SpreadPageBox(
 
 private fun pageAt(pages: List<ReaderPage>, index: Int): ReaderPage =
     pages.firstOrNull { it.index == index } ?: ReaderPage(index = index)
+
+private const val OFFLINE_BADGE_AUTO_HIDE_MILLIS = 3_000L
+
+private class ReaderFrameSnapshot(
+    val key: Int,
+    val bitmaps: List<Bitmap>,
+    val spread: Boolean,
+    val direction: ReadingDirection,
+)
+
+private class ReaderPageTransitionState {
+    var lastKey: Int = Int.MIN_VALUE
+    var committed: ReaderFrameSnapshot? = null
+    var outgoing by mutableStateOf<ReaderFrameSnapshot?>(null)
+    var incoming by mutableStateOf<ReaderFrameSnapshot?>(null)
+    var targetKey by mutableStateOf<Int?>(null)
+    var progress by mutableFloatStateOf(0f)
+
+    fun clearOverlay() {
+        outgoing = null
+        incoming = null
+        targetKey = null
+        progress = 0f
+    }
+}
+
+/**
+ * Full-screen transition overlay for COVER/PUSH: it paints an opaque background, the outgoing
+ * page and (once ready) the incoming page, so the animation is independent of page loading and
+ * pager scrolling.
+ */
+@Composable
+private fun ReaderPageTransitionOverlay(
+    outgoing: ReaderFrameSnapshot,
+    incoming: ReaderFrameSnapshot?,
+    animation: PageTurnAnimation,
+    progress: () -> Float,
+    vertical: Boolean,
+    scaleMode: PageScaleMode,
+    rtl: Boolean,
+    background: Color,
+    modifier: Modifier = Modifier,
+) {
+    val outgoingImages = remember(outgoing) { outgoing.bitmaps.map { it.asImageBitmap() } }
+    val incomingImages = remember(incoming) {
+        incoming?.bitmaps?.map { it.asImageBitmap() } ?: emptyList()
+    }
+    Canvas(modifier = modifier) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
+        drawRect(color = background, size = size)
+        val fraction = progress().coerceIn(0f, 1f)
+        val incomingSnapshot = incoming
+        val horizontal = !vertical
+        val sign = if (vertical) 1f else if (rtl) -1f else 1f
+        when (animation) {
+            PageTurnAnimation.COVER -> {
+                drawPageSlab(outgoing, outgoingImages, scaleMode, background, 0f, 0f)
+                if (incomingSnapshot != null && incomingImages.isNotEmpty()) {
+                    val dx = if (horizontal) sign * (1f - fraction) * size.width else 0f
+                    val dy = if (!horizontal) (1f - fraction) * size.height else 0f
+                    val shadow = 16.dp.toPx()
+                    val shadowAlpha = 0.28f * (1f - fraction) + 0.04f
+                    when {
+                        horizontal && dx > 0f -> drawRect(
+                            color = Color.Black.copy(alpha = shadowAlpha),
+                            topLeft = Offset(dx - shadow, 0f),
+                            size = Size(shadow, size.height),
+                        )
+                        horizontal && dx < 0f -> drawRect(
+                            color = Color.Black.copy(alpha = shadowAlpha),
+                            topLeft = Offset(dx + size.width, 0f),
+                            size = Size(shadow, size.height),
+                        )
+                        !horizontal && dy > 0f -> drawRect(
+                            color = Color.Black.copy(alpha = shadowAlpha),
+                            topLeft = Offset(0f, dy - shadow),
+                            size = Size(size.width, shadow),
+                        )
+                    }
+                    drawPageSlab(incomingSnapshot, incomingImages, scaleMode, background, dx, dy)
+                }
+            }
+            PageTurnAnimation.PUSH -> {
+                val oldDx = if (horizontal) -sign * fraction * size.width else 0f
+                val oldDy = if (!horizontal) -fraction * size.height else 0f
+                drawPageSlab(outgoing, outgoingImages, scaleMode, background, oldDx, oldDy)
+                if (incomingSnapshot != null && incomingImages.isNotEmpty()) {
+                    val newDx = if (horizontal) sign * (1f - fraction) * size.width else 0f
+                    val newDy = if (!horizontal) (1f - fraction) * size.height else 0f
+                    drawPageSlab(incomingSnapshot, incomingImages, scaleMode, background, newDx, newDy)
+                }
+            }
+            else -> drawPageSlab(outgoing, outgoingImages, scaleMode, background, 0f, 0f)
+        }
+    }
+}
+
+private fun DrawScope.drawPageSlab(
+    snapshot: ReaderFrameSnapshot,
+    images: List<ImageBitmap>,
+    scaleMode: PageScaleMode,
+    background: Color,
+    dx: Float,
+    dy: Float,
+) {
+    if (images.isEmpty()) return
+    val viewportWidth = size.width
+    val viewportHeight = size.height
+    if (viewportWidth <= 0f || viewportHeight <= 0f) return
+    withTransform({
+        translate(dx, dy)
+        clipRect(0f, 0f, viewportWidth, viewportHeight)
+    }) {
+        drawRect(color = background, size = Size(viewportWidth, viewportHeight))
+        if (snapshot.spread) {
+            val sizes = snapshot.bitmaps.map { Size(it.width.toFloat(), it.height.toFloat()) }
+            val frames = ReaderSpreadLayout.pageFrames(viewportWidth, viewportHeight, sizes)
+            frames.forEachIndexed { index, frame ->
+                val image = images.getOrNull(index) ?: return@forEachIndexed
+                drawFrameImage(image, frame)
+            }
+        } else {
+            val bitmap = snapshot.bitmaps.firstOrNull() ?: return@withTransform
+            if (bitmap.width <= 0 || bitmap.height <= 0) return@withTransform
+            val base = ReaderDisplayPolicy.baseScale(
+                scaleMode,
+                viewportWidth,
+                viewportHeight,
+                bitmap.width.toFloat(),
+                bitmap.height.toFloat(),
+            )
+            val contentWidth = bitmap.width * base
+            val contentHeight = bitmap.height * base
+            val left = (viewportWidth - contentWidth) / 2f
+            val top = (viewportHeight - contentHeight) / 2f
+            drawFrameImage(
+                image = images.first(),
+                rect = Rect(left, top, left + contentWidth, top + contentHeight),
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawFrameImage(image: ImageBitmap, rect: Rect) {
+    drawImage(
+        image = image,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(image.width, image.height),
+        dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()),
+        dstSize = IntSize(
+            rect.width.roundToInt().coerceAtLeast(1),
+            rect.height.roundToInt().coerceAtLeast(1),
+        ),
+        filterQuality = FilterQuality.Medium,
+    )
+}
 
 /** TalkBack equivalents for reader gestures: page turn, HUD toggle and page menu. */
 @Composable

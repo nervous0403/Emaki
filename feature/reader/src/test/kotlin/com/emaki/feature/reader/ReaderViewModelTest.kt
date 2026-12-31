@@ -18,6 +18,7 @@ import com.emaki.domain.reader.ReaderPage
 import com.emaki.domain.reader.ReaderPageAddress
 import com.emaki.domain.reader.ReaderPageList
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -306,6 +307,24 @@ class ReaderViewModelTest {
         viewModel.goToPage(-5)
         advanceUntilIdle()
         assertEquals(0, viewModel.uiState.value.currentIndex)
+    }
+
+    @Test
+    fun pageTurnAnimationPersistsAndNeighborPagesLoadOnRequest() = runTest(dispatcher.scheduler) {
+        val harness = ReaderTestHarness.withPages(pages = 5)
+        harness.open()
+        advanceUntilIdle()
+        val viewModel = harness.viewModel
+
+        viewModel.setPageTurnAnimation(PageTurnAnimation.COVER)
+        advanceUntilIdle()
+        assertEquals(PageTurnAnimation.COVER, harness.settingsRepository.current.reading.pageTurnAnimation)
+        assertEquals(PageTurnAnimation.COVER, viewModel.uiState.value.reading.pageTurnAnimation)
+
+        viewModel.requestNeighborPage(1)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.neighborPageStates[1] is ReaderPageUiState.Ready)
+        assertTrue(harness.loader.loadRequests.any { it.page.index == 1 && it.target == PageTargetSize(800, 3200) })
     }
 
     @Test

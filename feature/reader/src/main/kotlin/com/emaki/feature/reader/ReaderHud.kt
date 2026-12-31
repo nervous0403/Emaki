@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -319,6 +320,7 @@ private fun ReaderHudCircle(
 internal fun BoxScope.ReaderHudBottom(
     state: ReaderUiState,
     actions: ReaderActions,
+    onHeightChanged: (Int) -> Unit = {},
 ) {
     val colors = FolioTheme.colors
     val pageCount = state.pageCount
@@ -330,6 +332,7 @@ internal fun BoxScope.ReaderHudBottom(
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
+            .onSizeChanged { onHeightChanged(it.height) }
             .navigationBarsPadding()
             .padding(start = 14.dp, end = 14.dp, bottom = 20.dp)
             .widthIn(max = ReaderSpreadLayout.BOTTOM_BAR_MAX_WIDTH_DP.dp)
@@ -654,8 +657,15 @@ internal fun BoxScope.ReaderNoticePill(
 internal fun BoxScope.ReaderBrightnessOverlay(
     state: ReaderUiState,
     actions: ReaderActions,
+    bottomHudHeightPx: Int = 0,
 ) {
     val colors = FolioTheme.colors
+    val density = LocalDensity.current
+    val bottomOffset = if (bottomHudHeightPx > 0) {
+        with(density) { bottomHudHeightPx.toDp() } + 10.dp
+    } else {
+        170.dp
+    }
     Box(
         modifier = Modifier
             .matchParentSize()
@@ -667,8 +677,7 @@ internal fun BoxScope.ReaderBrightnessOverlay(
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .navigationBarsPadding()
-            .padding(start = 14.dp, end = 14.dp, bottom = 140.dp)
+            .padding(start = 14.dp, end = 14.dp, bottom = bottomOffset)
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .clip(shape)

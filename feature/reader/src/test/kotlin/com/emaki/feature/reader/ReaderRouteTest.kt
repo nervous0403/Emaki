@@ -37,9 +37,14 @@ import com.emaki.core.testing.MainDispatcherRule
 import com.emaki.domain.reader.OriginalImage
 import com.emaki.domain.reader.PageImageMime
 import com.emaki.domain.reader.PageLoadResult
+import com.emaki.domain.reader.ReaderOfflineInfo
+import com.emaki.domain.reader.ReaderPage
+import com.emaki.domain.reader.ReaderPageList
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
+import com.emaki.domain.settings.ReadingSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
@@ -113,6 +118,44 @@ class ReaderRouteTest {
         composeRule.waitForIdle()
     }
 
+    private fun assertTransitionOverlayVisibleThenCompletes(animation: PageTurnAnimation) {
+        val harness = setRoute(
+            ReaderTestHarness.withPages(
+                pages = 5,
+                settings = ReadingSettings(
+                    pageTurningMode = PageTurningMode.HORIZONTAL,
+                    direction = ReadingDirection.RIGHT_TO_LEFT,
+                    pageTurnAnimation = animation,
+                ),
+            ),
+        )
+        dismissGuide()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader_pager").performTouchInput {
+            click(Offset(width * 0.1f, height / 2f))
+        }
+        // detectTapGestures waits for the double-tap timeout before dispatching onTap.
+        composeRule.mainClock.advanceTimeBy(320)
+        composeRule.mainClock.advanceTimeBy(16)
+        composeRule.onNodeWithTag("reader_transition_overlay").assertExists()
+        composeRule.mainClock.advanceTimeBy(80)
+        composeRule.onNodeWithTag("reader_transition_overlay").assertExists()
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_transition_overlay").assertDoesNotExist()
+        assertEquals(1, harness.viewModel.uiState.value.currentIndex)
+    }
+
+    @Test
+    fun coverAnimationShowsOverlayDuringPageTurnAndClearsAfter() {
+        assertTransitionOverlayVisibleThenCompletes(PageTurnAnimation.COVER)
+    }
+
+    @Test
+    fun pushAnimationShowsOverlayDuringPageTurnAndClearsAfter() {
+        assertTransitionOverlayVisibleThenCompletes(PageTurnAnimation.PUSH)
+    }
+
     @Test
     fun hudIndicatorTogglesOnCenterTapAndTurnsPagesWithTapZones() {
         val harness = setRoute()
@@ -164,6 +207,67 @@ class ReaderRouteTest {
         composeRule.onNodeWithTag("reader_pager").performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_page_indicator").assertTextEquals("4 / 5")
+    }
+
+    @Test
+    fun defaultAnimationLoadsAdjacentPagesSoSwipeEdgesStayTouching() {
+        val harness = setRoute(ReaderTestHarness.withPages(pages = 5))
+        dismissGuide()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            harness.viewModel.uiState.value.neighborPageStates[1] is ReaderPageUiState.Ready
+        }
+        assertTrue(harness.viewModel.uiState.value.neighborPageStates[1] is ReaderPageUiState.Ready)
+        composeRule.onNodeWithTag("reader_page_0").assertExists()
+        composeRule.onNodeWithTag("reader_page_1").assertExists()
+    }
+
+    @Test
+    fun defaultAnimationLoadsNeighborsAfterTurningToSecondPage() {
+        val harness = setRoute(ReaderTestHarness.withPages(pages = 5))
+        dismissGuide()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            harness.viewModel.uiState.value.neighborPageStates[1] is ReaderPageUiState.Ready
+        }
+        composeRule.onNodeWithTag("reader_pager").performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+        assertEquals(1, harness.viewModel.uiState.value.currentIndex)
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            harness.viewModel.uiState.value.neighborPageStates[2] is ReaderPageUiState.Ready
+        }
+        assertTrue(harness.viewModel.uiState.value.neighborPageStates[2] is ReaderPageUiState.Ready)
+        assertTrue(harness.viewModel.uiState.value.neighborPageStates[0] is ReaderPageUiState.Ready)
+    }
+
+    @Test
+    fun brightnessPanelSitsAboveProgressHudWithoutOverlap() {
+        setRoute()
+        dismissGuide()
+        composeRule.onNodeWithTag("reader_tool_brightness").performClick()
+        composeRule.waitForIdle()
+        val panel = composeRule.onNodeWithTag("reader_brightness_panel").fetchSemanticsNode().boundsInRoot
+        val hud = composeRule.onNodeWithTag("reader_hud_bottom").fetchSemanticsNode().boundsInRoot
+        assertTrue("panel=$panel hud=$hud", panel.bottom <= hud.top)
+    }
+
+    @Test
+    fun offlineBadgeAutoHidesAfterDelay() {
+        val harness = ReaderTestHarness.withPages(pages = 3)
+        harness.source.onPageList = { ref ->
+            AppResult.Success(
+                ReaderPageList(
+                    gallery = ref,
+                    pages = (0 until 3).map { ReaderPage(index = it) },
+                    offline = ReaderOfflineInfo(availablePages = 2, totalPages = 3),
+                ),
+            )
+        }
+        setRoute(harness)
+        dismissGuide()
+        composeRule.onNodeWithTag("reader_offline_badge").assertExists()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.mainClock.advanceTimeBy(3_200)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_offline_badge").assertDoesNotExist()
     }
 
     @Test
