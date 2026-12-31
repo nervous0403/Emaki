@@ -382,7 +382,7 @@ class DownloadsViewModelTest {
     }
 
     @Test
-    fun deleteAndMoveSelectionRequireConfirmationAndPersist() = runTest(dispatcher.scheduler) {
+    fun deleteSelectionRequiresConfirmationAndPersists() = runTest(dispatcher.scheduler) {
         val controller = FakeDownloadController()
         val repo = repoWith(
             tasks = listOf(
@@ -409,20 +409,6 @@ class DownloadsViewModelTest {
         assertFalse(vm.uiState.value.deleteConfirmOpen)
         assertFalse(vm.uiState.value.selectionMode)
 
-        vm.select(1L, 3L)
-        vm.requestMoveSelected()
-        assertTrue(vm.uiState.value.moveDialogOpen)
-        vm.confirmMoveSelected()
-        assertTrue(repo.movedLabels.isEmpty())
-        vm.selectMoveTarget(2L)
-        vm.confirmMoveSelected()
-        advanceUntilIdle()
-        assertEquals(listOf(listOf(1L, 3L) to 2L), repo.movedLabels)
-        assertEquals(2L, repo.tasksFlow.value.first { it.id == 1L }.labelId)
-        assertEquals(DownloadNotice.Moved(2, "画集"), vm.uiState.value.notice)
-        assertFalse(vm.uiState.value.moveDialogOpen)
-        assertFalse(vm.uiState.value.selectionMode)
-
         vm.select(1L)
         vm.requestDeleteSelected()
         controller.onDelete = { AppResult.Failure(AppError.Offline) }
@@ -430,6 +416,40 @@ class DownloadsViewModelTest {
         advanceUntilIdle()
         assertEquals(DownloadNotice.ActionFailed(AppError.Offline), vm.uiState.value.notice)
         assertFalse(vm.uiState.value.deleteConfirmOpen)
+    }
+
+    @Test
+    fun detailLabelEditorTogglesMultipleLabelsAndFallsBackToDefault() = runTest(dispatcher.scheduler) {
+        val repo = repoWith(
+            tasks = listOf(task(1, DownloadTaskStatus.COMPLETED, labelId = 1L)),
+            labels = listOf(
+                DownloadLabel(1L, "默认", isDefault = true),
+                DownloadLabel(2L, "画集", isDefault = false),
+                DownloadLabel(3L, "收藏", isDefault = false),
+            ),
+        )
+        val vm = createViewModel(repo)
+        vm.openDetailLabelEditor(1L)
+        assertEquals(1L, vm.uiState.value.detailLabelTaskId)
+        assertEquals(setOf(1L), vm.uiState.value.detailLabelDraft)
+        vm.toggleDetailLabel(1L)
+        vm.toggleDetailLabel(2L)
+        vm.toggleDetailLabel(3L)
+        vm.confirmDetailLabels()
+        advanceUntilIdle()
+        val updated = repo.tasksFlow.value.first { it.id == 1L }
+        assertEquals(setOf(2L, 3L), updated.labelIds)
+        assertEquals(2L, updated.labelId)
+        assertNull(vm.uiState.value.detailLabelTaskId)
+
+        vm.openDetailLabelEditor(1L)
+        vm.toggleDetailLabel(2L)
+        vm.toggleDetailLabel(3L)
+        vm.confirmDetailLabels()
+        advanceUntilIdle()
+        val fallback = repo.tasksFlow.value.first { it.id == 1L }
+        assertEquals(setOf(1L), fallback.labelIds)
+        assertEquals(1L, fallback.labelId)
     }
 
     @Test
@@ -640,22 +660,6 @@ class DownloadsViewModelTest {
         vm.retryDetailPage(1L, 2)
         advanceUntilIdle()
         assertEquals(DownloadNotice.ActionFailed(AppError.Storage("boom")), vm.uiState.value.notice)
-    }
-
-    @Test
-    fun stopActiveTaskCallsStopAndShowsNotice() = runTest(dispatcher.scheduler) {
-        val controller = FakeDownloadController()
-        val vm = createViewModel(repoWith(tasks = listOf(task(1, DownloadTaskStatus.DOWNLOADING))), controller)
-        vm.stopActiveTask()
-        advanceUntilIdle()
-        assertEquals(1, controller.stopCalls.size)
-        assertEquals(DownloadNotice.Stopped, vm.uiState.value.notice)
-
-        controller.onStop = { AppResult.Failure(AppError.Storage("stop_failed")) }
-        vm.dismissNotice()
-        vm.stopActiveTask()
-        advanceUntilIdle()
-        assertEquals(DownloadNotice.ActionFailed(AppError.Storage("stop_failed")), vm.uiState.value.notice)
     }
 
     @Test

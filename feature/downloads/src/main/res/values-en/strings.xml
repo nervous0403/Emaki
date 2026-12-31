@@ -170,6 +170,12 @@
     <string name="downloads_detail_empty_title">Select a download task</string>
     <string name="downloads_detail_empty_message">Pick a task from the queue on the left to view progress, page thumbnails, and offline reading.</string>
     <string name="downloads_detail_label">Download label</string>
+    <string name="downloads_detail_labels_edit">Edit</string>
+    <string name="downloads_detail_labels_editor_title">Edit download labels</string>
+    <string name="downloads_detail_labels_editor_hint">Multi-select allowed; clearing all labels falls back to Default.</string>
+    <string name="downloads_detail_labels_selected">Selected</string>
+    <string name="downloads_detail_labels_cancel">Cancel</string>
+    <string name="downloads_detail_labels_confirm">Save</string>
     <string name="downloads_detail_labels_manage">Manage</string>
     <string name="downloads_detail_rename">Rename</string>
     <string name="downloads_detail_open_gallery">Gallery details</string>
@@ -177,7 +183,6 @@
     <string name="downloads_detail_pages_format">%1$d / %2$d pages · %3$s</string>
     <string name="downloads_detail_meta_pages">%1$d pages</string>
     <string name="downloads_detail_read">Read</string>
-    <string name="downloads_detail_action_stop">Stop</string>
     <string name="downloads_detail_open_directory">Open folder</string>
     <string name="downloads_detail_share">Share</string>
     <string name="downloads_detail_delete">Delete</string>
@@ -225,6 +230,5 @@
     <string name="downloads_notice_share_unavailable">No page files to share</string>
     <string name="downloads_notice_storage_path">Save location: %1$s</string>
     <string name="downloads_notice_page_retried">Retried page %1$d</string>
-    <string name="downloads_notice_stopped">Download queue stopped</string>
     <string name="downloads_notice_notification_permission_denied">Notification permission not granted: downloads continue in the app, but background progress notifications are hidden. You can enable notifications for this app in system settings.</string>
 </resources>

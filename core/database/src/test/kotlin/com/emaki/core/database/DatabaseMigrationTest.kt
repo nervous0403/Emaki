@@ -291,6 +291,38 @@ class DatabaseMigrationTest {
         }
     }
 
+
+    @Test
+    fun migration5To6AddsLabelIdsColumnAndBackfillsPrimaryLabel() {
+        val dbName = newDbName("migrate-5-6")
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO download_labels (id, name, is_default, sort_order, created_at) " +
+                    "VALUES (1, '默认', 1, 0, 0), (2, '画集', 0, 1, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO download_tasks " +
+                    "(id, gid, token, title, category, page_count, label_id, status, sort_order, " +
+                    "retry_count, created_at, updated_at) " +
+                    "VALUES (10, 123, 'tok', 'Labeled task', 'MANGA', 2, 2, 'COMPLETED', 0, 0, 100, 100)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            6,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query("SELECT id, label_id, label_ids FROM download_tasks WHERE id = 10").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(10L, cursor.getLong(0))
+                assertEquals(2L, cursor.getLong(1))
+                assertEquals("[2]", cursor.getString(2))
+            }
+        }
+    }
+
     private companion object {
         val EXPECTED_TABLES = setOf(
             "gallery_summaries",

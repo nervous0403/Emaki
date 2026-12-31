@@ -342,6 +342,32 @@ class DownloadRepositoryStateTest {
         assertNull(repository.getTask(id).successOrThrow())
     }
 
+
+    @Test
+    fun setTaskLabelsPersistsMultipleLabelsAndDeleteLabelCleansAssignments() = runBlocking {
+        val customId = db.downloadDao().insertLabel(
+            DownloadLabelEntity(name = "待读", sortOrder = 1, createdAt = 1L),
+        )
+        val secondId = db.downloadDao().insertLabel(
+            DownloadLabelEntity(name = "画集", sortOrder = 2, createdAt = 2L),
+        )
+        val id = enqueue(gid = 301L, pageCount = 1)
+        val updated = repository.setTaskLabels(
+            id,
+            setOf(DownloadLabelEntity.DEFAULT_ID, customId, secondId),
+        ).successOrThrow()
+        assertEquals(setOf(DownloadLabelEntity.DEFAULT_ID, customId, secondId), updated.labelIds)
+        assertEquals(
+            setOf(DownloadLabelEntity.DEFAULT_ID, customId, secondId),
+            repository.getTask(id).successOrThrow()!!.labelIds,
+        )
+
+        assertTrue(repository.deleteLabel(customId).successOrThrow())
+        val afterDelete = repository.getTask(id).successOrThrow()!!
+        assertEquals(setOf(DownloadLabelEntity.DEFAULT_ID, secondId), afterDelete.labelIds)
+        assertEquals(DownloadLabelEntity.DEFAULT_ID, afterDelete.labelId)
+    }
+
     @Test
     fun batchTransitionsReorderLabelMoveAndLabelDeletionWork() = runBlocking {
         val customId = db.downloadDao().insertLabel(

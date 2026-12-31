@@ -485,8 +485,16 @@ class FakeDownloadRepository : DownloadRepository {
         val target = labels.firstOrNull { it.id == labelId } ?: return AppResult.Success(false)
         if (!DownloadLabelRules.canDelete(target)) return AppResult.Success(false)
         labelsFlow.value = labels.filterNot { it.id == labelId }
-        tasksFlow.value = tasksFlow.value.map {
-            if (it.labelId == labelId) it.copy(labelId = DownloadLabelRules.DEFAULT_LABEL_ID) else it
+        tasksFlow.value = tasksFlow.value.map { task ->
+            val remaining = (task.labelIds + task.labelId - labelId).ifEmpty {
+                setOf(DownloadLabelRules.DEFAULT_LABEL_ID)
+            }
+            if (task.labelId == labelId || labelId in task.labelIds) {
+                val primary = if (task.labelId != labelId) task.labelId else DownloadLabelRules.DEFAULT_LABEL_ID
+                task.copy(labelId = primary, labelIds = remaining)
+            } else {
+                task
+            }
         }
         return AppResult.Success(true)
     }
@@ -494,8 +502,21 @@ class FakeDownloadRepository : DownloadRepository {
     override suspend fun moveTasksToLabel(taskIds: List<Long>, labelId: Long): AppResult<Int> {
         movedLabels += taskIds to labelId
         val ids = taskIds.toSet()
-        tasksFlow.value = tasksFlow.value.map { if (it.id in ids) it.copy(labelId = labelId) else it }
+        tasksFlow.value = tasksFlow.value.map {
+            if (it.id in ids) it.copy(labelId = labelId, labelIds = setOf(labelId)) else it
+        }
         return AppResult.Success(taskIds.size)
+    }
+
+    override suspend fun setTaskLabels(taskId: Long, labelIds: Set<Long>): AppResult<DownloadTask> {
+        val task = tasksFlow.value.firstOrNull { it.id == taskId }
+            ?: return AppResult.Failure(AppError.Storage(detail = "download_task_missing"))
+        val valid = labelIds.filter { id -> labelsFlow.value.any { it.id == id } }.toSet()
+        if (valid.isEmpty()) return AppResult.Failure(AppError.Storage(detail = "download_label_missing"))
+        val primary = if (task.labelId in valid) task.labelId else valid.first()
+        val updated = task.copy(labelId = primary, labelIds = valid)
+        tasksFlow.value = tasksFlow.value.map { if (it.id == taskId) updated else it }
+        return AppResult.Success(updated)
     }
 
     override suspend fun reorderQueuedTasks(orderedTaskIds: List<Long>): AppResult<List<Long>> {

@@ -92,10 +92,12 @@ class DownloadsViewModel @Inject constructor(
         val current = _uiState.value
         val labelById = rawLabels.associateBy { it.id }
         val allEntries = rawTasks.map { task ->
+            val taskLabels = rawLabels.filter { it.id in task.labelIds || it.id == task.labelId }
             DownloadListEntry(
                 task = task,
                 progress = rawProgress[task.id] ?: DownloadProgress.from(task.pageCount, emptyList()),
-                label = labelById[task.labelId],
+                label = labelById[task.labelId] ?: taskLabels.firstOrNull(),
+                labels = taskLabels,
             )
         }
         val effectiveLabelId = current.selectedLabelId?.takeIf { id -> rawLabels.any { it.id == id } }
@@ -125,7 +127,9 @@ class DownloadsViewModel @Inject constructor(
             entries = visibleEntries,
             tabCounts = DownloadListFilter.tabCounts(base),
             labelCounts = rawLabels.associate { label ->
-                label.id to rawTasks.count { it.labelId == label.id }
+                label.id to rawTasks.count { task ->
+                    task.labelId == label.id || label.id in task.labelIds
+                }
             },
             activeCount = rawTasks.count { DownloadListFilter.isActive(it.status) },
             completedCount = rawTasks.count { it.status == DownloadTaskStatus.COMPLETED },
@@ -167,6 +171,56 @@ class DownloadsViewModel @Inject constructor(
         if (state.detailClosed && state.focusedTaskId == null) return
         _uiState.update { it.copy(detailClosed = true, focusedTaskId = null, detailOpen = false) }
         syncDetailPages(null)
+    }
+
+    fun openDetailLabelEditor(taskId: Long) {
+        val task = _uiState.value.tasks.firstOrNull { it.id == taskId } ?: return
+        _uiState.update {
+            it.copy(
+                detailLabelTaskId = taskId,
+                detailLabelDraft = (task.labelIds + task.labelId).toSet(),
+            )
+        }
+    }
+
+    fun dismissDetailLabelEditor() = _uiState.update {
+        it.copy(detailLabelTaskId = null, detailLabelDraft = emptySet())
+    }
+
+    fun toggleDetailLabel(labelId: Long) {
+        val state = _uiState.value
+        if (state.labels.none { it.id == labelId }) return
+        val draft = state.detailLabelDraft
+        _uiState.update {
+            it.copy(
+                detailLabelDraft = if (labelId in draft) draft - labelId else draft + labelId,
+            )
+        }
+    }
+
+    fun confirmDetailLabels() {
+        val state = _uiState.value
+        val taskId = state.detailLabelTaskId ?: return
+        if (state.mutating || state.tasks.none { it.id == taskId }) return
+        val selected = state.detailLabelDraft.filter { id -> state.labels.any { it.id == id } }.toSet()
+        val targetIds = if (selected.isEmpty()) {
+            setOf(state.labels.firstOrNull { it.isDefault }?.id ?: DownloadLabelRules.DEFAULT_LABEL_ID)
+        } else {
+            selected
+        }
+        launchCommand(
+            block = { repository.setTaskLabels(taskId, targetIds) },
+            onSuccess = {
+                _uiState.update {
+                    it.copy(detailLabelTaskId = null, detailLabelDraft = emptySet())
+                }
+            },
+            onFailure = { error ->
+                _uiState.update {
+                    it.copy(detailLabelTaskId = null, detailLabelDraft = emptySet(), notice = DownloadNotice.ActionFailed(error))
+                }
+            },
+        )
     }
 
     fun openSortMenu() = _uiState.update {
@@ -370,7 +424,7 @@ class DownloadsViewModel @Inject constructor(
 
     fun requestDeleteSelected() {
         if (_uiState.value.selectedTaskIds.isEmpty()) return
-        _uiState.update { it.copy(deleteConfirmOpen = true, moveDialogOpen = false) }
+        _uiState.update { it.copy(deleteConfirmOpen = true) }
     }
 
     fun dismissDeleteConfirm() = _uiState.update { it.copy(deleteConfirmOpen = false) }
@@ -395,58 +449,6 @@ class DownloadsViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         deleteConfirmOpen = false,
-                        notice = DownloadNotice.ActionFailed(error),
-                    )
-                }
-            },
-        )
-    }
-
-    fun requestMoveSelected() {
-        if (_uiState.value.selectedTaskIds.isEmpty()) return
-        _uiState.update {
-            it.copy(
-                moveDialogOpen = true,
-                moveTargetLabelId = null,
-                deleteConfirmOpen = false,
-                moreOpen = false,
-            )
-        }
-    }
-
-    fun dismissMoveDialog() = _uiState.update {
-        it.copy(moveDialogOpen = false, moveTargetLabelId = null)
-    }
-
-    fun selectMoveTarget(labelId: Long) {
-        if (_uiState.value.labels.none { it.id == labelId }) return
-        _uiState.update { it.copy(moveTargetLabelId = labelId) }
-    }
-
-    fun confirmMoveSelected() {
-        val state = _uiState.value
-        val labelId = state.moveTargetLabelId ?: return
-        val label = state.labels.firstOrNull { it.id == labelId } ?: return
-        val ids = state.selectedTaskIds.toList()
-        if (ids.isEmpty() || state.mutating) return
-        launchCommand(
-            block = { repository.moveTasksToLabel(ids, labelId) },
-            onSuccess = { count ->
-                _uiState.update {
-                    it.copy(
-                        moveDialogOpen = false,
-                        moveTargetLabelId = null,
-                        selectionMode = false,
-                        selectedTaskIds = emptySet(),
-                        notice = DownloadNotice.Moved(count, label.name),
-                    )
-                }
-            },
-            onFailure = { error ->
-                _uiState.update {
-                    it.copy(
-                        moveDialogOpen = false,
-                        moveTargetLabelId = null,
                         notice = DownloadNotice.ActionFailed(error),
                     )
                 }
@@ -840,16 +842,6 @@ class DownloadsViewModel @Inject constructor(
                 } else {
                     _uiState.update { it.copy(notice = DownloadNotice.PageRetried(pageIndex + 1)) }
                 }
-            },
-        )
-    }
-
-    fun stopActiveTask() {
-        if (_uiState.value.mutating) return
-        launchCommand(
-            block = { controller.stop() },
-            onSuccess = {
-                _uiState.update { it.copy(notice = DownloadNotice.Stopped) }
             },
         )
     }

@@ -113,19 +113,6 @@ class DownloadsScreenshotTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w390dp-h844dp-xhdpi")
-    fun moveCompactPaper() = capture(
-        FolioThemeMode.Paper,
-        "downloads_compact_move_paper.png",
-        baseState().copy(
-            selectionMode = true,
-            selectedTaskIds = setOf(1L, 2L),
-            moveDialogOpen = true,
-            moveTargetLabelId = 2L,
-        ),
-    )
-
-    @Test
-    @Config(qualifiers = "zh-rCN-w390dp-h844dp-xhdpi")
     fun deleteConfirmCompactPaper() = capture(
         FolioThemeMode.Paper,
         "downloads_compact_delete_paper.png",
@@ -166,7 +153,7 @@ class DownloadsScreenshotTest {
     fun noticeCompactPaper() = capture(
         FolioThemeMode.Paper,
         "downloads_compact_notice_paper.png",
-        baseState().copy(notice = DownloadNotice.Moved(2, "画集")),
+        baseState().copy(notice = DownloadNotice.Paused(2)),
     )
 
     @Test

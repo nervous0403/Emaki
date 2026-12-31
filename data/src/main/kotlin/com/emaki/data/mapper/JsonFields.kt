@@ -25,6 +25,18 @@ internal object JsonFields {
         }.getOrDefault(emptyList())
     }
 
+    fun encodeLongList(values: Iterable<Long>): String =
+        buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }.toString()
+
+    fun decodeLongList(raw: String?): List<Long> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            json.parseToJsonElement(raw).jsonArray.mapNotNull { element ->
+                (element as? JsonPrimitive)?.content?.toLongOrNull()
+            }
+        }.getOrDefault(emptyList())
+    }
+
     fun encodeTagGroups(groups: List<GalleryTagGroup>): String =
         buildJsonArray {
             groups.forEach { group ->

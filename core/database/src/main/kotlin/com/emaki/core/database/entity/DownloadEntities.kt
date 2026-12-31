@@ -85,6 +85,7 @@ data class DownloadTaskEntity(
     @ColumnInfo(name = "page_count") val pageCount: Int = 0,
     @ColumnInfo(name = "total_bytes") val totalBytes: Long? = null,
     @ColumnInfo(name = "label_id") val labelId: Long = DownloadLabelEntity.DEFAULT_ID,
+    @ColumnInfo(name = "label_ids") val labelIdsJson: String? = null,
     val status: String = DownloadTaskStatus.QUEUED,
     @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
     @ColumnInfo(name = "save_dir") val saveDir: String? = null,

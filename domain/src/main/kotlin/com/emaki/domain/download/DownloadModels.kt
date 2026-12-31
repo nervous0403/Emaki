@@ -70,6 +70,7 @@ data class DownloadTask(
     val pageCount: Int = 0,
     val totalBytes: Long? = null,
     val labelId: Long = DownloadLabelRules.DEFAULT_LABEL_ID,
+    val labelIds: Set<Long> = setOf(labelId),
     val status: DownloadTaskStatus = DownloadTaskStatus.QUEUED,
     val sortOrder: Int = 0,
     val saveDir: String? = null,
@@ -236,6 +237,9 @@ interface DownloadRepository {
     suspend fun deleteLabel(labelId: Long): AppResult<Boolean>
 
     suspend fun moveTasksToLabel(taskIds: List<Long>, labelId: Long): AppResult<Int>
+
+    /** Replaces the complete label assignment for one task (multi-label edit from detail). */
+    suspend fun setTaskLabels(taskId: Long, labelIds: Set<Long>): AppResult<DownloadTask>
 
     /** Reorders queued tasks among the positions they already occupy; other tasks stay put. */
     suspend fun reorderQueuedTasks(orderedTaskIds: List<Long>): AppResult<List<Long>>

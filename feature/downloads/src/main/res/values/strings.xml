@@ -170,6 +170,12 @@
     <string name="downloads_detail_empty_title">选择一个下载任务</string>
     <string name="downloads_detail_empty_message">在左侧队列中选择任务，查看进度、页缩略图与离线阅读。</string>
     <string name="downloads_detail_label">下载标签</string>
+    <string name="downloads_detail_labels_edit">编辑</string>
+    <string name="downloads_detail_labels_editor_title">编辑下载标签</string>
+    <string name="downloads_detail_labels_editor_hint">可多选；未选择任何标签时将归入「默认」标签。</string>
+    <string name="downloads_detail_labels_selected">已选</string>
+    <string name="downloads_detail_labels_cancel">取消</string>
+    <string name="downloads_detail_labels_confirm">保存</string>
     <string name="downloads_detail_labels_manage">管理</string>
     <string name="downloads_detail_rename">重命名</string>
     <string name="downloads_detail_open_gallery">画廊详情</string>
@@ -177,7 +183,6 @@
     <string name="downloads_detail_pages_format">%1$d / %2$d 页 · %3$s</string>
     <string name="downloads_detail_meta_pages">%1$d 页</string>
     <string name="downloads_detail_read">阅读</string>
-    <string name="downloads_detail_action_stop">停止</string>
     <string name="downloads_detail_open_directory">打开目录</string>
     <string name="downloads_detail_share">分享</string>
     <string name="downloads_detail_delete">删除</string>
@@ -225,6 +230,5 @@
     <string name="downloads_notice_share_unavailable">没有可分享的页面文件</string>
     <string name="downloads_notice_storage_path">保存位置：%1$s</string>
     <string name="downloads_notice_page_retried">已重试第 %1$d 页</string>
-    <string name="downloads_notice_stopped">已停止下载队列</string>
     <string name="downloads_notice_notification_permission_denied">未授予通知权限：下载会在应用内继续，但后台进度通知不可见；可在系统设置中为本应用开启通知。</string>
 </resources>

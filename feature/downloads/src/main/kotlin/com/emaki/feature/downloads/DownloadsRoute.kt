@@ -99,10 +99,6 @@ fun DownloadsRoute(
         onRequestDeleteSelected = viewModel::requestDeleteSelected,
         onDismissDeleteConfirm = viewModel::dismissDeleteConfirm,
         onConfirmDeleteSelected = viewModel::confirmDeleteSelected,
-        onRequestMoveSelected = viewModel::requestMoveSelected,
-        onDismissMove = viewModel::dismissMoveDialog,
-        onSelectMoveTarget = viewModel::selectMoveTarget,
-        onConfirmMoveSelected = viewModel::confirmMoveSelected,
         onShuffleQueued = viewModel::shuffleQueued,
         onOpenReorder = viewModel::openReorder,
         onCancelReorder = viewModel::cancelReorder,
@@ -126,9 +122,12 @@ fun DownloadsRoute(
         onSubmitTaskRename = viewModel::submitTaskRename,
         onOpenGallery = { task -> onOpenGallery(task.gid, task.token, task.title) },
         onDetailBack = viewModel::closeDetail,
+        onDetailEditLabels = { task -> viewModel.openDetailLabelEditor(task.id) },
+        onDismissDetailLabels = viewModel::dismissDetailLabelEditor,
+        onToggleDetailLabel = viewModel::toggleDetailLabel,
+        onConfirmDetailLabels = viewModel::confirmDetailLabels,
         onDetailOpenReader = { task -> onOpenReader(task.gid, task.token, task.title, null) },
         onDetailOpenReaderAtPage = { task, page -> onOpenReader(task.gid, task.token, task.title, page) },
-        onDetailStop = { viewModel.stopActiveTask() },
         onDetailOpenDirectory = { task ->
             val files = DownloadDetailPresenter.shareableFiles(state.detailPages)
             if (platformActions.openDirectory(task, files) != DownloadFileActionResult.OPENED) {

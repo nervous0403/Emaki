@@ -254,6 +254,28 @@ abstract class DownloadDao {
         updatedAt: Long,
     ): Int
 
+    @Query(
+        "UPDATE download_tasks SET label_id = :toLabelId, label_ids = :labelIdsJson, " +
+            "updated_at = :updatedAt WHERE id IN (:taskIds)",
+    )
+    abstract suspend fun moveTasksToLabelByIdsWithAssignment(
+        taskIds: List<Long>,
+        toLabelId: Long,
+        labelIdsJson: String,
+        updatedAt: Long,
+    ): Int
+
+    @Query(
+        "UPDATE download_tasks SET label_id = :labelId, label_ids = :labelIdsJson, " +
+            "updated_at = :updatedAt WHERE id = :taskId",
+    )
+    abstract suspend fun setTaskLabels(
+        taskId: Long,
+        labelId: Long,
+        labelIdsJson: String,
+        updatedAt: Long,
+    ): Int
+
     @Query("UPDATE download_tasks SET title = :title, updated_at = :updatedAt WHERE id = :taskId")
     abstract suspend fun renameTaskTitle(taskId: Long, title: String, updatedAt: Long): Int
 

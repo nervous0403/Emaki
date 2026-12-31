@@ -3,6 +3,7 @@ package com.emaki.feature.downloads
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,30 +74,33 @@ fun DownloadsScreen(
                         modifier = Modifier.testTag("downloads_selection_bar"),
                     )
                 }
-                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    QueuePane(
-                        state = state,
-                        actions = actions,
-                        compact = false,
-                        expanded = true,
-                        pageMargin = pageMargin,
-                        modifier = Modifier
-                            .width(FolioLayout.Tablet.ListPaneWidth)
-                            .fillMaxHeight(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(HairlineBorder.Width)
-                            .background(colors.border),
-                    )
-                    DownloadDetailPane(
-                        state = state,
-                        actions = actions,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    val listPaneWidth = minOf(FolioLayout.Tablet.ListPaneWidth, maxWidth * 0.42f)
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        QueuePane(
+                            state = state,
+                            actions = actions,
+                            compact = false,
+                            expanded = true,
+                            pageMargin = pageMargin,
+                            modifier = Modifier
+                                .width(listPaneWidth)
+                                .fillMaxHeight(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(HairlineBorder.Width)
+                                .background(colors.border),
+                        )
+                        DownloadDetailPane(
+                            state = state,
+                            actions = actions,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
                 }
             }
         } else {

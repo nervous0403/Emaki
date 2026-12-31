@@ -39,6 +39,7 @@ data class DownloadListEntry(
     val task: DownloadTask,
     val progress: DownloadProgress,
     val label: DownloadLabel?,
+    val labels: List<DownloadLabel> = listOfNotNull(label),
 )
 
 object DownloadListFilter {
@@ -60,7 +61,7 @@ object DownloadListFilter {
         tab == DownloadStatusTab.ALL || tabOf(status) == tab
 
     fun matchesLabel(task: DownloadTask, labelId: Long?): Boolean =
-        labelId == null || task.labelId == labelId
+        labelId == null || labelId == task.labelId || labelId in task.labelIds
 
     fun matchesKeyword(task: DownloadTask, labelName: String?, keyword: String): Boolean {
         val query = keyword.trim()
@@ -239,7 +240,6 @@ sealed interface DownloadNotice {
     data class Started(val count: Int) : DownloadNotice
     data class Paused(val count: Int) : DownloadNotice
     data class Deleted(val count: Int) : DownloadNotice
-    data class Moved(val count: Int, val labelName: String) : DownloadNotice
     data object Shuffled : DownloadNotice
     data object QueueReordered : DownloadNotice
     data object NoEligible : DownloadNotice
@@ -254,7 +254,6 @@ sealed interface DownloadNotice {
     data object ShareUnavailable : DownloadNotice
     data class StoragePath(val path: String) : DownloadNotice
     data class PageRetried(val pageNumber: Int) : DownloadNotice
-    data object Stopped : DownloadNotice
     data object NotificationPermissionDenied : DownloadNotice
     data class ActionFailed(val error: AppError) : DownloadNotice
 
@@ -288,8 +287,8 @@ data class DownloadsUiState(
     val moreOpen: Boolean = false,
     val labelManagerOpen: Boolean = false,
     val labelManager: LabelManagerState = LabelManagerState(),
-    val moveDialogOpen: Boolean = false,
-    val moveTargetLabelId: Long? = null,
+    val detailLabelTaskId: Long? = null,
+    val detailLabelDraft: Set<Long> = emptySet(),
     val deleteConfirmOpen: Boolean = false,
     val reorderOpen: Boolean = false,
     val reorderIds: List<Long> = emptyList(),
@@ -347,10 +346,6 @@ data class DownloadsActions(
     val onRequestDeleteSelected: () -> Unit = {},
     val onDismissDeleteConfirm: () -> Unit = {},
     val onConfirmDeleteSelected: () -> Unit = {},
-    val onRequestMoveSelected: () -> Unit = {},
-    val onDismissMove: () -> Unit = {},
-    val onSelectMoveTarget: (Long) -> Unit = {},
-    val onConfirmMoveSelected: () -> Unit = {},
     val onShuffleQueued: () -> Unit = {},
     val onOpenReorder: () -> Unit = {},
     val onCancelReorder: () -> Unit = {},
@@ -374,9 +369,12 @@ data class DownloadsActions(
     val onSubmitTaskRename: () -> Unit = {},
     val onOpenGallery: (DownloadTask) -> Unit = {},
     val onDetailBack: () -> Unit = {},
+    val onDetailEditLabels: (DownloadTask) -> Unit = {},
+    val onDismissDetailLabels: () -> Unit = {},
+    val onToggleDetailLabel: (Long) -> Unit = {},
+    val onConfirmDetailLabels: () -> Unit = {},
     val onDetailOpenReader: (DownloadTask) -> Unit = {},
     val onDetailOpenReaderAtPage: (DownloadTask, Int) -> Unit = { _, _ -> },
-    val onDetailStop: (DownloadTask) -> Unit = {},
     val onDetailOpenDirectory: (DownloadTask) -> Unit = {},
     val onDetailShare: (DownloadTask) -> Unit = {},
     val onDetailDelete: (DownloadTask) -> Unit = {},

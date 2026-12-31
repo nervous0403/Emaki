@@ -147,6 +147,7 @@ class DownloadRepositoryImpl(
                 pageCount = request.pageCount,
                 totalBytes = request.totalBytes,
                 labelId = labelId,
+                labelIdsJson = JsonFields.encodeLongList(listOf(labelId)),
                 status = DownloadTaskStatus.QUEUED.name,
                 sortOrder = (downloadDao.maxSortOrder() ?: -1) + 1,
                 saveDir = request.saveDir,
@@ -495,7 +496,35 @@ class DownloadRepositoryImpl(
         }
 
     override suspend fun deleteLabel(labelId: Long): AppResult<Boolean> =
-        storageCall { downloadDao.deleteLabel(labelId) }
+        storageCall {
+            val label = downloadDao.getLabel(labelId) ?: return@storageCall false
+            if (label.isDefault) return@storageCall false
+            val now = clock.nowEpochMillis()
+            downloadDao.getAllTasks().forEach { task ->
+                val current = JsonFields.decodeLongList(task.labelIdsJson)
+                    .ifEmpty { listOf(task.labelId) }
+                    .toSet()
+                if (labelId !in current) return@forEach
+                val remaining = (current - labelId).ifEmpty {
+                    setOf(DownloadLabelRules.DEFAULT_LABEL_ID)
+                }
+                val primary = when {
+                    task.labelId != labelId && task.labelId in remaining -> task.labelId
+                    DownloadLabelRules.DEFAULT_LABEL_ID in remaining ->
+                        DownloadLabelRules.DEFAULT_LABEL_ID
+                    else -> remaining.first()
+                }
+                downloadDao.setTaskLabels(
+                    taskId = task.id,
+                    labelId = primary,
+                    labelIdsJson = JsonFields.encodeLongList(
+                        if (primary in remaining) remaining else remaining + primary,
+                    ),
+                    updatedAt = now,
+                )
+            }
+            downloadDao.deleteLabel(labelId)
+        }
 
     override suspend fun moveTasksToLabel(
         taskIds: List<Long>,
@@ -509,7 +538,39 @@ class DownloadRepositoryImpl(
         val uniqueIds = taskIds.distinct()
         if (uniqueIds.isEmpty()) return AppResult.Success(0)
         return storageCall {
-            downloadDao.moveTasksToLabelByIds(uniqueIds, label.id, clock.nowEpochMillis())
+            downloadDao.moveTasksToLabelByIdsWithAssignment(
+                taskIds = uniqueIds,
+                toLabelId = label.id,
+                labelIdsJson = JsonFields.encodeLongList(listOf(label.id)),
+                updatedAt = clock.nowEpochMillis(),
+            )
+        }
+    }
+
+    override suspend fun setTaskLabels(
+        taskId: Long,
+        labelIds: Set<Long>,
+    ): AppResult<DownloadTask> {
+        val labelsResult = storageCall { downloadDao.getLabels() }
+        val labels = when (labelsResult) {
+            is AppResult.Failure -> return AppResult.Failure(labelsResult.error)
+            is AppResult.Success -> labelsResult.value
+        }
+        val selected = labels.filter { it.id in labelIds }.map { it.id }
+        if (selected.isEmpty()) {
+            return AppResult.Failure(AppError.Storage(detail = "download_label_missing"))
+        }
+        val taskResult = storageCall { downloadDao.getTask(taskId) }
+        val task = when (taskResult) {
+            is AppResult.Failure -> return AppResult.Failure(taskResult.error)
+            is AppResult.Success -> taskResult.value
+        } ?: return AppResult.Failure(AppError.Storage(detail = "download_task_missing"))
+        return storageCall {
+            val primary = if (task.labelId in selected) task.labelId else selected.first()
+            val json = JsonFields.encodeLongList(selected)
+            val now = clock.nowEpochMillis()
+            downloadDao.setTaskLabels(taskId, primary, json, now)
+            task.copy(labelId = primary, labelIdsJson = json, updatedAt = now).toDomain()
         }
     }
 
@@ -576,6 +637,7 @@ class DownloadRepositoryImpl(
                 pageCount = request.pageCount,
                 totalBytes = totalBytes,
                 labelId = labelId,
+                labelIdsJson = JsonFields.encodeLongList(listOf(labelId)),
                 status = DownloadTaskStatus.COMPLETED.name,
                 sortOrder = (downloadDao.maxSortOrder() ?: -1) + 1,
                 saveDir = ArchiveImportRules.parentDirectory(firstPagePath),
@@ -875,6 +937,7 @@ class DownloadRepositoryImpl(
         pageCount = pageCount,
         totalBytes = totalBytes,
         labelId = labelId,
+        labelIds = (JsonFields.decodeLongList(labelIdsJson) + labelId).toSet(),
         status = toDomainTaskStatus(),
         sortOrder = sortOrder,
         saveDir = saveDir,

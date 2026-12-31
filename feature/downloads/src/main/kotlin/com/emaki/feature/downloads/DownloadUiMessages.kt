@@ -154,7 +154,6 @@ internal fun DownloadNotice.announcementText(): String = when (this) {
     is DownloadNotice.Started -> stringResource(R.string.downloads_notice_started, count)
     is DownloadNotice.Paused -> stringResource(R.string.downloads_notice_paused, count)
     is DownloadNotice.Deleted -> stringResource(R.string.downloads_notice_deleted, count)
-    is DownloadNotice.Moved -> stringResource(R.string.downloads_notice_moved, count, labelName)
     DownloadNotice.Shuffled -> stringResource(R.string.downloads_notice_shuffled)
     DownloadNotice.QueueReordered -> stringResource(R.string.downloads_notice_queue_reordered)
     DownloadNotice.NoEligible -> stringResource(R.string.downloads_notice_no_eligible)
@@ -176,7 +175,6 @@ internal fun DownloadNotice.announcementText(): String = when (this) {
     DownloadNotice.ShareUnavailable -> stringResource(R.string.downloads_notice_share_unavailable)
     is DownloadNotice.StoragePath -> stringResource(R.string.downloads_notice_storage_path, path)
     is DownloadNotice.PageRetried -> stringResource(R.string.downloads_notice_page_retried, pageNumber)
-    DownloadNotice.Stopped -> stringResource(R.string.downloads_notice_stopped)
     DownloadNotice.NotificationPermissionDenied ->
         stringResource(R.string.downloads_notice_notification_permission_denied)
     is DownloadNotice.ActionFailed -> stringResource(

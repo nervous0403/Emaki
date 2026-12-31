@@ -246,15 +246,6 @@ internal fun DownloadDetailPane(
                         progress = progress,
                         actions = actions,
                     )
-                    if (!compact) {
-                        Spacer(Modifier.height(8.dp))
-                        DetailIconActions(
-                            task = task,
-                            pageItems = pageItems,
-                            shareEnabled = shareable.isNotEmpty(),
-                            actions = actions,
-                        )
-                    }
                     if (task.status != DownloadTaskStatus.COMPLETED) {
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -274,17 +265,15 @@ internal fun DownloadDetailPane(
                     }
                 }
             }
-            if (compact) {
-                Spacer(Modifier.height(10.dp))
-                DetailIconActions(
-                    task = task,
-                    pageItems = pageItems,
-                    shareEnabled = shareable.isNotEmpty(),
-                    actions = actions,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                )
-            }
+            Spacer(Modifier.height(10.dp))
+            DetailIconActions(
+                task = task,
+                pageItems = pageItems,
+                shareEnabled = shareable.isNotEmpty(),
+                actions = actions,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            )
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)
             Spacer(Modifier.height(16.dp))
@@ -390,9 +379,6 @@ private fun DetailPrimaryActions(
     progress: DownloadProgress,
     actions: DownloadsActions,
 ) {
-    val active = task.status == DownloadTaskStatus.RESOLVING ||
-        task.status == DownloadTaskStatus.DOWNLOADING ||
-        task.status == DownloadTaskStatus.QUEUED
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -424,15 +410,6 @@ private fun DetailPrimaryActions(
             DownloadTaskStatus.COMPLETED,
             DownloadTaskStatus.CANCELED,
             -> Unit
-        }
-        if (active) {
-            FolioButton(
-                text = stringResource(R.string.downloads_detail_action_stop),
-                icon = FolioIcons.Stop,
-                onClick = { actions.onDetailStop(task) },
-                variant = FolioButtonVariant.Tonal,
-                modifier = Modifier.testTag("detail_action_stop"),
-            )
         }
         FolioButton(
             text = stringResource(R.string.downloads_detail_read),
@@ -710,12 +687,14 @@ private fun DetailPageCell(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailLabelsSection(
     entry: DownloadListEntry,
     actions: DownloadsActions,
 ) {
     val colors = FolioTheme.colors
+    val assigned = entry.labels.ifEmpty { listOfNotNull(entry.label) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -726,23 +705,44 @@ private fun DetailLabelsSection(
             color = colors.text,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = stringResource(R.string.downloads_detail_labels_manage),
-            style = FolioTypography.Meta,
-            color = colors.primary,
-            modifier = Modifier
-                .clip(FolioShapes.Pill)
-                .clickable(role = Role.Button, onClick = actions.onOpenLabelManager)
-                .padding(horizontal = 6.dp, vertical = 3.dp)
-                .testTag("detail_labels_manage"),
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.downloads_detail_labels_edit),
+                style = FolioTypography.Meta,
+                color = colors.primary,
+                modifier = Modifier
+                    .clip(FolioShapes.Pill)
+                    .clickable(role = Role.Button, onClick = { actions.onDetailEditLabels(entry.task) })
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .testTag("detail_labels_edit"),
+            )
+            Text(
+                text = stringResource(R.string.downloads_detail_labels_manage),
+                style = FolioTypography.Meta,
+                color = colors.primary,
+                modifier = Modifier
+                    .clip(FolioShapes.Pill)
+                    .clickable(role = Role.Button, onClick = actions.onOpenLabelManager)
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .testTag("detail_labels_manage"),
+            )
+        }
     }
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        entry.label?.let { label ->
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("detail_label_chip"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        assigned.forEach { label ->
             DownloadTagChip(
                 name = label.name,
-                modifier = Modifier.testTag("detail_label_chip"),
+                modifier = Modifier.testTag("detail_label_chip_${label.id}"),
             )
         }
     }

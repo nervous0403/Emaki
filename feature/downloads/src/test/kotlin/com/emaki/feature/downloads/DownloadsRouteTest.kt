@@ -448,6 +448,34 @@ class DownloadsRouteTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w1280dp-h800dp-xhdpi")
+    fun expandedDetailPlacesIconActionsInOwnCenteredRow() {
+        setRoute(
+            tasks = listOf(task(2, DownloadTaskStatus.COMPLETED, title = "已下载的画廊", pageCount = 2)),
+            compact = false,
+            expanded = true,
+        )
+
+        val pane = composeRule.onNodeWithTag("downloads_detail_pane").fetchSemanticsNode().boundsInRoot
+        val read = composeRule.onNodeWithTag("detail_action_read").fetchSemanticsNode().boundsInRoot
+        val bounds = listOf(
+            "detail_action_directory",
+            "detail_action_share",
+            "detail_action_rename",
+            "detail_action_open_gallery",
+            "detail_action_delete",
+        ).map { tag -> composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot }
+        bounds.forEach { action ->
+            assertTrue("icon actions should sit below the primary actions", action.top >= read.bottom - 1f)
+            assertTrue("icon actions should stay inside the pane", action.left >= pane.left && action.right <= pane.right)
+        }
+        val gaps = bounds.zipWithNext { left, right -> right.left - left.right }
+        gaps.forEach { gap -> assertEquals(gaps.first(), gap, 2f) }
+        val rowCenter = (bounds.first().left + bounds.last().right) / 2f
+        assertEquals(pane.center.x, rowCenter, 2f)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h800dp-xhdpi")
     fun expandedLayoutShowsDetailPaneAndSelectionBar() {
         val opened = mutableListOf<Triple<Long, String, String>>()
         setRoute(
@@ -527,7 +555,7 @@ class DownloadsRouteTest {
         composeRule.onNodeWithTag("detail_info_storage").assertExists()
         composeRule.onNodeWithTag("detail_info_added").assertExists()
         composeRule.onNodeWithTag("detail_offline_hint").assertExists()
-        composeRule.onNodeWithTag("detail_action_stop").assertExists()
+        composeRule.onNodeWithTag("detail_action_stop").assertDoesNotExist()
         composeRule.onNodeWithTag("detail_action_read").assertIsEnabled()
 
         composeRule.onNodeWithTag("detail_page_1").performClick()
@@ -635,11 +663,6 @@ class DownloadsRouteTest {
         assertEquals(listOf(Triple(1L, "tok-1", "月下的图书馆")), opened)
         assertEquals(listOf<Int?>(null), startPages)
 
-        composeRule.onNodeWithTag("detail_action_stop").performClick()
-        composeRule.waitForIdle()
-        assertEquals(1, controller.stopCalls.size)
-        composeRule.onNodeWithText("已停止下载队列").assertExists()
-
         composeRule.onNodeWithTag("detail_action_delete").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("downloads_single_delete_dialog").assertExists()
@@ -727,7 +750,7 @@ class DownloadsRouteTest {
         )
         composeRule.onNodeWithTag("detail_action_read").assertIsNotEnabled()
         composeRule.onNodeWithTag("detail_offline_hint").assertExists()
-        composeRule.onNodeWithTag("detail_action_stop").assertExists()
+        composeRule.onNodeWithTag("detail_action_stop").assertDoesNotExist()
     }
 
     @Test
@@ -875,5 +898,47 @@ class DownloadsRouteTest {
         composeRule.onNodeWithTag("download_more_import").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("downloads_more_sheet").assertDoesNotExist()
+    }
+
+    @Test
+    fun detailLabelsEditorAllowsMultiSelectAndPersists() {
+        val labels = listOf(
+            DownloadLabel(1L, "默认", isDefault = true),
+            DownloadLabel(2L, "画集", isDefault = false),
+            DownloadLabel(3L, "收藏", isDefault = false),
+        )
+        val (repo, _) = setRoute(
+            tasks = listOf(task(1, DownloadTaskStatus.COMPLETED, title = "多标签画廊", pageCount = 2)),
+            labels = labels,
+        )
+        composeRule.onNodeWithTag("download_card_1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_labels_edit").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_labels_dialog").assertExists()
+        composeRule.onNodeWithTag("detail_label_option_2").performClick()
+        composeRule.onNodeWithTag("detail_label_option_3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_labels_confirm").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("detail_labels_dialog").assertDoesNotExist()
+        val updated = repo.tasksFlow.value.first { it.id == 1L }
+        assertEquals(setOf(1L, 2L, 3L), updated.labelIds)
+        composeRule.onNodeWithTag("detail_label_chip_1").assertExists()
+        composeRule.onNodeWithTag("detail_label_chip_2").assertExists()
+        composeRule.onNodeWithTag("detail_label_chip_3").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w960dp-h600dp-xhdpi")
+    fun expandedDetailPaneKeepsMoreThanHalfScreenWidth() {
+        setRoute(
+            tasks = listOf(task(1, DownloadTaskStatus.COMPLETED, title = "宽屏详情", pageCount = 2)),
+            compact = false,
+            expanded = true,
+        )
+        val pane = composeRule.onNodeWithTag("downloads_detail_pane").fetchSemanticsNode().boundsInRoot
+        val root = composeRule.onNodeWithTag("downloads_screen").fetchSemanticsNode().boundsInRoot
+        assertTrue("detail width=${pane.width} screen=${root.width}", pane.width > root.width / 2f)
     }
 }

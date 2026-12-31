@@ -500,13 +500,6 @@ internal fun downloadSelectionActions(
             testTag = "downloads_selection_delete",
         ),
         FolioSelectionAction(
-            icon = FolioIcons.Folder,
-            label = stringResource(R.string.downloads_action_move),
-            onClick = actions.onRequestMoveSelected,
-            enabled = enabled,
-            testTag = "downloads_selection_move",
-        ),
-        FolioSelectionAction(
             icon = FolioIcons.Shuffle,
             label = stringResource(R.string.downloads_action_shuffle),
             onClick = actions.onShuffleQueued,
@@ -712,8 +705,8 @@ internal fun DownloadsOverlays(
     if (state.labelManagerOpen) {
         DownloadLabelManagerOverlay(state, actions, expanded)
     }
-    if (state.moveDialogOpen) {
-        DownloadMoveOverlay(state, actions, expanded)
+    if (state.detailLabelTaskId != null) {
+        DownloadDetailLabelEditorOverlay(state, actions, expanded)
     }
     if (state.deleteConfirmOpen) {
         DownloadDeleteConfirmOverlay(state, actions, expanded)
@@ -1224,70 +1217,84 @@ private fun LabelActionButton(
 }
 
 @Composable
-private fun DownloadMoveOverlay(
+private fun DownloadDetailLabelEditorOverlay(
     state: DownloadsUiState,
     actions: DownloadsActions,
     expanded: Boolean,
 ) {
     val colors = FolioTheme.colors
-    DownloadsOverlay(expanded = expanded, onDismissRequest = actions.onDismissMove) {
-        Text(
-            text = stringResource(R.string.downloads_move_title),
-            style = FolioTypography.Section,
-            color = colors.text,
-            modifier = Modifier.testTag("downloads_move_dialog"),
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.downloads_move_message, state.selectedTaskIds.size),
-            style = FolioTypography.Meta,
-            color = colors.textTertiary,
-        )
-        Spacer(Modifier.height(6.dp))
+    val task = state.tasks.firstOrNull { it.id == state.detailLabelTaskId } ?: return
+    DownloadsOverlay(expanded = expanded, onDismissRequest = actions.onDismissDetailLabels) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 320.dp)
-                .verticalScroll(rememberScrollState()),
+                .testTag("detail_labels_dialog"),
         ) {
-            state.labels.forEachIndexed { index, label ->
-                val selected = state.moveTargetLabelId == label.id
-                val taskCount = state.labelCounts[label.id] ?: 0
-                FolioSettingRow(
-                    title = label.name,
-                    icon = if (label.isDefault) FolioIcons.Lock else FolioIcons.Tag,
-                    accentIcon = selected,
-                    value = if (selected) {
-                        stringResource(R.string.downloads_move_target_selected)
-                    } else {
-                        stringResource(R.string.downloads_label_task_count, taskCount)
-                    },
-                    onClick = { actions.onSelectMoveTarget(label.id) },
-                    showDivider = index != state.labels.lastIndex,
-                    modifier = Modifier.testTag("download_move_label_${label.id}"),
+            Text(
+                text = stringResource(R.string.downloads_detail_labels_editor_title),
+                style = FolioTypography.Section,
+                color = colors.text,
+                modifier = Modifier.testTag("detail_labels_dialog_title"),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = task.title,
+                style = FolioTypography.Meta,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.downloads_detail_labels_editor_hint),
+                style = FolioTypography.Meta,
+                color = colors.textTertiary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                state.labels.forEachIndexed { index, label ->
+                    val selected = label.id in state.detailLabelDraft
+                    FolioSettingRow(
+                        title = label.name,
+                        icon = if (label.isDefault) FolioIcons.Lock else FolioIcons.Tag,
+                        accentIcon = selected,
+                        value = if (selected) {
+                            stringResource(R.string.downloads_detail_labels_selected)
+                        } else {
+                            null
+                        },
+                        onClick = { actions.onToggleDetailLabel(label.id) },
+                        showDivider = index != state.labels.lastIndex,
+                        modifier = Modifier.testTag("detail_label_option_${label.id}"),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FolioButton(
+                    text = stringResource(R.string.downloads_detail_labels_cancel),
+                    onClick = actions.onDismissDetailLabels,
+                    variant = FolioButtonVariant.Tonal,
+                    enabled = !state.mutating,
+                    modifier = Modifier.testTag("detail_labels_cancel"),
+                )
+                FolioButton(
+                    text = stringResource(R.string.downloads_detail_labels_confirm),
+                    onClick = actions.onConfirmDetailLabels,
+                    variant = FolioButtonVariant.Primary,
+                    enabled = !state.mutating,
+                    modifier = Modifier.testTag("detail_labels_confirm"),
                 )
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FolioButton(
-                text = stringResource(R.string.downloads_move_cancel),
-                onClick = actions.onDismissMove,
-                variant = FolioButtonVariant.Tonal,
-                enabled = !state.mutating,
-                modifier = Modifier.testTag("downloads_move_cancel"),
-            )
-            FolioButton(
-                text = stringResource(R.string.downloads_move_confirm),
-                onClick = actions.onConfirmMoveSelected,
-                variant = FolioButtonVariant.Primary,
-                enabled = state.moveTargetLabelId != null && !state.mutating,
-                modifier = Modifier.testTag("downloads_move_confirm"),
-            )
         }
     }
 }

@@ -276,6 +276,7 @@ internal object BackupCodec {
         put("pageCount", entity.pageCount)
         put("totalBytes", entity.totalBytes)
         put("labelId", entity.labelId)
+        put("labelIdsJson", entity.labelIdsJson)
         put("status", entity.status)
         put("sortOrder", entity.sortOrder)
         put("saveDir", entity.saveDir)
@@ -445,6 +446,7 @@ internal object BackupCodec {
             pageCount = pageCount,
             totalBytes = obj.optLong("totalBytes"),
             labelId = labelId,
+            labelIdsJson = obj.stringOrNull("labelIdsJson"),
             status = status,
             sortOrder = obj.intOrDefault("sortOrder", 0),
             saveDir = obj.stringOrNull("saveDir"),
