@@ -43,7 +43,6 @@ import com.emaki.domain.reader.ReaderOfflineInfo
 import com.emaki.domain.reader.ReaderPage
 import com.emaki.domain.reader.ReaderPageList
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -118,44 +117,6 @@ class ReaderRouteTest {
         }
         composeRule.mainClock.advanceTimeBy(400)
         composeRule.waitForIdle()
-    }
-
-    private fun assertTransitionOverlayVisibleThenCompletes(animation: PageTurnAnimation) {
-        val harness = setRoute(
-            ReaderTestHarness.withPages(
-                pages = 5,
-                settings = ReadingSettings(
-                    pageTurningMode = PageTurningMode.HORIZONTAL,
-                    direction = ReadingDirection.RIGHT_TO_LEFT,
-                    pageTurnAnimation = animation,
-                ),
-            ),
-        )
-        dismissGuide()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithTag("reader_pager").performTouchInput {
-            click(Offset(width * 0.1f, height / 2f))
-        }
-        // detectTapGestures waits for the double-tap timeout before dispatching onTap.
-        composeRule.mainClock.advanceTimeBy(320)
-        composeRule.mainClock.advanceTimeBy(16)
-        composeRule.onNodeWithTag("reader_transition_overlay").assertExists()
-        composeRule.mainClock.advanceTimeBy(80)
-        composeRule.onNodeWithTag("reader_transition_overlay").assertExists()
-        composeRule.mainClock.advanceTimeBy(500)
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("reader_transition_overlay").assertDoesNotExist()
-        assertEquals(1, harness.viewModel.uiState.value.currentIndex)
-    }
-
-    @Test
-    fun coverAnimationShowsOverlayDuringPageTurnAndClearsAfter() {
-        assertTransitionOverlayVisibleThenCompletes(PageTurnAnimation.COVER)
-    }
-
-    @Test
-    fun pushAnimationShowsOverlayDuringPageTurnAndClearsAfter() {
-        assertTransitionOverlayVisibleThenCompletes(PageTurnAnimation.PUSH)
     }
 
     @Test
@@ -252,7 +213,7 @@ class ReaderRouteTest {
     }
 
     @Test
-    fun offlineBadgeAutoHidesAfterDelay() {
+    fun offlineBadgeFollowsHudVisibility() {
         val harness = ReaderTestHarness.withPages(pages = 3)
         harness.source.onPageList = { ref ->
             AppResult.Success(
@@ -266,10 +227,16 @@ class ReaderRouteTest {
         setRoute(harness)
         dismissGuide()
         composeRule.onNodeWithTag("reader_offline_badge").assertExists()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.mainClock.advanceTimeBy(3_200)
+        harness.viewModel.hideHud()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_offline_badge").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_capsule").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_hud_bottom").assertDoesNotExist()
+        harness.viewModel.showHud()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_offline_badge").assertExists()
+        composeRule.onNodeWithTag("reader_capsule").assertExists()
+        composeRule.onNodeWithTag("reader_hud_bottom").assertExists()
     }
 
     @Test
@@ -468,13 +435,11 @@ class ReaderRouteTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_menu_save_original").assertExists()
         composeRule.onNodeWithTag("reader_menu_share_original").assertExists()
-        composeRule.onNodeWithTag("reader_menu_jump").assertExists()
-        composeRule.onNodeWithTag("reader_menu_bookmark").assertExists()
-        composeRule.onNodeWithTag("reader_menu_jump").performClick()
+        composeRule.onNodeWithTag("reader_menu_jump").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_menu_bookmark").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_menu_close").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("reader_toc_grid").assertExists()
-        composeRule.onNodeWithTag("reader_toc_close").performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_menu_save_original").assertDoesNotExist()
 
         composeRule.onNodeWithTag("reader_tool_brightness").performClick()
         composeRule.waitForIdle()
@@ -508,6 +473,7 @@ class ReaderRouteTest {
         composeRule.onNodeWithTag("reader_thumb_6").assertContentDescriptionContains("当前", substring = true)
         composeRule.onNodeWithTag("reader_thumb_5").assertContentDescriptionContains("已读", substring = true)
         composeRule.onNodeWithTag("reader_thumb_7").assertContentDescriptionContains("未读", substring = true)
+        composeRule.onNodeWithTag("reader_thumb_11").assertExists()
         composeRule.onNodeWithTag("reader_slider_start").assertTextEquals("01")
         composeRule.onNodeWithTag("reader_slider_end").assertTextEquals("24")
 
@@ -524,7 +490,8 @@ class ReaderRouteTest {
 
         composeRule.onNodeWithTag("reader_more").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("reader_menu_jump").assertExists()
+        composeRule.onNodeWithTag("reader_menu_jump").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_menu_bookmark").assertDoesNotExist()
         composeRule.onNodeWithTag("reader_menu_close").performClick()
         composeRule.waitForIdle()
     }
@@ -861,5 +828,115 @@ class ReaderRouteTest {
         assertFalse(primary.playing)
         assertFalse(secondary.playing)
         composeRule.onNodeWithTag("reader_animation_toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun singlePageHudShowsQuickThumbnailsAndLongPressJumpsAndClosesPreview() {
+        val harness = setRoute(harness = ReaderTestHarness.withPages(pages = 12))
+        dismissGuide()
+        composeRule.onNodeWithTag("reader_spread_thumbs").assertExists()
+        composeRule.onNodeWithTag("reader_thumb_0").assertExists()
+        composeRule.onNodeWithTag("reader_thumb_5").assertExists()
+
+        composeRule.onNodeWithTag("reader_thumb_2").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_thumb_magnified").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_page_indicator").assertTextEquals("3 / 12")
+
+        composeRule.onNodeWithTag("reader_thumb_4").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_page_indicator").assertTextEquals("5 / 12")
+        composeRule.onNodeWithTag("reader_thumb_magnified").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h800dp-mdpi")
+    fun verticalFitWidthLandscapeScrollsPageAndTurnsToNextPage() {
+        val harness = setRoute(
+            harness = ReaderTestHarness.withPages(
+                pages = 5,
+                settings = ReadingSettings(
+                    pageTurningMode = PageTurningMode.VERTICAL,
+                    scaleMode = PageScaleMode.FIT_WIDTH,
+                ),
+            ),
+        )
+        dismissGuide()
+        composeRule.onNodeWithTag("reader_page_indicator").assertTextEquals("1 / 5")
+        composeRule.onNodeWithTag("reader_page_scroll_0").assertExists()
+
+        var attempts = 0
+        while (harness.viewModel.uiState.value.currentIndex == 0 && attempts < 6) {
+            composeRule.onNodeWithTag("reader_pager").performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+            attempts += 1
+        }
+        assertEquals(1, harness.viewModel.uiState.value.currentIndex)
+    }
+
+    @Test
+    fun longPressDragOnThumbnailRowSwitchesPagesAndClosesMagnifierOnRelease() {
+        val harness = setRoute(harness = ReaderTestHarness.withPages(pages = 12))
+        dismissGuide()
+        // Default RTL row puts higher pages to the left of the current thumbnail.
+        composeRule.onNodeWithTag("reader_thumb_0").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            moveBy(Offset(-180f, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_thumb_magnified").assertDoesNotExist()
+        assertTrue(harness.viewModel.uiState.value.currentIndex > 0)
+    }
+
+    @Test
+    fun thumbnailStripOrderFollowsReadingDirection() {
+        val harness = setRoute(harness = ReaderTestHarness.withPages(pages = 12))
+        dismissGuide()
+        val rtlFirst = composeRule.onNodeWithTag("reader_thumb_0").fetchSemanticsNode().boundsInRoot
+        val rtlSecond = composeRule.onNodeWithTag("reader_thumb_1").fetchSemanticsNode().boundsInRoot
+        assertTrue("RTL should place the first thumbnail to the right", rtlFirst.left > rtlSecond.left)
+
+        harness.viewModel.setDirection(com.emaki.domain.settings.ReadingDirection.LEFT_TO_RIGHT)
+        composeRule.waitForIdle()
+        val ltrFirst = composeRule.onNodeWithTag("reader_thumb_0").fetchSemanticsNode().boundsInRoot
+        val ltrSecond = composeRule.onNodeWithTag("reader_thumb_1").fetchSemanticsNode().boundsInRoot
+        assertTrue("LTR should place the first thumbnail to the left", ltrFirst.left < ltrSecond.left)
+    }
+
+    @Test
+    fun lastPageEndNoticeSitsAboveMeasuredBottomHud() {
+        setRoute(harness = ReaderTestHarness.withPages(pages = 3), startPage = 3)
+        dismissGuide()
+        composeRule.waitForIdle()
+        val notice = composeRule.onNodeWithTag("reader_end_notice").fetchSemanticsNode().boundsInRoot
+        val hud = composeRule.onNodeWithTag("reader_hud_bottom").fetchSemanticsNode().boundsInRoot
+        assertTrue("notice=$notice hud=$hud", notice.bottom <= hud.top)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w1280dp-h800dp-mdpi")
+    fun spreadFitWidthKeepsPageFramesUnclampedAndAligned() {
+        setRoute(
+            harness = ReaderTestHarness.withPages(
+                pages = 24,
+                settings = ReadingSettings(
+                    pageTurningMode = PageTurningMode.DOUBLE_PAGE,
+                    scaleMode = PageScaleMode.FIT_WIDTH,
+                    direction = ReadingDirection.LEFT_TO_RIGHT,
+                ),
+            ),
+            startPage = 12,
+        )
+        dismissGuide()
+        composeRule.waitForIdle()
+        val left = composeRule.onNodeWithTag("reader_page_11").fetchSemanticsNode().boundsInRoot
+        val right = composeRule.onNodeWithTag("reader_page_12").fetchSemanticsNode().boundsInRoot
+        assertEquals(640f, left.width, 2f)
+        assertEquals(640f, right.width, 2f)
+        assertEquals(left.right, right.left, 2f)
+        assertEquals(left.top, right.top, 2f)
     }
 }

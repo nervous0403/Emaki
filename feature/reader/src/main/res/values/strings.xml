@@ -47,6 +47,7 @@
     <string name="reader_thumb_state_current">当前</string>
     <string name="reader_thumb_state_unread">未读</string>
     <string name="reader_thumb_range_pair">%1$d–%2$d</string>
+    <string name="reader_thumb_magnified_desc">放大预览</string>
     <string name="reader_thumb_desc">第 %1$s 页，%2$s</string>
     <string name="reader_bookmark_add">加入书签</string>
     <string name="reader_bookmark_remove">移除书签</string>
@@ -80,11 +81,6 @@
     <string name="reader_setting_page_vertical">上下</string>
     <string name="reader_setting_page_double">双页</string>
     <string name="reader_setting_page_double_hint">窗口不支持对开或开启单页回退时，将以单页显示。</string>
-    <string name="reader_setting_page_animation">翻页动画</string>
-    <string name="reader_setting_page_animation_desc">默认动画左右滑动时相邻页页边紧贴，覆盖盖住旧页，推入推走旧页</string>
-    <string name="reader_setting_animation_default">默认</string>
-    <string name="reader_setting_animation_cover">覆盖</string>
-    <string name="reader_setting_animation_push">推入</string>
     <string name="reader_setting_spread_active_hint">当前为双页对开布局。</string>
     <string name="reader_setting_spread_fallback">单页回退</string>
     <string name="reader_setting_spread_fallback_desc">对开异常时降级为单页显示</string>

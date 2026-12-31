@@ -316,6 +316,70 @@ class ReaderSpreadTest {
         )
     }
 
+    @Test
+    fun spreadPageFramesRespectFitWidthFitHeightAndOriginalScaleModes() {
+        val sizes = listOf(Size(720f, 1080f), Size(720f, 1080f))
+        val fitWidth = ReaderSpreadLayout.pageFrames(1280f, 800f, sizes, PageScaleMode.FIT_WIDTH)
+        assertEquals(2, fitWidth.size)
+        assertEquals(640f, fitWidth[0].width, 0.01f)
+        assertEquals(640f, fitWidth[1].width, 0.01f)
+        assertEquals(960f, fitWidth[0].height, 0.01f)
+        assertEquals(0f, fitWidth[0].left, 0.01f)
+        assertEquals(640f, fitWidth[1].left, 0.01f)
+        assertEquals(-80f, fitWidth[0].top, 0.01f)
+        assertEquals(880f, fitWidth[0].bottom, 0.01f)
+
+        val fitHeight = ReaderSpreadLayout.pageFrames(1280f, 800f, sizes, PageScaleMode.FIT_HEIGHT)
+        assertEquals(800f, fitHeight[0].height, 0.01f)
+        assertEquals(0f, fitHeight[0].top, 0.01f)
+        assertEquals(533.33f, fitHeight[0].width, 0.05f)
+        assertEquals(106.67f, fitHeight[0].left, 0.05f)
+        assertEquals(640f, fitHeight[1].left, 0.05f)
+
+        val original = ReaderSpreadLayout.pageFrames(1280f, 800f, sizes, PageScaleMode.ORIGINAL)
+        assertEquals(720f, original[0].width, 0.01f)
+        assertEquals(1080f, original[0].height, 0.01f)
+        assertEquals(-80f, original[0].left, 0.01f)
+        assertEquals(-140f, original[0].top, 0.01f)
+
+        val coverFitWidth = ReaderSpreadLayout.pageFrames(
+            1280f,
+            800f,
+            listOf(Size(720f, 1080f)),
+            PageScaleMode.FIT_WIDTH,
+        ).single()
+        assertEquals(1280f, coverFitWidth.width, 0.01f)
+        assertEquals(1920f, coverFitWidth.height, 0.01f)
+        assertEquals(-560f, coverFitWidth.top, 0.01f)
+    }
+
+    @Test
+    fun thumbnailStripCapacityGrowsWithWidthAndSpreadsExposeBothPages() {
+        val phone = ReaderThumbnailPolicy.visibleItemCount(390, spread = false)
+        val tablet = ReaderThumbnailPolicy.visibleItemCount(1280, spread = false)
+        assertTrue(phone > 5)
+        assertTrue(tablet > phone)
+        assertEquals(11, tablet)
+        assertEquals(11, ReaderThumbnailPolicy.visibleItemCount(1280, spread = true))
+        assertEquals(
+            (1..22).toList(),
+            ReaderThumbnailPolicy.visibleSpreadPageIndices(
+                currentSpread = 6,
+                spreadCount = 13,
+                pageCount = 24,
+                maxVisible = ReaderThumbnailPolicy.visibleItemCount(1280, spread = true),
+            ),
+        )
+        assertEquals(
+            (0..5).toList(),
+            ReaderThumbnailPolicy.visiblePageIndices(
+                currentIndex = 0,
+                pageCount = 24,
+                maxVisible = ReaderThumbnailPolicy.visibleItemCount(390, spread = false),
+            ).toList(),
+        )
+    }
+
     private fun spreads(pageCount: Int): List<List<Int>> =
         (0 until ReaderSpreadPlanner.spreadCount(pageCount)).map { index ->
             ReaderSpreadPlanner.spreadAt(index, pageCount)!!.pages

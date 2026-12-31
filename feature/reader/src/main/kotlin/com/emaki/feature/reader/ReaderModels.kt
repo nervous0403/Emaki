@@ -14,7 +14,6 @@ import com.emaki.domain.reader.PageTargetSize
 import com.emaki.domain.reader.ReaderOfflineInfo
 import com.emaki.domain.reader.ReaderPage
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -67,15 +66,6 @@ object ReaderGestures {
     }
 
     fun isVertical(mode: PageTurningMode): Boolean = axis(mode) == ReaderAxis.VERTICAL
-
-    /**
-     * Whether page changes are animated by the full-screen cover/push overlay. The default
-     * animation uses the pager's own edge-to-edge swipe instead.
-     */
-    fun usesTransitionOverlay(animation: PageTurnAnimation): Boolean =
-        animation == PageTurnAnimation.COVER || animation == PageTurnAnimation.PUSH
-
-    fun usesInstantPagerSeek(animation: PageTurnAnimation): Boolean = usesTransitionOverlay(animation)
 }
 
 /** One reader spread: the single cover (page 1), a pair, or a single trailing page. */
@@ -183,17 +173,27 @@ object ReaderSpreadLayout {
         return ReaderSpreadSlot(widthDp = (width / 2).coerceAtLeast(1), heightDp = height)
     }
 
-    /** Base rectangles (in stage pixels) for one or two pages in display order. */
+    /**
+     * Base rectangles (in stage pixels) for one or two pages in display order. A null
+     * [scaleMode] keeps the legacy contain-inside-viewport layout; otherwise fit-width,
+     * fit-height and original scale the pages along the requested axis.
+     */
     fun pageFrames(
         viewportWidth: Float,
         viewportHeight: Float,
         pageSizes: List<Size>,
+        scaleMode: PageScaleMode? = null,
     ): List<Rect> {
         if (viewportWidth <= 0f || viewportHeight <= 0f || pageSizes.isEmpty()) return emptyList()
         if (pageSizes.size == 1) {
             val size = pageSizes.first()
             if (size.width <= 0f || size.height <= 0f) return emptyList()
-            val scale = min(viewportWidth / size.width, viewportHeight / size.height)
+            val scale = when (scaleMode) {
+                null -> min(viewportWidth / size.width, viewportHeight / size.height)
+                PageScaleMode.FIT_WIDTH -> viewportWidth / size.width
+                PageScaleMode.FIT_HEIGHT -> viewportHeight / size.height
+                PageScaleMode.ORIGINAL -> 1f
+            }
             val width = size.width * scale
             val height = size.height * scale
             val left = (viewportWidth - width) / 2f
@@ -206,7 +206,12 @@ object ReaderSpreadLayout {
         val totalWidth = validSizes.fold(0f) { acc, size -> acc + size.width }
         val maxHeight = validSizes.maxOf { it.height }
         if (totalWidth <= 0f || maxHeight <= 0f) return emptyList()
-        val scale = min(viewportWidth / totalWidth, viewportHeight / maxHeight)
+        val scale = when (scaleMode) {
+            null -> min(viewportWidth / totalWidth, viewportHeight / maxHeight)
+            PageScaleMode.FIT_WIDTH -> viewportWidth / totalWidth
+            PageScaleMode.FIT_HEIGHT -> viewportHeight / maxHeight
+            PageScaleMode.ORIGINAL -> 1f
+        }
         val scaledWidths = validSizes.map { it.width * scale }
         var x = (viewportWidth - scaledWidths.sum()) / 2f
         return validSizes.mapIndexed { index, size ->
@@ -398,6 +403,29 @@ object ReaderThumbnailPolicy {
     const val MAX_CACHED = 24
     val DECODE_TARGET = PageTargetSize(width = 96, height = 136)
 
+    /** Minimum touch-target width and spacing shared by the HUD strip items. */
+    const val THUMB_CELL_MIN_WIDTH_DP = 48
+    const val THUMB_PAIR_WIDTH_DP = 50
+    const val THUMB_SPACING_DP = 6
+    const val BOTTOM_BAR_OUTER_MARGIN_DP = 28
+    const val BOTTOM_BAR_INNER_PADDING_DP = 30
+
+    /**
+     * How many thumbnail items fit in the bottom bar on a [viewportWidthDp]-wide window.
+     * The bar is capped at [ReaderSpreadLayout.BOTTOM_BAR_MAX_WIDTH_DP], and pair items are
+     * wider because they draw both pages side by side.
+     */
+    fun visibleItemCount(
+        viewportWidthDp: Int,
+        spread: Boolean,
+        maxBarWidthDp: Int = ReaderSpreadLayout.BOTTOM_BAR_MAX_WIDTH_DP,
+    ): Int {
+        val barWidth = minOf(viewportWidthDp - BOTTOM_BAR_OUTER_MARGIN_DP, maxBarWidthDp).coerceAtLeast(0)
+        val contentWidth = (barWidth - BOTTOM_BAR_INNER_PADDING_DP).coerceAtLeast(0)
+        val itemWidth = if (spread) THUMB_PAIR_WIDTH_DP else THUMB_CELL_MIN_WIDTH_DP
+        return ((contentWidth + THUMB_SPACING_DP) / (itemWidth + THUMB_SPACING_DP)).coerceAtLeast(1)
+    }
+
     /** Spread indices shown in the thumb strip, centred on [currentSpread]. */
     fun visibleSpreadIndices(
         currentSpread: Int,
@@ -408,6 +436,19 @@ object ReaderThumbnailPolicy {
         val visible = minOf(maxVisible, spreadCount)
         val current = currentSpread.coerceIn(0, spreadCount - 1)
         val start = (current - visible / 2).coerceIn(0, (spreadCount - visible).coerceAtLeast(0))
+        return start until (start + visible)
+    }
+
+    /** Page indices shown in single-page mode, centred on [currentIndex]. */
+    fun visiblePageIndices(
+        currentIndex: Int,
+        pageCount: Int,
+        maxVisible: Int,
+    ): IntRange {
+        if (pageCount <= 0 || maxVisible <= 0) return IntRange.EMPTY
+        val visible = minOf(maxVisible, pageCount)
+        val current = currentIndex.coerceIn(0, pageCount - 1)
+        val start = (current - visible / 2).coerceIn(0, (pageCount - visible).coerceAtLeast(0))
         return start until (start + visible)
     }
 
@@ -423,6 +464,19 @@ object ReaderThumbnailPolicy {
     ): List<Int> = visibleSpreadIndices(currentSpread, spreadCount, maxVisible).mapNotNull { spreadIndex ->
         ReaderSpreadPlanner.spreadAt(spreadIndex, pageCount)?.startIndex
     }
+
+    /**
+     * All page indices needed by the visible spread thumbnails: in double-page mode each pair
+     * item shows both of its pages side by side, while a single cover/tail still contributes one.
+     */
+    fun visibleSpreadPageIndices(
+        currentSpread: Int,
+        spreadCount: Int,
+        pageCount: Int,
+        maxVisible: Int,
+    ): List<Int> = visibleSpreadIndices(currentSpread, spreadCount, maxVisible)
+        .flatMap { spreadIndex -> ReaderSpreadPlanner.spreadAt(spreadIndex, pageCount)?.pages.orEmpty() }
+        .sorted()
 
     /**
      * Keys to evict (least recently used first) until the cache fits [maxBytes] and
@@ -562,7 +616,7 @@ data class ReaderUiState(
     val foreground: Boolean = true,
     /** User-initiated pause from the HUD toggle; reset when the current page changes. */
     val animationPaused: Boolean = false,
-    /** True when the spread layout is active and the viewport is tall enough for the thumb strip. */
+    /** True when the HUD viewport is tall enough for the bottom quick-thumbnail strip. */
     val spreadThumbsVisible: Boolean = true,
     /** Budgeted spread-strip thumbnails keyed by 0-based page index (see [ReaderThumbnailPolicy]). */
     val thumbnails: Map<Int, Bitmap> = emptyMap(),
@@ -671,7 +725,6 @@ data class ReaderActions(
     val onDismissGuide: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
     val onSetPageTurningMode: (PageTurningMode) -> Unit = {},
-    val onSetPageTurnAnimation: (PageTurnAnimation) -> Unit = {},
     val onSetScaleMode: (PageScaleMode) -> Unit = {},
     val onSetDirection: (ReadingDirection) -> Unit = {},
     val onSetBrightness: (Int) -> Unit = {},

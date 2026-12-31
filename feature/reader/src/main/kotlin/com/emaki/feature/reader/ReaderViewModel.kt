@@ -36,7 +36,6 @@ import com.emaki.domain.reader.ReaderPageLoader
 import com.emaki.domain.reader.ReaderPageSource
 import com.emaki.domain.reader.ReaderThumbnailLoader
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -88,9 +87,11 @@ class ReaderViewModel @Inject constructor(
         val stripVisible: Boolean,
         val hudVisible: Boolean,
         val foreground: Boolean,
+        val currentIndex: Int,
         val currentSpread: Int,
         val spreadCount: Int,
         val pageCount: Int,
+        val viewportWidthDp: Int,
     )
 
     /** Budgeted LRU (insertion order = least recently used first) of decoded spread-strip thumbnails. */
@@ -175,7 +176,7 @@ class ReaderViewModel @Inject constructor(
                     nextPage()
                 }
         }
-        // Spread-strip thumbnails: decode only the spreads currently visible in the HUD strip.
+        // HUD-strip thumbnails: decode only the items currently visible in the strip.
         viewModelScope.launch {
             _uiState
                 .map { state ->
@@ -186,9 +187,11 @@ class ReaderViewModel @Inject constructor(
                         stripVisible = state.spreadThumbsVisible,
                         hudVisible = state.hudVisible,
                         foreground = state.foreground,
+                        currentIndex = state.currentIndex,
                         currentSpread = state.currentSpreadIndex,
                         spreadCount = state.spreadCount,
                         pageCount = state.pageCount,
+                        viewportWidthDp = viewportDp?.first ?: 0,
                     )
                 }
                 .distinctUntilChanged()
@@ -337,7 +340,7 @@ class ReaderViewModel @Inject constructor(
                             pagesState = ReaderPagesState.Ready(pages, result.value.previewPages),
                             currentIndex = index,
                             spreadEnabled = spread,
-                            spreadThumbsVisible = spread && thumbsStripFits(),
+                            spreadThumbsVisible = thumbsStripFits(),
                             secondaryPageIndex = secondaryIndex,
                             secondaryPageState = if (secondaryIndex != null) ReaderPageUiState.Loading else null,
                             pageState = ReaderPageUiState.Loading,
@@ -527,7 +530,7 @@ class ReaderViewModel @Inject constructor(
             state.currentIndex
         }
         val indexChanged = alignedIndex != state.currentIndex
-        val thumbsVisible = spread && thumbsStripFits()
+        val thumbsVisible = thumbsStripFits()
         val targetChanged = newTarget != targetSize
         val layoutChanged = spread != state.spreadEnabled ||
             targetChanged ||
@@ -690,21 +693,24 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Decodes the thumbnails of the spreads currently visible in the HUD strip on demand. Runs
-     * only while the spread layout, the thumb strip and the HUD are visible in the foreground;
+     * Decodes the thumbnails currently visible in the HUD strip on demand. Works in both
+     * single-page and spread layouts while the strip and HUD are visible in the foreground;
      * already-decoded pages stay in the budgeted [thumbnailCache].
      */
     private suspend fun loadVisibleThumbnails(signal: ThumbnailSignal) {
-        if (!signal.ready || !signal.spread || !signal.stripVisible || !signal.hudVisible || !signal.foreground) {
+        if (!signal.ready || !signal.stripVisible || !signal.hudVisible || !signal.foreground) {
             return
         }
         if (signal.gid <= 0L) return
         val pages = _uiState.value.readyPages ?: return
         val ref = galleryRef ?: return
-        val visible = ReaderThumbnailPolicy.visibleThumbIndices(
+        val visible = visibleThumbnailPageIndices(
+            spread = signal.spread,
+            currentIndex = signal.currentIndex,
             currentSpread = signal.currentSpread,
             spreadCount = signal.spreadCount,
             pageCount = signal.pageCount,
+            viewportWidthDp = signal.viewportWidthDp,
         )
         for (index in visible) {
             if (thumbnailCache.containsKey(index)) continue
@@ -723,20 +729,49 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    private fun visibleThumbnailPageIndices(
+        spread: Boolean,
+        currentIndex: Int,
+        currentSpread: Int,
+        spreadCount: Int,
+        pageCount: Int,
+        viewportWidthDp: Int,
+    ): List<Int> {
+        if (pageCount <= 0) return emptyList()
+        val capacity = if (viewportWidthDp > 0) {
+            ReaderThumbnailPolicy.visibleItemCount(viewportWidthDp, spread)
+        } else {
+            ReaderThumbnailPolicy.MAX_VISIBLE_SPREADS
+        }
+        return if (spread) {
+            ReaderThumbnailPolicy.visibleSpreadPageIndices(
+                currentSpread = currentSpread,
+                spreadCount = spreadCount,
+                pageCount = pageCount,
+                maxVisible = capacity,
+            )
+        } else {
+            ReaderThumbnailPolicy.visiblePageIndices(
+                currentIndex = currentIndex,
+                pageCount = pageCount,
+                maxVisible = capacity,
+            ).toList()
+        }
+    }
+
     private fun storeThumbnail(index: Int, decoded: DecodedPage<Bitmap>) {
         thumbnailCache.remove(index)?.let { thumbnailBytes -= it.byteSize }
         thumbnailCache[index] = decoded
         thumbnailBytes += decoded.byteSize
         val state = _uiState.value
-        val visible = if (state.spreadEnabled && state.pageCount > 0) {
-            ReaderThumbnailPolicy.visibleThumbIndices(
-                currentSpread = state.currentSpreadIndex,
-                spreadCount = state.spreadCount,
-                pageCount = state.pageCount,
-            ).toSet()
-        } else {
-            emptySet()
-        }
+        val visible = visibleThumbnailPageIndices(
+            spread = state.spreadEnabled,
+            currentIndex = state.currentIndex,
+            currentSpread = state.currentSpreadIndex,
+            spreadCount = state.spreadCount,
+            pageCount = state.pageCount,
+            viewportWidthDp = viewportDp?.first ?: 0,
+        ).toSet()
         val evicted = ReaderThumbnailPolicy.evictOrder(
             keysInLruOrder = thumbnailCache.keys.toList(),
             visible = visible,
@@ -1109,9 +1144,6 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun setPageTurningMode(mode: PageTurningMode) = updateReading { it.copy(pageTurningMode = mode) }
-
-    fun setPageTurnAnimation(animation: PageTurnAnimation) =
-        updateReading { it.copy(pageTurnAnimation = animation) }
 
     fun setScaleMode(mode: PageScaleMode) = updateReading { it.copy(scaleMode = mode) }
 

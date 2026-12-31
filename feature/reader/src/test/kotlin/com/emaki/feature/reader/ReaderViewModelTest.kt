@@ -19,7 +19,6 @@ import com.emaki.domain.reader.ReaderPage
 import com.emaki.domain.reader.ReaderPageAddress
 import com.emaki.domain.reader.ReaderPageList
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -311,16 +310,11 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun pageTurnAnimationPersistsAndNeighborPagesLoadOnRequest() = runTest(dispatcher.scheduler) {
+    fun neighborPagesLoadOnRequest() = runTest(dispatcher.scheduler) {
         val harness = ReaderTestHarness.withPages(pages = 5)
         harness.open()
         advanceUntilIdle()
         val viewModel = harness.viewModel
-
-        viewModel.setPageTurnAnimation(PageTurnAnimation.COVER)
-        advanceUntilIdle()
-        assertEquals(PageTurnAnimation.COVER, harness.settingsRepository.current.reading.pageTurnAnimation)
-        assertEquals(PageTurnAnimation.COVER, viewModel.uiState.value.reading.pageTurnAnimation)
 
         viewModel.requestNeighborPage(1)
         advanceUntilIdle()
@@ -1503,8 +1497,8 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun spreadThumbnailsDecodeOnlyVisibleStripAndShiftWithPages() = runTest(dispatcher.scheduler) {
-        val harness = ReaderTestHarness.withPages(pages = 24)
+    fun spreadThumbnailsDecodeVisiblePagesAndShiftWithPages() = runTest(dispatcher.scheduler) {
+        val harness = ReaderTestHarness.withPages(pages = 60)
         harness.open(
             startPage = 12,
             viewportWidth = 1280,
@@ -1519,21 +1513,23 @@ class ReaderViewModelTest {
         var state = viewModel.uiState.value
         assertTrue(state.spreadEnabled)
         assertTrue(state.spreadThumbsVisible)
-        // Spread 6 is current, visible spreads 4..8 -> strip thumbnails for pages 7, 9, 11, 13, 15.
-        assertEquals(setOf(7, 9, 11, 13, 15), harness.thumbnailLoader.requests.map { it.first }.toSet())
+        assertTrue("landscape tablet shows more than five spreads", state.thumbnails.size > 10)
+        // Spread 6 is current; the bar fits 11 spreads (1..11) and each pair shows both pages.
+        assertEquals((1..22).toSet(), harness.thumbnailLoader.requests.map { it.first }.toSet())
         assertTrue(harness.thumbnailLoader.requests.all { it.second == ReaderThumbnailPolicy.DECODE_TARGET })
-        assertEquals(setOf(7, 9, 11, 13, 15), state.thumbnails.keys)
+        assertEquals((1..22).toSet(), state.thumbnails.keys)
 
         val before = harness.thumbnailLoader.requests.size
         viewModel.nextPage()
         advanceUntilIdle()
         state = viewModel.uiState.value
         assertEquals(13, state.currentIndex)
-        // Decoded thumbnails stay cached (within the memory budget) and only the new page is decoded.
-        assertEquals(setOf(7, 9, 11, 13, 15, 17), state.thumbnails.keys)
-        assertEquals(before + 1, harness.thumbnailLoader.requests.size)
+        // Only the newly exposed pair is decoded; cached pages stay.
+        assertEquals(before + 2, harness.thumbnailLoader.requests.size)
+        assertTrue(state.thumbnails.containsKey(23))
+        assertTrue(state.thumbnails.containsKey(24))
 
-        // Hidden HUD withholds thumbnail work; showing it again decodes only the missing page.
+        // Hidden HUD withholds thumbnail work; showing it again decodes only missing pages.
         val loaded = harness.thumbnailLoader.requests.size
         viewModel.hideHud()
         viewModel.nextPage()
@@ -1541,8 +1537,7 @@ class ReaderViewModelTest {
         assertEquals(loaded, harness.thumbnailLoader.requests.size)
         viewModel.showHud()
         advanceUntilIdle()
-        assertEquals(setOf(7, 9, 11, 13, 15, 17, 19), viewModel.uiState.value.thumbnails.keys)
-        assertEquals(loaded + 1, harness.thumbnailLoader.requests.size)
+        assertTrue(harness.thumbnailLoader.requests.size > loaded)
 
         // Leaving the reader releases the thumbnail cache.
         viewModel.exit()
@@ -1550,13 +1545,27 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun singlePageModeNeverRequestsThumbnails() = runTest(dispatcher.scheduler) {
+    fun singlePageModeLoadsVisibleThumbnailsAndHidesWithHud() = runTest(dispatcher.scheduler) {
         val harness = ReaderTestHarness.withPages(pages = 8)
         harness.open()
         advanceUntilIdle()
-        assertFalse(harness.viewModel.uiState.value.spreadEnabled)
-        assertTrue(harness.thumbnailLoader.requests.isEmpty())
-        assertTrue(harness.viewModel.uiState.value.thumbnails.isEmpty())
+        val state = harness.viewModel.uiState.value
+        assertFalse(state.spreadEnabled)
+        assertTrue(state.spreadThumbsVisible)
+        val expected = ReaderThumbnailPolicy.visiblePageIndices(
+            currentIndex = 0,
+            pageCount = 8,
+            maxVisible = ReaderThumbnailPolicy.visibleItemCount(400, spread = false),
+        ).toList()
+        assertEquals(expected.toSet(), harness.thumbnailLoader.requests.map { it.first }.toSet())
+        assertEquals(expected.toSet(), state.thumbnails.keys)
+
+        val loaded = harness.thumbnailLoader.requests.size
+        harness.viewModel.hideHud()
+        harness.viewModel.nextPage()
+        advanceUntilIdle()
+        assertEquals(loaded, harness.thumbnailLoader.requests.size)
+        assertTrue(harness.viewModel.uiState.value.thumbnails.isNotEmpty())
     }
 
     @Test
@@ -1581,7 +1590,7 @@ class ReaderViewModelTest {
 
     @Test
     fun spreadThumbnailCacheIsBoundedByMemoryBudgetAndProtectsVisibleStrip() = runTest(dispatcher.scheduler) {
-        val harness = ReaderTestHarness.withPages(pages = 24)
+        val harness = ReaderTestHarness.withPages(pages = 48)
         val twoMiB = 2L * 1024 * 1024
         harness.thumbnailLoader.onLoad = { _, page, target ->
             AppResult.Success(FakeReaderThumbnailLoader.thumbnailPage(page.index, target, byteSize = twoMiB))
@@ -1595,15 +1604,15 @@ class ReaderViewModelTest {
         )
         advanceUntilIdle()
         val viewModel = harness.viewModel
-        // Visible strip entries (5 x 2 MiB) exceed the 4 MiB budget together but are never evicted.
-        assertEquals(setOf(7, 9, 11, 13, 15), viewModel.uiState.value.thumbnails.keys)
+        // Visible strip pages (both pages of 11 spreads) exceed the 4 MiB budget together but are never evicted.
+        assertEquals((1..22).toSet(), viewModel.uiState.value.thumbnails.keys)
 
         // Jumping to the tail makes the old strip evictable: least recently used non-visible
         // entries leave until the cache fits the budget again (only the visible set may exceed it).
-        viewModel.goToPage(22)
+        viewModel.goToPage(46)
         advanceUntilIdle()
-        assertEquals(21, viewModel.uiState.value.currentIndex)
-        assertEquals(setOf(15, 17, 19, 21, 23), viewModel.uiState.value.thumbnails.keys)
-        assertEquals(9, harness.thumbnailLoader.requests.size)
+        assertEquals(45, viewModel.uiState.value.currentIndex)
+        assertEquals((27..47).toSet(), viewModel.uiState.value.thumbnails.keys)
+        assertEquals(43, harness.thumbnailLoader.requests.size)
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Size
 import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.domain.reader.PageTargetSize
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -88,16 +87,6 @@ class ReaderModelsTest {
             FolioIcons.ArrowDown,
             readerNextArrowIcon(PageTurningMode.VERTICAL, ReadingDirection.RIGHT_TO_LEFT),
         )
-    }
-
-    @Test
-    fun pageTurnAnimationPoliciesDifferentiateDefaultFromOverlayAnimations() {
-        assertFalse(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.DEFAULT))
-        assertTrue(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.COVER))
-        assertTrue(ReaderGestures.usesTransitionOverlay(PageTurnAnimation.PUSH))
-        assertFalse(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.DEFAULT))
-        assertTrue(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.COVER))
-        assertTrue(ReaderGestures.usesInstantPagerSeek(PageTurnAnimation.PUSH))
     }
 
     @Test

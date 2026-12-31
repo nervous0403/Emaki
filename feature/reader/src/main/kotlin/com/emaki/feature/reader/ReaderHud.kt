@@ -6,7 +6,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -48,9 +51,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -80,6 +87,7 @@ import com.emaki.domain.reader.ReaderOfflineInfo
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -373,16 +381,10 @@ internal fun BoxScope.ReaderHudBottom(
             .padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 11.dp)
             .testTag(if (spreadEnabled) "reader_spread_bottom_bar" else "reader_hud_bottom"),
     ) {
-        if (spreadEnabled && state.spreadThumbsVisible) {
-            ReaderSpreadThumbs(
+        if (state.spreadThumbsVisible) {
+            ReaderThumbStrip(
                 state = state,
-                currentSpread = currentSpread,
-                spreadCount = spreadCount,
-                onSelectSpread = { spreadIndex ->
-                    ReaderSpreadPlanner.spreadAt(spreadIndex, pageCount)?.let { spread ->
-                        actions.onSeekPage(spread.startIndex)
-                    }
-                },
+                onSelectPage = { pageIndex -> actions.onSeekPage(pageIndex) },
             )
             Spacer(Modifier.height(8.dp))
         }
@@ -578,15 +580,23 @@ internal fun ReaderSlider(
 internal fun BoxScope.ReaderEndNotice(
     text: String,
     hudVisible: Boolean,
+    bottomHudHeightPx: Int = 0,
     bottomClearance: Dp = 150.dp,
 ) {
     val colors = FolioTheme.colors
+    val density = LocalDensity.current
+    val measuredHud = hudVisible && bottomHudHeightPx > 0
+    val bottomPadding = when {
+        measuredHud -> with(density) { bottomHudHeightPx.toDp() } + 10.dp
+        hudVisible -> bottomClearance
+        else -> 28.dp
+    }
     val shape = FolioShapes.Pill
     Row(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .navigationBarsPadding()
-            .padding(bottom = if (hudVisible) bottomClearance else 28.dp)
+            .then(if (measuredHud) Modifier else Modifier.navigationBarsPadding())
+            .padding(bottom = bottomPadding)
             .clip(shape)
             .background(colors.glass)
             .hairlineBorder(colors.glassBorder, shape)
@@ -873,91 +883,174 @@ private fun ReaderGuideRow(
     }
 }
 
-private const val MAX_VISIBLE_SPREAD_THUMBS = ReaderThumbnailPolicy.MAX_VISIBLE_SPREADS
+private fun centeredThumbStart(current: Int, count: Int, capacity: Int): Int {
+    val visible = capacity.coerceAtMost(count).coerceAtLeast(1)
+    return (current - visible / 2).coerceIn(0, (count - visible).coerceAtLeast(0))
+}
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ReaderSpreadThumbs(
+private fun ReaderThumbStrip(
     state: ReaderUiState,
-    currentSpread: Int,
-    spreadCount: Int,
-    onSelectSpread: (Int) -> Unit,
+    onSelectPage: (Int) -> Unit,
 ) {
-    val colors = FolioTheme.colors
-    val visibleSpreads = ReaderThumbnailPolicy.visibleSpreadIndices(
-        currentSpread = currentSpread,
-        spreadCount = spreadCount,
-        maxVisible = MAX_VISIBLE_SPREAD_THUMBS,
+    val pageCount = state.pageCount
+    if (pageCount <= 0) return
+    val spreadMode = state.spreadEnabled
+    val itemCount = if (spreadMode) state.spreadCount else pageCount
+    if (itemCount <= 0) return
+    val currentItem = if (spreadMode) state.currentSpreadIndex else state.currentIndex
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val rtl = state.reading.direction == ReadingDirection.RIGHT_TO_LEFT
+    val capacity = ReaderThumbnailPolicy.visibleItemCount(screenWidthDp, spreadMode)
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = centeredThumbStart(currentItem, itemCount, capacity),
     )
-    if (visibleSpreads.isEmpty()) return
-    Row(
-        modifier = Modifier.testTag("reader_spread_thumbs"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (spreadIndex in visibleSpreads) {
-            val spread = ReaderSpreadPlanner.spreadAt(spreadIndex, state.pageCount) ?: continue
-            val isCurrent = spreadIndex == currentSpread
-            val isRead = spreadIndex < currentSpread
-            val stateLabel = stringResource(
-                when {
-                    isCurrent -> R.string.reader_thumb_state_current
-                    isRead -> R.string.reader_thumb_state_read
-                    else -> R.string.reader_thumb_state_unread
-                },
-            )
-            val range = if (spread.isPair) {
-                stringResource(R.string.reader_thumb_range_pair, spread.startPageNumber, spread.endPageNumber)
-            } else {
-                spread.startPageNumber.toString()
-            }
-            val description = stringResource(R.string.reader_thumb_desc, range, stateLabel)
-            val shape = RoundedCornerShape(4.dp)
-            Box(
+    var magnifiedItem by remember(spreadMode, pageCount) { mutableStateOf<Int?>(null) }
+    var scrubbing by remember(spreadMode, pageCount) { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val currentOnSelectPage by rememberUpdatedState(onSelectPage)
+    val pagesOf: (Int) -> List<Int> = { item ->
+        if (spreadMode) {
+            ReaderSpreadPlanner.spreadAt(item, pageCount)?.pages.orEmpty()
+        } else {
+            listOf(item)
+        }
+    }
+    val displayPagesOf: (Int) -> List<Int> = { item ->
+        val pages = pagesOf(item)
+        if (rtl) pages.reversed() else pages
+    }
+    LaunchedEffect(currentItem, itemCount, spreadMode) {
+        if (magnifiedItem != null) return@LaunchedEffect
+        val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
+        if (currentItem !in visible) {
+            listState.scrollToItem(centeredThumbStart(currentItem, itemCount, capacity))
+        }
+    }
+    val magnified = magnifiedItem
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (magnified != null && magnified in 0 until itemCount) {
+            ReaderThumbMagnified(
+                pages = displayPagesOf(magnified),
+                state = state,
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(role = Role.Button) { onSelectSpread(spreadIndex) }
-                    .semantics { contentDescription = description }
-                    .testTag("reader_thumb_$spreadIndex"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 24.dp, height = 34.dp)
-                        .clip(shape)
-                        .background(if (isRead) colors.card2 else colors.card)
-                        .hairlineBorder(
-                            if (isCurrent) colors.primary else Color.White.copy(alpha = if (isRead) 0.18f else 0.08f),
-                            shape,
-                            width = if (isCurrent) 1.5.dp else 1.dp,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val thumbBitmap = spreadThumbnailBitmap(spread, state) ?: state.thumbnails[spread.startIndex]
-                    if (thumbBitmap != null) {
-                        val image = remember(thumbBitmap) { thumbBitmap.asImageBitmap() }
-                        val alpha = if (isCurrent) 1f else if (isRead) 0.78f else 0.55f
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            if (size.width <= 0f || size.height <= 0f) return@Canvas
-                            val scale = max(size.width / image.width, size.height / image.height)
-                            val dstWidth = image.width * scale
-                            val dstHeight = image.height * scale
-                            drawImage(
-                                image = image,
-                                dstOffset = IntOffset(
-                                    ((size.width - dstWidth) / 2f).roundToInt(),
-                                    ((size.height - dstHeight) / 2f).roundToInt(),
-                                ),
-                                dstSize = IntSize(dstWidth.roundToInt().coerceAtLeast(1), dstHeight.roundToInt().coerceAtLeast(1)),
-                                alpha = alpha,
-                            )
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 6.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("reader_spread_thumbs")
+                .pointerInput(spreadMode, itemCount, pageCount) {
+                    fun itemAt(x: Float): Int? {
+                        val items = listState.layoutInfo.visibleItemsInfo
+                        if (items.isEmpty()) return null
+                        items.firstOrNull { x >= it.offset && x <= it.offset + it.size }?.let { return it.index }
+                        return items.minByOrNull { abs((it.offset + it.size / 2f) - x) }?.index
+                    }
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        scrubbing = false
+                        var pressed = true
+                        while (pressed) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (scrubbing) {
+                                val change = event.changes.firstOrNull { it.pressed }
+                                if (change != null) {
+                                    val hovered = itemAt(change.position.x)
+                                    if (hovered != null && hovered != magnifiedItem) {
+                                        magnifiedItem = hovered
+                                        pagesOf(hovered).firstOrNull()?.let { currentOnSelectPage(it) }
+                                    }
+                                    event.changes.forEach { if (it.pressed) it.consume() }
+                                }
+                            }
+                            pressed = event.changes.any { it.pressed }
                         }
-                    } else {
-                        Text(
-                            text = spread.startPageNumber.toString(),
-                            style = FolioTypography.Mono.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                            color = (if (isCurrent) colors.primary else colors.textTertiary)
-                                .copy(alpha = if (isRead) 0.85f else 0.6f),
-                        )
+                        scrubbing = false
+                        magnifiedItem = null
+                    }
+                },
+        ) {
+            LazyRow(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("reader_thumb_strip"),
+                reverseLayout = rtl,
+                horizontalArrangement = Arrangement.spacedBy(ReaderThumbnailPolicy.THUMB_SPACING_DP.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(count = itemCount, key = { it }) { itemIndex ->
+                    val pages = pagesOf(itemIndex)
+                    val thumbLabel = thumbItemLabel(itemIndex, currentItem, pages)
+                    val shape = RoundedCornerShape(4.dp)
+                    val isCurrent = itemIndex == currentItem
+                    val isRead = itemIndex < currentItem
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .combinedClickable(
+                                role = Role.Button,
+                                onClick = {
+                                    magnifiedItem = null
+                                    pages.firstOrNull()?.let(currentOnSelectPage)
+                                },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    magnifiedItem = itemIndex
+                                    scrubbing = true
+                                    pages.firstOrNull()?.let(currentOnSelectPage)
+                                },
+                            )
+                            .semantics { contentDescription = thumbLabel }
+                            .testTag("reader_thumb_$itemIndex"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(if (pages.size == 2) ReaderThumbnailPolicy.THUMB_PAIR_WIDTH_DP.dp else 24.dp)
+                                .height(34.dp)
+                                .clip(shape)
+                                .background(if (isRead) FolioTheme.colors.card2 else FolioTheme.colors.card)
+                                .hairlineBorder(
+                                    if (isCurrent) {
+                                        FolioTheme.colors.primary
+                                    } else {
+                                        Color.White.copy(alpha = if (isRead) 0.18f else 0.08f)
+                                    },
+                                    shape,
+                                    width = if (isCurrent) 1.5.dp else 1.dp,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val alpha = if (isCurrent) 1f else if (isRead) 0.78f else 0.55f
+                            if (pages.size == 2) {
+                                val displayPages = if (rtl) pages.reversed() else pages
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    displayPages.forEach { pageIndex ->
+                                        ReaderThumbTile(
+                                            pageIndex = pageIndex,
+                                            state = state,
+                                            alpha = alpha,
+                                            modifier = Modifier.size(width = 24.dp, height = 34.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                ReaderThumbTile(
+                                    pageIndex = pages.firstOrNull() ?: itemIndex,
+                                    state = state,
+                                    alpha = alpha,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -965,9 +1058,111 @@ private fun ReaderSpreadThumbs(
     }
 }
 
-private fun spreadThumbnailBitmap(spread: ReaderSpread, state: ReaderUiState): Bitmap? {
-    val index = spread.startIndex
-    val pageState = when (index) {
+@Composable
+private fun thumbItemLabel(itemIndex: Int, currentItem: Int, pages: List<Int>): String {
+    val isCurrent = itemIndex == currentItem
+    val isRead = itemIndex < currentItem
+    val stateLabel = stringResource(
+        when {
+            isCurrent -> R.string.reader_thumb_state_current
+            isRead -> R.string.reader_thumb_state_read
+            else -> R.string.reader_thumb_state_unread
+        },
+    )
+    val range = if (pages.size == 2) {
+        stringResource(R.string.reader_thumb_range_pair, pages.first() + 1, pages.last() + 1)
+    } else {
+        ((pages.firstOrNull() ?: itemIndex) + 1).toString()
+    }
+    return stringResource(R.string.reader_thumb_desc, range, stateLabel)
+}
+
+@Composable
+private fun ReaderThumbMagnified(
+    pages: List<Int>,
+    state: ReaderUiState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FolioTheme.colors
+    val shape = RoundedCornerShape(9.dp)
+    val description = stringResource(R.string.reader_thumb_magnified_desc)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(colors.card)
+            .hairlineBorder(colors.primary, shape, width = 1.5.dp)
+            .padding(4.dp)
+            .semantics { contentDescription = description }
+            .testTag("reader_thumb_magnified"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            pages.forEach { pageIndex ->
+                Box(
+                    modifier = Modifier
+                        .size(width = 68.dp, height = 96.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(colors.card2),
+                ) {
+                    ReaderThumbTile(
+                        pageIndex = pageIndex,
+                        state = state,
+                        alpha = 1f,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderThumbTile(
+    pageIndex: Int,
+    state: ReaderUiState,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FolioTheme.colors
+    val bitmap = thumbnailBitmapFor(pageIndex, state)
+    if (bitmap != null) {
+        val image = remember(bitmap) { bitmap.asImageBitmap() }
+        Canvas(modifier = modifier) {
+            if (size.width <= 0f || size.height <= 0f) return@Canvas
+            val scale = max(size.width / image.width, size.height / image.height)
+            val dstWidth = image.width * scale
+            val dstHeight = image.height * scale
+            drawImage(
+                image = image,
+                dstOffset = IntOffset(
+                    ((size.width - dstWidth) / 2f).roundToInt(),
+                    ((size.height - dstHeight) / 2f).roundToInt(),
+                ),
+                dstSize = IntSize(
+                    dstWidth.roundToInt().coerceAtLeast(1),
+                    dstHeight.roundToInt().coerceAtLeast(1),
+                ),
+                alpha = alpha,
+            )
+        }
+    } else {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Text(
+                text = (pageIndex + 1).toString(),
+                style = FolioTypography.Mono.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                color = colors.textTertiary.copy(alpha = alpha),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun thumbnailBitmapFor(pageIndex: Int, state: ReaderUiState): Bitmap? {
+    state.thumbnails[pageIndex]?.let { return it }
+    val pageState = when (pageIndex) {
         state.currentIndex -> state.pageState
         state.secondaryPageIndex -> state.secondaryPageState
         else -> null

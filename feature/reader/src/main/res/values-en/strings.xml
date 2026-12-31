@@ -47,6 +47,7 @@
     <string name="reader_thumb_state_current">Current</string>
     <string name="reader_thumb_state_unread">Unread</string>
     <string name="reader_thumb_range_pair">%1$d–%2$d</string>
+    <string name="reader_thumb_magnified_desc">Enlarged preview</string>
     <string name="reader_thumb_desc">Page %1$s, %2$s</string>
     <string name="reader_bookmark_add">Add bookmark</string>
     <string name="reader_bookmark_remove">Remove bookmark</string>
@@ -80,11 +81,6 @@
     <string name="reader_setting_page_vertical">Vertical</string>
     <string name="reader_setting_page_double">Double page</string>
     <string name="reader_setting_page_double_hint">Shows single pages when the window cannot fit a spread or single-page fallback is on.</string>
-    <string name="reader_setting_page_animation">Page animation</string>
-    <string name="reader_setting_page_animation_desc">Default keeps adjacent pages edge to edge while swiping, Cover slides over the old page, Push moves the old page out</string>
-    <string name="reader_setting_animation_default">Default</string>
-    <string name="reader_setting_animation_cover">Cover</string>
-    <string name="reader_setting_animation_push">Push</string>
     <string name="reader_setting_spread_active_hint">Double-page spread is active.</string>
     <string name="reader_setting_spread_fallback">Single-page fallback</string>
     <string name="reader_setting_spread_fallback_desc">Fall back to single pages if the spread fails</string>

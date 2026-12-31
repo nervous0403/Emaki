@@ -57,7 +57,6 @@ import com.emaki.core.designsystem.theme.hairlineBorder
 import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.library.BookmarkRules
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -104,13 +103,6 @@ private fun PageTurningMode.pageModeLabelRes(): Int = when (this) {
     PageTurningMode.HORIZONTAL -> R.string.reader_setting_page_horizontal
     PageTurningMode.VERTICAL -> R.string.reader_setting_page_vertical
     PageTurningMode.DOUBLE_PAGE -> R.string.reader_setting_page_double
-}
-
-@StringRes
-private fun PageTurnAnimation.labelRes(): Int = when (this) {
-    PageTurnAnimation.DEFAULT -> R.string.reader_setting_animation_default
-    PageTurnAnimation.COVER -> R.string.reader_setting_animation_cover
-    PageTurnAnimation.PUSH -> R.string.reader_setting_animation_push
 }
 
 @Composable
@@ -179,18 +171,6 @@ internal fun ReaderSettingsSheet(
                     showDivider = false,
                 )
             }
-            FolioSettingSegmentedRow(
-                label = stringResource(R.string.reader_setting_page_animation),
-                subtitle = stringResource(R.string.reader_setting_page_animation_desc),
-                options = PageTurnAnimation.entries.map { animation ->
-                    stringResource(animation.labelRes())
-                },
-                selectedIndex = reading.pageTurnAnimation.ordinal,
-                onSelect = { index -> actions.onSetPageTurnAnimation(PageTurnAnimation.entries[index]) },
-                segmentedWidth = 200.dp,
-                showDivider = true,
-                modifier = Modifier.testTag("reader_setting_page_animation"),
-            )
             FolioSettingSegmentedRow(
                 label = stringResource(R.string.reader_setting_scale),
                 options = listOf(
@@ -394,24 +374,6 @@ internal fun ReaderPageMenuSheet(
             onClick = actions.onShareOriginal,
             enabled = !state.exportBusy,
             modifier = Modifier.testTag("reader_menu_share_original"),
-        )
-        ReaderMenuRow(
-            title = stringResource(R.string.reader_menu_jump),
-            icon = FolioIcons.Jump,
-            onClick = actions.onOpenJump,
-            modifier = Modifier.testTag("reader_menu_jump"),
-        )
-        ReaderMenuRow(
-            title = stringResource(
-                if (state.bookmarked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add,
-            ),
-            icon = FolioIcons.Bookmark,
-            onClick = {
-                actions.onToggleBookmark()
-                actions.onDismissOverlay()
-            },
-            onLongClick = actions.onEditBookmark,
-            modifier = Modifier.testTag("reader_menu_bookmark"),
         )
         Spacer(Modifier.height(6.dp))
     }
