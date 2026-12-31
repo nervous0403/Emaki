@@ -102,11 +102,6 @@
     <string name="settings_reading_page_horizontal">左右</string>
     <string name="settings_reading_page_vertical">上下</string>
     <string name="settings_reading_page_double">雙頁</string>
-    <string name="settings_reading_page_animation">翻頁動畫</string>
-    <string name="settings_reading_page_animation_sub">預設動畫左右滑動時相鄰兩頁頁邊緊貼；覆蓋為新頁蓋住舊頁，推入為推走舊頁</string>
-    <string name="settings_reading_animation_default">預設</string>
-    <string name="settings_reading_animation_cover">覆蓋</string>
-    <string name="settings_reading_animation_push">推入</string>
     <string name="settings_reading_scale">縮放</string>
     <string name="settings_reading_scale_fit_width">適寬</string>
     <string name="settings_reading_scale_fit_height">適高</string>
@@ -376,7 +371,10 @@
     <string name="settings_about_checking_update">檢查中…</string>
     <string name="settings_about_section_privacy">隱私說明</string>
     <string name="settings_about_privacy">隱私說明</string>
-    <string name="settings_about_privacy_body">Emaki 不內置第三方統計或崩潰上報 SDK，不上傳閱讀記錄；登入 Cookie 經 Android Keystore AES-GCM 加密儲存在本機，僅在請求網站時發送；匯出設定與分享檔案不包含 Cookie 或 uconfig；所有設定與快取可在應用內清理。</string>
+    <string name="settings_about_privacy_item_0">Emaki 不內置第三方統計或崩潰上報 SDK，不上傳閱讀記錄。</string>
+    <string name="settings_about_privacy_item_1">登入 Cookie 使用 Android Keystore AES-GCM 加密儲存在本機，僅在請求網站時發送。</string>
+    <string name="settings_about_privacy_item_2">匯出設定與分享檔案不包含 Cookie 或 uconfig。</string>
+    <string name="settings_about_privacy_item_3">所有設定與快取均可在應用內清理。</string>
     <string name="settings_about_section_project">項目地址</string>
     <string name="settings_about_project">項目地址</string>
     <string name="settings_about_project_sub">開源倉庫（GPL-3.0），點擊在瀏覽器中開啟源碼、問題回饋與發佈頁面</string>

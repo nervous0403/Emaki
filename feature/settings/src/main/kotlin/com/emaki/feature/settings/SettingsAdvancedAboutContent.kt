@@ -1,6 +1,13 @@
 package com.emaki.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -356,20 +363,11 @@ internal fun SettingsAboutContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
+                AboutBrandMark(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.primarySoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = FolioIcons.Book,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                        .testTag("settings_about_project_icon"),
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Emaki",
@@ -440,8 +438,13 @@ internal fun SettingsAboutContent(
         )
 
         SettingsGroupHeader(stringResource(R.string.settings_about_section_privacy))
-        AboutTextCard(
-            text = stringResource(R.string.settings_about_privacy_body),
+        AboutBulletListCard(
+            items = listOf(
+                stringResource(R.string.settings_about_privacy_item_0),
+                stringResource(R.string.settings_about_privacy_item_1),
+                stringResource(R.string.settings_about_privacy_item_2),
+                stringResource(R.string.settings_about_privacy_item_3),
+            ),
             modifier = Modifier
                 .testTag("settings_about_privacy")
                 .searchTarget("about_privacy", pending, consume),
@@ -561,22 +564,81 @@ internal fun SettingsUpdateAvailableContent(
 }
 
 @Composable
-private fun AboutTextCard(
-    text: String,
+private fun AboutBrandMark(modifier: Modifier = Modifier) {
+    val colors = FolioTheme.colors
+    Canvas(modifier = modifier) {
+        val u = size.width / 108f
+        drawRoundRect(color = colors.background, cornerRadius = CornerRadius(12.dp.toPx()))
+        val borderWidth = HairlineBorder.Width.toPx()
+        drawRoundRect(
+            color = colors.border,
+            topLeft = Offset(borderWidth / 2f, borderWidth / 2f),
+            size = Size(size.width - borderWidth, size.height - borderWidth),
+            cornerRadius = CornerRadius(12.dp.toPx() - borderWidth / 2f),
+            style = Stroke(width = borderWidth),
+        )
+        rotate(degrees = -4f) {
+            drawRoundRect(
+                color = colors.primary,
+                topLeft = Offset(36f * u, 36f * u),
+                size = Size(36f * u, 36f * u),
+                cornerRadius = CornerRadius(5f * u),
+            )
+            drawRoundRect(
+                color = colors.onPrimary,
+                topLeft = Offset(39.3f * u, 39.3f * u),
+                size = Size(29.4f * u, 29.4f * u),
+                cornerRadius = CornerRadius(3f * u),
+                style = Stroke(width = 1.5f * u),
+            )
+            val barRadius = CornerRadius(1.2f * u)
+            drawRoundRect(colors.onPrimary, Offset(46.5f * u, 45.5f * u), Size(5f * u, 20f * u), barRadius)
+            drawRoundRect(colors.onPrimary, Offset(46.5f * u, 45.5f * u), Size(16f * u, 4.4f * u), barRadius)
+            drawRoundRect(colors.onPrimary, Offset(46.5f * u, 53.3f * u), Size(12.5f * u, 4.2f * u), barRadius)
+            drawRoundRect(colors.onPrimary, Offset(46.5f * u, 61.1f * u), Size(16f * u, 4.4f * u), barRadius)
+        }
+    }
+}
+
+@Composable
+private fun AboutBulletListCard(
+    items: List<String>,
     modifier: Modifier = Modifier,
 ) {
     val colors = FolioTheme.colors
-    Text(
-        text = text,
-        style = FolioTypography.Meta.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-        color = colors.textSecondary,
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(FolioShapes.Card)
             .background(colors.surface)
             .hairlineBorder(colors.border, FolioShapes.Card)
             .padding(14.dp),
-    )
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEachIndexed { index, item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_about_privacy_item_$index"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 7.dp)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary),
+                )
+                Text(
+                    text = item,
+                    style = FolioTypography.Meta.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+                    color = colors.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
 }
 
 @Composable

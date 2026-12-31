@@ -15,7 +15,6 @@ import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.OnboardingSettings
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDefaults
@@ -128,10 +127,6 @@ class SettingsRepositoryImplTest {
         val initial = repo.reading.first()
         assertEquals(PageTurningMode.DOUBLE_PAGE, initial.pageTurningMode)
         assertEquals(PageScaleMode.FIT_HEIGHT, initial.scaleMode)
-        assertEquals(PageTurnAnimation.DEFAULT, initial.pageTurnAnimation)
-
-        repo.updateReading { it.copy(pageTurnAnimation = PageTurnAnimation.PUSH) }
-        assertEquals(PageTurnAnimation.PUSH, repo.reading.first().pageTurnAnimation)
 
         repo.reset(SettingsGroup.READING)
         assertEquals(wideDefaults, repo.reading.first())

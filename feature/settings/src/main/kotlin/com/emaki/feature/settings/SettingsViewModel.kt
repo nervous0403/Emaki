@@ -25,7 +25,6 @@ import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkInputRules
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -163,10 +162,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setPageTurningMode(mode: PageTurningMode) = persist {
         settingsRepository.updateReading { it.copy(pageTurningMode = mode) }
-    }
-
-    fun setPageTurnAnimation(animation: PageTurnAnimation) = persist {
-        settingsRepository.updateReading { it.copy(pageTurnAnimation = animation) }
     }
 
     fun setScaleMode(mode: PageScaleMode) = persist {
@@ -937,7 +932,6 @@ class SettingsViewModel @Inject constructor(
             add("general_gallery_title_lines")
             add("general_gallery_columns")
             add("reading_page_mode")
-            add("reading_page_animation")
             add("reading_scale")
             add("reading_direction")
             add("reading_brightness")

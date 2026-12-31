@@ -33,16 +33,6 @@ enum class PageScaleMode {
     ORIGINAL,
 }
 
-/** Transition style used when moving between pages in the reader. */
-enum class PageTurnAnimation {
-    /** Classic pager: pages sit edge to edge and follow the finger while swiping. */
-    DEFAULT,
-    /** The incoming page slides over the outgoing page, which stays in place. */
-    COVER,
-    /** The incoming page slides in while pushing the outgoing page out. */
-    PUSH,
-}
-
 /** Default page turning mode and scale for a device class when no reading settings exist yet. */
 object ReadingDefaults {
     const val WIDE_SCREEN_DP: Int = 600
@@ -124,7 +114,6 @@ data class ReadingSettings(
     /** Auto page turn advances to the next page after [autoTurnIntervalSeconds]; pausable in the reader HUD. */
     val autoTurnEnabled: Boolean = false,
     val autoTurnIntervalSeconds: Int = DEFAULT_AUTO_TURN_INTERVAL_SECONDS,
-    val pageTurnAnimation: PageTurnAnimation = PageTurnAnimation.DEFAULT,
 ) {
     init {
         require(brightnessPercent in BRIGHTNESS_RANGE) {

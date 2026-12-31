@@ -31,8 +31,6 @@ object SettingsKeys {
     val READING_AUTO_TURN_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("reading.auto_turn_enabled")
     val READING_AUTO_TURN_INTERVAL_SECONDS: Preferences.Key<Int> =
         intPreferencesKey("reading.auto_turn_interval_seconds")
-    val READING_PAGE_TURN_ANIMATION: Preferences.Key<String> =
-        stringPreferencesKey("reading.page_turn_animation")
 
     // Download
     val DOWNLOAD_CONCURRENT_TASKS: Preferences.Key<Int> = intPreferencesKey("download.concurrent_tasks")
@@ -78,7 +76,6 @@ object SettingsKeys {
         READING_CACHE_LIMIT_MB,
         READING_AUTO_TURN_ENABLED,
         READING_AUTO_TURN_INTERVAL_SECONDS,
-        READING_PAGE_TURN_ANIMATION,
         DOWNLOAD_CONCURRENT_TASKS,
         DOWNLOAD_STORAGE_LOCATION,
         DOWNLOAD_NAMING_RULE,

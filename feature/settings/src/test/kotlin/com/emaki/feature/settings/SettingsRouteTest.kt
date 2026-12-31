@@ -946,7 +946,11 @@ class SettingsRouteTest {
         composeRule.onNodeWithTag("settings_about_license").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about_check_update").performScrollTo().assertIsDisplayed()
 
+        composeRule.onNodeWithTag("settings_about_project_icon").assertExists()
         composeRule.onNodeWithTag("settings_about_privacy").performScrollTo().assertIsDisplayed()
+        for (index in 0..3) {
+            composeRule.onNodeWithTag("settings_about_privacy_item_$index").assertExists()
+        }
         composeRule.onNodeWithTag("settings_about_project").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("nervous0403/Emaki").assertExists()
         composeRule.onNodeWithTag("settings_about_license_emaki").performScrollTo().assertIsDisplayed()

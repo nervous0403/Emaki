@@ -102,11 +102,6 @@
     <string name="settings_reading_page_horizontal">Horizontal</string>
     <string name="settings_reading_page_vertical">Vertical</string>
     <string name="settings_reading_page_double">Double page</string>
-    <string name="settings_reading_page_animation">Page animation</string>
-    <string name="settings_reading_page_animation_sub">Default keeps adjacent pages edge to edge while swiping; Cover slides the new page over the old one; Push moves the old page out</string>
-    <string name="settings_reading_animation_default">Default</string>
-    <string name="settings_reading_animation_cover">Cover</string>
-    <string name="settings_reading_animation_push">Push</string>
     <string name="settings_reading_scale">Scale</string>
     <string name="settings_reading_scale_fit_width">Fit width</string>
     <string name="settings_reading_scale_fit_height">Fit height</string>
@@ -376,7 +371,10 @@
     <string name="settings_about_checking_update">Checking…</string>
     <string name="settings_about_section_privacy">Privacy notice</string>
     <string name="settings_about_privacy">Privacy notice</string>
-    <string name="settings_about_privacy_body">Emaki bundles no third-party analytics or crash reporting SDKs and never uploads reading records. Sign-in cookies are encrypted with Android Keystore AES-GCM on this device and sent only to the site; exported settings and shared files contain no cookies or uconfig; all settings and caches can be cleared in the app.</string>
+    <string name="settings_about_privacy_item_0">Emaki bundles no third-party analytics or crash reporting SDKs and never uploads reading records.</string>
+    <string name="settings_about_privacy_item_1">Sign-in cookies are encrypted with Android Keystore AES-GCM on this device and sent only when requesting the site.</string>
+    <string name="settings_about_privacy_item_2">Exported settings and shared files contain no cookies or uconfig.</string>
+    <string name="settings_about_privacy_item_3">All settings and caches can be cleared within the app.</string>
     <string name="settings_about_section_project">Project</string>
     <string name="settings_about_project">Project URL</string>
     <string name="settings_about_project_sub">Open-source repository (GPL-3.0); tap to open source, issues and releases in the browser</string>

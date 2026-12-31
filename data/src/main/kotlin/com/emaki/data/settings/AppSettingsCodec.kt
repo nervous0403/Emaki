@@ -16,7 +16,6 @@ import com.emaki.domain.settings.NetworkInputRules
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.OnboardingSettings
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -91,10 +90,6 @@ internal object AppSettingsCodec {
                 SettingsKeys.READING_AUTO_TURN_INTERVAL_SECONDS,
                 ReadingSettings.AUTO_TURN_INTERVAL_RANGE,
                 defaults.autoTurnIntervalSeconds,
-            ),
-            pageTurnAnimation = preferences.enumOr(
-                SettingsKeys.READING_PAGE_TURN_ANIMATION,
-                defaults.pageTurnAnimation,
             ),
         )
     }
@@ -183,7 +178,6 @@ internal fun MutablePreferences.writeReading(settings: ReadingSettings) {
     this[SettingsKeys.READING_CACHE_LIMIT_MB] = settings.cacheLimitMb
     this[SettingsKeys.READING_AUTO_TURN_ENABLED] = settings.autoTurnEnabled
     this[SettingsKeys.READING_AUTO_TURN_INTERVAL_SECONDS] = settings.autoTurnIntervalSeconds
-    this[SettingsKeys.READING_PAGE_TURN_ANIMATION] = settings.pageTurnAnimation.name
 }
 
 internal fun MutablePreferences.writeDownload(settings: DownloadSettings) {

@@ -67,7 +67,6 @@ import com.emaki.domain.settings.DownloadNamingRule
 import com.emaki.domain.settings.DownloadSettings
 import com.emaki.domain.settings.PageScaleMode
 import com.emaki.domain.settings.TagDisplayMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -612,7 +611,6 @@ private fun SettingsReadingContent(
     } else {
         reading.pageTurningMode
     }
-    val pageAnimations = PageTurnAnimation.entries
     val scaleModes = PageScaleMode.entries
     val directions = ReadingDirection.entries
     Column(modifier = modifier.fillMaxWidth()) {
@@ -627,18 +625,6 @@ private fun SettingsReadingContent(
             modifier = Modifier
                 .testTag("settings_row_reading_page_mode")
                 .searchTarget("reading_page_mode", pending, consume),
-        )
-        FolioSettingSegmentedRow(
-            label = stringResource(R.string.settings_reading_page_animation),
-            subtitle = stringResource(R.string.settings_reading_page_animation_sub),
-            options = pageAnimations.map { stringResource(it.segmentLabelRes) },
-            selectedIndex = pageAnimations.indexOf(reading.pageTurnAnimation).coerceAtLeast(0),
-            onSelect = { index -> actions.onSetPageTurnAnimation(pageAnimations[index]) },
-            segmentedWidth = if (expanded) 230.dp else 200.dp,
-            showDivider = true,
-            modifier = Modifier
-                .testTag("settings_row_reading_page_animation")
-                .searchTarget("reading_page_animation", pending, consume),
         )
         FolioSettingSegmentedRow(
             label = stringResource(R.string.settings_reading_scale),

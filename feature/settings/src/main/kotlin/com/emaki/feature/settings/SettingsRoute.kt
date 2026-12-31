@@ -87,7 +87,6 @@ fun SettingsRoute(
         onSetGalleryColumns = viewModel::setGalleryColumns,
         onSelectTagDisplayMode = viewModel::selectTagDisplayMode,
         onSetPageTurningMode = viewModel::setPageTurningMode,
-        onSetPageTurnAnimation = viewModel::setPageTurnAnimation,
         onSetScaleMode = viewModel::setScaleMode,
         onSetDirection = viewModel::setDirection,
         onScrubBrightness = viewModel::setBrightness,

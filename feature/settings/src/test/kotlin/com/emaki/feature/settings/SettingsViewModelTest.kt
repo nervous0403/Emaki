@@ -35,7 +35,6 @@ import com.emaki.domain.settings.HostsOverrideEntry
 import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -964,18 +963,6 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(SettingsNotice.UnblockFailed, harness.viewModel.uiState.value.notice)
         assertEquals(listOf("bob"), harness.viewModel.uiState.value.blockedUploaders)
-    }
-
-    @Test
-    fun pageTurnAnimationPersistsThroughReadingRepository() = runTest(dispatcher.scheduler) {
-        val harness = createViewModel()
-        advanceUntilIdle()
-
-        harness.viewModel.setPageTurnAnimation(PageTurnAnimation.PUSH)
-        advanceUntilIdle()
-
-        assertEquals(PageTurnAnimation.PUSH, harness.viewModel.uiState.value.reading.pageTurnAnimation)
-        assertEquals(PageTurnAnimation.PUSH, harness.repo.current.reading.pageTurnAnimation)
     }
 
     @Test

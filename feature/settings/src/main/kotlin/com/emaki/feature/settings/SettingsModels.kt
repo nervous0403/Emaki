@@ -17,7 +17,6 @@ import com.emaki.domain.settings.DownloadSettings
 import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
-import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -256,14 +255,6 @@ val DownloadNamingRule.optionLabelRes: Int
         DownloadNamingRule.GID_ONLY -> R.string.settings_download_naming_rule_option_gid_only
     }
 
-@get:StringRes
-val PageTurnAnimation.segmentLabelRes: Int
-    get() = when (this) {
-        PageTurnAnimation.DEFAULT -> R.string.settings_reading_animation_default
-        PageTurnAnimation.COVER -> R.string.settings_reading_animation_cover
-        PageTurnAnimation.PUSH -> R.string.settings_reading_animation_push
-    }
-
 /** Human-readable tail of a persisted SAF tree URI (e.g. `primary:Emaki`). */
 fun customStorageLabel(uri: String): String {
     val raw = uri.substringAfter("/tree/", missingDelimiterValue = uri)
@@ -338,12 +329,6 @@ object SettingsSearchEntries {
             category = SettingsCategory.READING,
             titleRes = R.string.settings_reading_page_mode,
             searchText = "翻页 翻页方式 左右 上下 双页 页面 page turning mode",
-        ),
-        SettingsSearchEntry(
-            id = "reading_page_animation",
-            category = SettingsCategory.READING,
-            titleRes = R.string.settings_reading_page_animation,
-            searchText = "翻页动画 动画 默认 覆盖 推入 page turn animation",
         ),
         SettingsSearchEntry(
             id = "reading_scale",
@@ -818,7 +803,6 @@ data class SettingsActions(
     val onSetGalleryColumns: (Int) -> Unit = {},
     val onSelectTagDisplayMode: (TagDisplayMode) -> Unit = {},
     val onSetPageTurningMode: (PageTurningMode) -> Unit = {},
-    val onSetPageTurnAnimation: (PageTurnAnimation) -> Unit = {},
     val onSetScaleMode: (PageScaleMode) -> Unit = {},
     val onSetDirection: (ReadingDirection) -> Unit = {},
     val onScrubBrightness: (Int) -> Unit = {},

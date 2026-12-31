@@ -18,7 +18,6 @@ class AppSettingsTest {
 
         assertEquals(PageTurningMode.DOUBLE_PAGE, defaults.reading.pageTurningMode)
         assertEquals(PageScaleMode.FIT_WIDTH, defaults.reading.scaleMode)
-        assertEquals(PageTurnAnimation.DEFAULT, defaults.reading.pageTurnAnimation)
         assertEquals(ReadingDirection.RIGHT_TO_LEFT, defaults.reading.direction)
         assertEquals(60, defaults.reading.brightnessPercent)
         assertTrue(defaults.reading.keepScreenOn)
@@ -58,7 +57,6 @@ class AppSettingsTest {
         val phone = ReadingDefaults.forDevice(wideScreen = false)
         assertEquals(PageTurningMode.HORIZONTAL, phone.pageTurningMode)
         assertEquals(PageScaleMode.FIT_WIDTH, phone.scaleMode)
-        assertEquals(PageTurnAnimation.DEFAULT, phone.pageTurnAnimation)
 
         val wide = ReadingDefaults.forDevice(wideScreen = true)
         assertEquals(PageTurningMode.DOUBLE_PAGE, wide.pageTurningMode)
