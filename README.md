@@ -28,7 +28,7 @@ Emaki 是一个从零实现的 Android 原生画廊客户端（Kotlin + Jetpack 
 - **资料库**：收藏夹同步与多选管理、历史、书签、标签订阅（My Tags）与更新流、热门、排行榜
 - **设置与数据**：外观 / 阅读 / 下载 / 站点与网络 / 账号 / 高级 / 关于；完整备份与恢复、缓存与孤儿清理、SAF 存储迁移、诊断包导出
 - **设计与体验**：Folio 三主题（Paper / Ink / Black）+ 阅读器 Night；Compact / Medium / Expanded 自适应与左抽屉导航；200% 字体、TalkBack 语义、三语（简体中文 / English / 繁體中文）与 RTL
-- **工程质量**：Konsist 架构守卫、Roborazzi 截图回归（基线共 288 张）、Lint 阻断、R8、基准测试与 CI / 发布流水线
+- **工程质量**：Konsist 架构守卫、Roborazzi 截图回归（基线共 286 张）、Lint 阻断、R8、基准测试与 CI / 发布流水线
 
 ## 界面预览
 
@@ -36,7 +36,7 @@ Emaki 是一个从零实现的 Android 原生画廊客户端（Kotlin + Jetpack 
 | --- | --- | --- |
 | ![画廊列表](design/design-preview-nova/01-gallery-list/png/board.png) | ![阅读器](design/design-preview-nova/03-reader/png/board.png) | ![设计系统](design/design-preview-nova/00-design-system/png/board.png) |
 
-> 设计板源自仓库内 Folio 原型快照（[design/design-preview-nova](design/design-preview-nova/README.md)）；应用界面截图基线（Roborazzi，基线共 288 张）位于 [app/src/test/screenshots](app/src/test/screenshots/README.md)。
+> 设计板源自仓库内 Folio 原型快照（[design/design-preview-nova](design/design-preview-nova/README.md)）；应用界面截图基线（Roborazzi，基线共 286 张）位于 [app/src/test/screenshots](app/src/test/screenshots/README.md)。
 
 ## 技术栈
 
