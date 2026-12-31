@@ -65,6 +65,7 @@ import com.emaki.domain.settings.DownloadNamingRule
 import com.emaki.domain.settings.DownloadSettings
 import com.emaki.domain.settings.PageScaleMode
 import com.emaki.domain.settings.TagDisplayMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
@@ -355,6 +356,8 @@ internal fun settingsNoticeToastMessage(notice: SettingsNotice): FolioToastMessa
         SettingsNotice.UnblockFailed -> stringResource(R.string.settings_notice_unblock_failed)
         SettingsNotice.DiagnosticsCopied -> stringResource(R.string.settings_notice_diagnostics_copied)
         SettingsNotice.DiagnosticsExportFailed -> stringResource(R.string.settings_notice_diagnostics_export_failed)
+        SettingsNotice.UpdateUpToDate -> stringResource(R.string.settings_notice_update_up_to_date)
+        SettingsNotice.UpdateCheckFailed -> stringResource(R.string.settings_notice_update_check_failed)
     }
     return FolioToastMessage(
         text = text,
@@ -584,6 +587,7 @@ private fun SettingsReadingContent(
     val pending = state.pendingScrollTarget
     val consume = actions.onScrollTargetConsumed
     val pageModes = PageTurningMode.entries
+    val pageAnimations = PageTurnAnimation.entries
     val scaleModes = PageScaleMode.entries
     val directions = ReadingDirection.entries
     Column(modifier = modifier.fillMaxWidth()) {
@@ -602,6 +606,18 @@ private fun SettingsReadingContent(
             modifier = Modifier
                 .testTag("settings_row_reading_page_mode")
                 .searchTarget("reading_page_mode", pending, consume),
+        )
+        FolioSettingSegmentedRow(
+            label = stringResource(R.string.settings_reading_page_animation),
+            subtitle = stringResource(R.string.settings_reading_page_animation_sub),
+            options = pageAnimations.map { stringResource(it.segmentLabelRes) },
+            selectedIndex = pageAnimations.indexOf(reading.pageTurnAnimation).coerceAtLeast(0),
+            onSelect = { index -> actions.onSetPageTurnAnimation(pageAnimations[index]) },
+            segmentedWidth = if (expanded) 230.dp else 200.dp,
+            showDivider = true,
+            modifier = Modifier
+                .testTag("settings_row_reading_page_animation")
+                .searchTarget("reading_page_animation", pending, consume),
         )
         FolioSettingSegmentedRow(
             label = stringResource(R.string.settings_reading_scale),
@@ -821,27 +837,18 @@ private fun SettingsConcurrencyRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(top = 10.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
+            Text(
+                text = stringResource(R.string.settings_download_concurrency),
+                style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
+                color = colors.text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_download_concurrency),
-                    style = FolioTypography.Label.copy(fontWeight = FontWeight.W500),
-                    color = colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(R.string.settings_download_concurrency_sub),
-                    style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                    color = colors.textTertiary,
-                )
-            }
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -868,6 +875,14 @@ private fun SettingsConcurrencyRow(
                 )
             }
         }
+        Text(
+            text = stringResource(R.string.settings_download_concurrency_sub),
+            style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
+            color = colors.textTertiary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp),
+        )
         HorizontalDivider(thickness = HairlineBorder.Width, color = colors.border)
     }
 }

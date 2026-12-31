@@ -18,6 +18,7 @@ class AppSettingsTest {
 
         assertEquals(PageTurningMode.DOUBLE_PAGE, defaults.reading.pageTurningMode)
         assertEquals(PageScaleMode.FIT_WIDTH, defaults.reading.scaleMode)
+        assertEquals(PageTurnAnimation.DEFAULT, defaults.reading.pageTurnAnimation)
         assertEquals(ReadingDirection.RIGHT_TO_LEFT, defaults.reading.direction)
         assertEquals(60, defaults.reading.brightnessPercent)
         assertTrue(defaults.reading.keepScreenOn)
@@ -50,6 +51,27 @@ class AppSettingsTest {
         assertFalse(defaults.onboarding.readerGuideSeen)
 
         assertFalse(defaults.advanced.verboseNetworkLogging)
+    }
+
+    @Test
+    fun readingDefaultsDependOnDeviceFormFactor() {
+        val phone = ReadingDefaults.forDevice(wideScreen = false)
+        assertEquals(PageTurningMode.HORIZONTAL, phone.pageTurningMode)
+        assertEquals(PageScaleMode.FIT_WIDTH, phone.scaleMode)
+        assertEquals(PageTurnAnimation.DEFAULT, phone.pageTurnAnimation)
+
+        val wide = ReadingDefaults.forDevice(wideScreen = true)
+        assertEquals(PageTurningMode.DOUBLE_PAGE, wide.pageTurningMode)
+        assertEquals(PageScaleMode.FIT_HEIGHT, wide.scaleMode)
+
+        assertFalse(ReadingDefaults.isWideScreen(smallestScreenWidthDp = 390, screenWidthDp = 390))
+        assertTrue(ReadingDefaults.isWideScreen(smallestScreenWidthDp = 600, screenWidthDp = 600))
+        assertTrue(ReadingDefaults.isWideScreen(smallestScreenWidthDp = 390, screenWidthDp = 844))
+    }
+
+    @Test
+    fun downloadNamingRuleIncludesIdOnlyTemplate() {
+        assertEquals("{gid}", DownloadNamingRule.GID_ONLY.template)
     }
 
     @Test

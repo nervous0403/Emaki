@@ -4,6 +4,7 @@ import com.emaki.core.common.result.AppError
 import com.emaki.core.common.result.AppResult
 import com.emaki.core.common.time.Clock
 import com.emaki.core.testing.FakeBackupRepository
+import com.emaki.core.testing.FakeAppUpdateRepository
 import com.emaki.core.testing.FakeDiagnosticsPackageRepository
 import com.emaki.core.testing.FakeDownloadMigrationRepository
 import com.emaki.core.testing.FakeDownloadRepository
@@ -34,6 +35,7 @@ import com.emaki.domain.settings.HostsOverrideEntry
 import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -43,6 +45,7 @@ import com.emaki.domain.settings.SettingsTransferError
 import com.emaki.domain.settings.SiteChoice
 import com.emaki.domain.settings.TagDisplayMode
 import com.emaki.domain.settings.ThemeMode
+import com.emaki.domain.update.AppReleaseInfo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -89,6 +92,7 @@ class SettingsViewModelTest {
         migration: FakeDownloadMigrationRepository = FakeDownloadMigrationRepository(),
         uploaderBlocks: FakeUploaderBlockRepository = FakeUploaderBlockRepository(),
         diagnosticsPackage: FakeDiagnosticsPackageRepository = FakeDiagnosticsPackageRepository(),
+        updateRepository: FakeAppUpdateRepository = FakeAppUpdateRepository(),
         clock: Clock = Clock { 1_700_000_000_000L },
     ): Harness {
         val settingsRepository = FakeSettingsRepository(settings)
@@ -103,6 +107,7 @@ class SettingsViewModelTest {
             migration,
             uploaderBlocks,
             diagnosticsPackage,
+            updateRepository,
             clock,
         )
         return Harness(
@@ -959,5 +964,64 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(SettingsNotice.UnblockFailed, harness.viewModel.uiState.value.notice)
         assertEquals(listOf("bob"), harness.viewModel.uiState.value.blockedUploaders)
+    }
+
+    @Test
+    fun pageTurnAnimationPersistsThroughReadingRepository() = runTest(dispatcher.scheduler) {
+        val harness = createViewModel()
+        advanceUntilIdle()
+
+        harness.viewModel.setPageTurnAnimation(PageTurnAnimation.PUSH)
+        advanceUntilIdle()
+
+        assertEquals(PageTurnAnimation.PUSH, harness.viewModel.uiState.value.reading.pageTurnAnimation)
+        assertEquals(PageTurnAnimation.PUSH, harness.repo.current.reading.pageTurnAnimation)
+    }
+
+    @Test
+    fun checkUpdateShowsReleaseDialogOnlyWhenCandidateIsNewer() = runTest(dispatcher.scheduler) {
+        val updateRepository = FakeAppUpdateRepository(
+            AppResult.Success(
+                AppReleaseInfo(
+                    version = "1.1.0",
+                    tagName = "v1.1.0",
+                    releaseUrl = "https://github.com/nervous0403/Emaki/releases/tag/v1.1.0",
+                    downloadUrl = "https://example.com/emaki.apk",
+                ),
+            ),
+        )
+        val harness = createViewModel(updateRepository = updateRepository)
+        advanceUntilIdle()
+
+        harness.viewModel.checkUpdate("1.0.0")
+        advanceUntilIdle()
+
+        assertEquals(1, updateRepository.checkCalls)
+        assertFalse(harness.viewModel.uiState.value.updateChecking)
+        assertEquals("1.1.0", harness.viewModel.uiState.value.updateAvailable?.version)
+        assertNull(harness.viewModel.uiState.value.notice)
+
+        harness.viewModel.dismissUpdateAvailable()
+        assertNull(harness.viewModel.uiState.value.updateAvailable)
+    }
+
+    @Test
+    fun checkUpdateReportsUpToDateAndFailure() = runTest(dispatcher.scheduler) {
+        val updateRepository = FakeAppUpdateRepository(
+            AppResult.Success(AppReleaseInfo(version = "1.0.0", tagName = "v1.0.0")),
+        )
+        val harness = createViewModel(updateRepository = updateRepository)
+        advanceUntilIdle()
+
+        harness.viewModel.checkUpdate("1.0.0")
+        advanceUntilIdle()
+        assertNull(harness.viewModel.uiState.value.updateAvailable)
+        assertEquals(SettingsNotice.UpdateUpToDate, harness.viewModel.uiState.value.notice)
+
+        updateRepository.result = AppResult.Failure(AppError.Network())
+        harness.viewModel.checkUpdate("1.0.0")
+        advanceUntilIdle()
+        assertEquals(SettingsNotice.UpdateCheckFailed, harness.viewModel.uiState.value.notice)
+        assertFalse(harness.viewModel.uiState.value.updateChecking)
     }
 }

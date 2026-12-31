@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -24,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emaki.core.designsystem.components.FolioButton
+import com.emaki.core.designsystem.components.FolioButtonVariant
 import com.emaki.core.designsystem.components.FolioIconButton
 import com.emaki.core.designsystem.components.FolioSettingRow
 import com.emaki.core.designsystem.components.FolioSettingSwitchRow
@@ -33,6 +38,7 @@ import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.HairlineBorder
 import com.emaki.core.designsystem.theme.hairlineBorder
+import com.emaki.domain.update.EmakiProject
 
 @Composable
 internal fun SettingsAdvancedContent(
@@ -417,6 +423,21 @@ internal fun SettingsAboutContent(
             showDivider = false,
             modifier = Modifier.testTag("settings_about_license"),
         )
+        FolioSettingRow(
+            title = stringResource(R.string.settings_about_check_update),
+            subtitle = stringResource(R.string.settings_about_check_update_sub),
+            value = if (state.updateChecking) {
+                stringResource(R.string.settings_about_checking_update)
+            } else {
+                stringResource(R.string.settings_about_check_update_value)
+            },
+            icon = FolioIcons.Refresh,
+            onClick = { if (!state.updateChecking) actions.onCheckUpdate() },
+            showDivider = false,
+            modifier = Modifier
+                .testTag("settings_about_check_update")
+                .searchTarget("about_check_update", pending, consume),
+        )
 
         SettingsGroupHeader(stringResource(R.string.settings_about_section_privacy))
         AboutTextCard(
@@ -427,8 +448,13 @@ internal fun SettingsAboutContent(
         )
 
         SettingsGroupHeader(stringResource(R.string.settings_about_section_project))
-        AboutTextCard(
-            text = stringResource(R.string.settings_about_project_body),
+        FolioSettingRow(
+            title = stringResource(R.string.settings_about_project),
+            subtitle = stringResource(R.string.settings_about_project_sub),
+            value = EmakiProject.REPO_SHORT_NAME,
+            icon = FolioIcons.Glob,
+            onClick = { actions.onOpenUrl(EmakiProject.REPO_URL) },
+            showDivider = false,
             modifier = Modifier.testTag("settings_about_project"),
         )
 
@@ -446,12 +472,91 @@ internal fun SettingsAboutContent(
             }
         }
         Text(
-            text = stringResource(R.string.settings_about_no_update_check),
+            text = stringResource(R.string.settings_about_update_hint),
             style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 15.sp),
             color = colors.textTertiary,
             modifier = Modifier.padding(top = 12.dp),
         )
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+internal fun SettingsUpdateAvailableContent(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    appVersionName: String,
+    modifier: Modifier = Modifier,
+) {
+    val release = state.updateAvailable ?: return
+    val colors = FolioTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_update_dialog"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_update_dialog_title),
+            style = FolioTypography.TitlePhone,
+            color = colors.text,
+        )
+        Text(
+            text = stringResource(
+                R.string.settings_update_dialog_version,
+                appVersionName.ifBlank { "—" },
+                release.version,
+            ),
+            style = FolioTypography.Label,
+            color = colors.textSecondary,
+            modifier = Modifier.testTag("settings_update_dialog_version"),
+        )
+        release.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 160.dp)
+                    .clip(FolioShapes.Md)
+                    .background(colors.card)
+                    .hairlineBorder(colors.border, FolioShapes.Md)
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+            ) {
+                Text(
+                    text = notes,
+                    style = FolioTypography.Meta.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                    color = colors.textSecondary,
+                    modifier = Modifier.testTag("settings_update_dialog_notes"),
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.settings_update_dialog_desc),
+            style = FolioTypography.Meta,
+            color = colors.textSecondary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            FolioButton(
+                text = stringResource(R.string.settings_dialog_close),
+                onClick = actions.onDismissUpdateAvailable,
+                variant = FolioButtonVariant.Tonal,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("settings_update_dialog_close"),
+            )
+            FolioButton(
+                text = stringResource(R.string.settings_update_dialog_open),
+                onClick = {
+                    actions.onOpenUrl(release.downloadUrl ?: release.releaseUrl ?: EmakiProject.RELEASES_URL)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("settings_update_dialog_open"),
+            )
+        }
     }
 }
 

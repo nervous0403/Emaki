@@ -102,6 +102,11 @@
     <string name="settings_reading_page_horizontal">左右</string>
     <string name="settings_reading_page_vertical">上下</string>
     <string name="settings_reading_page_double">双页</string>
+    <string name="settings_reading_page_animation">翻页动画</string>
+    <string name="settings_reading_page_animation_sub">默认动画左右滑动时相邻两页页边紧贴；覆盖为新页盖住旧页，推入为推走旧页</string>
+    <string name="settings_reading_animation_default">默认</string>
+    <string name="settings_reading_animation_cover">覆盖</string>
+    <string name="settings_reading_animation_push">推入</string>
     <string name="settings_reading_scale">缩放</string>
     <string name="settings_reading_scale_fit_width">适宽</string>
     <string name="settings_reading_scale_fit_height">适高</string>
@@ -146,6 +151,7 @@
     <string name="settings_download_naming_rule_option_gid_title">编号 + 标题</string>
     <string name="settings_download_naming_rule_option_title">仅标题</string>
     <string name="settings_download_naming_rule_option_title_gid">标题 + 编号</string>
+    <string name="settings_download_naming_rule_option_gid_only">仅编号</string>
     <string name="settings_download_naming_rule_picker_title">命名规则</string>
     <string name="settings_download_naming_rule_picker_sub">选择迁移到自定义目录时的任务文件夹命名模板；应用内目录不受影响。</string>
     <string name="settings_download_naming_rule_picker_close">关闭</string>
@@ -364,16 +370,24 @@
     <string name="settings_about_version_code">版本代码</string>
     <string name="settings_about_build">构建类型</string>
     <string name="settings_about_license_row">应用许可</string>
+    <string name="settings_about_check_update">检查更新</string>
+    <string name="settings_about_check_update_sub">从 GitHub Releases 获取最新版本</string>
+    <string name="settings_about_check_update_value">检查</string>
+    <string name="settings_about_checking_update">检查中…</string>
     <string name="settings_about_section_privacy">隐私说明</string>
     <string name="settings_about_privacy">隐私说明</string>
     <string name="settings_about_privacy_body">Emaki 不内置第三方统计或崩溃上报 SDK，不上传阅读记录；登录 Cookie 经 Android Keystore AES-GCM 加密保存在本机，仅在请求站点时发送；导出设置与分享文件不包含 Cookie 或 uconfig；所有设置与缓存可在应用内清理。</string>
     <string name="settings_about_section_project">项目地址</string>
     <string name="settings_about_project">项目地址</string>
-    <string name="settings_about_project_body">当前为本地构建仓库，未配置公开仓库地址；源码与许可信息以随仓库 LICENSE（GPL-3.0）为准。</string>
+    <string name="settings_about_project_sub">开源仓库（GPL-3.0），点击在浏览器中打开源码、问题反馈与发布页面</string>
     <string name="settings_about_section_licenses">开源许可</string>
     <string name="settings_about_licenses">开源许可清单</string>
     <string name="settings_about_license_libraries">%1$s</string>
-    <string name="settings_about_no_update_check">当前版本不提供在线更新检查；版本信息以本页与构建产物为准。</string>
+    <string name="settings_about_update_hint">更新检查仅通过 GitHub Releases 获取最新版本信息，不发送任何账号或阅读数据。</string>
+    <string name="settings_update_dialog_title">发现新版本</string>
+    <string name="settings_update_dialog_version">当前版本 %1$s → 最新版本 %2$s</string>
+    <string name="settings_update_dialog_desc">前往 GitHub Releases 查看更新说明并下载安装包。</string>
+    <string name="settings_update_dialog_open">前往下载</string>
 
     <!-- Notices -->
     <string name="settings_notice_network_updated">网络配置已更新，后续请求按新策略执行；已加载的页面需重新加载后生效。</string>
@@ -395,6 +409,8 @@
     <string name="settings_notice_unblock_failed">解除屏蔽失败，请稍后重试；现有数据未改变。</string>
     <string name="settings_notice_diagnostics_copied">已复制诊断包到剪贴板。</string>
     <string name="settings_notice_diagnostics_export_failed">生成诊断包失败，请稍后重试。</string>
+    <string name="settings_notice_update_up_to_date">当前已是最新版本。</string>
+    <string name="settings_notice_update_check_failed">检查更新失败，请检查网络后重试。</string>
 
     <!-- Full backup dialogs -->
     <string name="settings_backup_import_dialog_title">从备份文件恢复</string>

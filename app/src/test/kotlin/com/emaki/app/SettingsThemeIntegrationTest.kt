@@ -3,6 +3,7 @@ package com.emaki.app
 import com.emaki.app.startup.AppRootViewModel
 import com.emaki.core.common.time.Clock
 import com.emaki.core.testing.FakeAppLockAuthenticator
+import com.emaki.core.testing.FakeAppUpdateRepository
 import com.emaki.core.testing.FakeBackupRepository
 import com.emaki.core.testing.FakeDiagnosticsPackageRepository
 import com.emaki.core.testing.FakeDownloadMigrationRepository
@@ -52,6 +53,7 @@ class SettingsThemeIntegrationTest {
             FakeDownloadMigrationRepository(),
             FakeUploaderBlockRepository(),
             FakeDiagnosticsPackageRepository(),
+            FakeAppUpdateRepository(),
             Clock { 1_700_000_000_000L },
         )
         advanceUntilIdle()

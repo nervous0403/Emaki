@@ -87,6 +87,7 @@ fun SettingsRoute(
         onSetGalleryColumns = viewModel::setGalleryColumns,
         onSelectTagDisplayMode = viewModel::selectTagDisplayMode,
         onSetPageTurningMode = viewModel::setPageTurningMode,
+        onSetPageTurnAnimation = viewModel::setPageTurnAnimation,
         onSetScaleMode = viewModel::setScaleMode,
         onSetDirection = viewModel::setDirection,
         onScrubBrightness = viewModel::setBrightness,
@@ -171,6 +172,9 @@ fun SettingsRoute(
         onDismissBlockedUploaders = viewModel::dismissBlockedUploaders,
         onUnblockUploader = viewModel::unblockUploader,
         onRequestUnblockAllUploaders = viewModel::requestUnblockAllUploaders,
+        onCheckUpdate = { viewModel.checkUpdate(appVersionName) },
+        onDismissUpdateAvailable = viewModel::dismissUpdateAvailable,
+        onOpenUrl = { url -> openExternalUrl(context, url) },
         onDismissConfirm = viewModel::dismissConfirm,
         onConfirmAction = viewModel::confirmAction,
     )
@@ -188,6 +192,16 @@ fun SettingsRoute(
 }
 
 private const val MAX_BACKUP_TEXT_BYTES = 32 * 1024 * 1024
+
+private fun openExternalUrl(context: Context, url: String) {
+    if (url.isBlank()) return
+    runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+}
 
 private fun readBackupText(context: Context, uri: Uri): String? = runCatching {
     context.contentResolver.openInputStream(uri)?.use { input ->

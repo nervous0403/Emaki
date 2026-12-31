@@ -122,6 +122,12 @@ class SiteNetworkRuntime(
 
     fun snapshot(): NetworkProfile = applied.policy.networkProfile()
 
+    /**
+     * Client for GitHub Releases update checks. It inherits the live proxy/DNS/retry policy but is
+     * built on demand because update checks are rare; site cookies are scoped to site hosts only.
+     */
+    fun updateHttpClient(): HttpClient = applied.factory.createSiteClient()
+
     /** Recomputes diagnostics from the live policy (picks up accumulated failures and health). */
     fun refreshDiagnostics() {
         _diagnostics.value = toDomainDiagnostics(applied)

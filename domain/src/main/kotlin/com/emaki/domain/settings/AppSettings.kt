@@ -33,6 +33,29 @@ enum class PageScaleMode {
     ORIGINAL,
 }
 
+/** Transition style used when moving between pages in the reader. */
+enum class PageTurnAnimation {
+    /** Classic pager: pages sit edge to edge and follow the finger while swiping. */
+    DEFAULT,
+    /** The incoming page slides over the outgoing page, which stays in place. */
+    COVER,
+    /** The incoming page slides in while pushing the outgoing page out. */
+    PUSH,
+}
+
+/** Default page turning mode and scale for a device class when no reading settings exist yet. */
+object ReadingDefaults {
+    const val WIDE_SCREEN_DP: Int = 600
+
+    fun isWideScreen(smallestScreenWidthDp: Int, screenWidthDp: Int): Boolean =
+        smallestScreenWidthDp >= WIDE_SCREEN_DP || screenWidthDp >= WIDE_SCREEN_DP
+
+    fun forDevice(wideScreen: Boolean): ReadingSettings = ReadingSettings(
+        pageTurningMode = if (wideScreen) PageTurningMode.DOUBLE_PAGE else PageTurningMode.HORIZONTAL,
+        scaleMode = if (wideScreen) PageScaleMode.FIT_HEIGHT else PageScaleMode.FIT_WIDTH,
+    )
+}
+
 enum class ReadingDirection {
     LEFT_TO_RIGHT,
     RIGHT_TO_LEFT,
@@ -42,6 +65,7 @@ enum class DownloadNamingRule(val template: String) {
     GID_AND_TITLE("{gid}_{title}"),
     TITLE("{title}"),
     TITLE_AND_GID("{title}_{gid}"),
+    GID_ONLY("{gid}"),
 }
 
 enum class SiteChoice(val id: String) {
@@ -100,6 +124,7 @@ data class ReadingSettings(
     /** Auto page turn advances to the next page after [autoTurnIntervalSeconds]; pausable in the reader HUD. */
     val autoTurnEnabled: Boolean = false,
     val autoTurnIntervalSeconds: Int = DEFAULT_AUTO_TURN_INTERVAL_SECONDS,
+    val pageTurnAnimation: PageTurnAnimation = PageTurnAnimation.DEFAULT,
 ) {
     init {
         require(brightnessPercent in BRIGHTNESS_RANGE) {

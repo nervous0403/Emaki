@@ -25,6 +25,10 @@ class DownloadMigrationRulesTest {
             "Sunset Anthology_123456",
             DownloadMigrationRules.directoryName(DownloadNamingRule.TITLE_AND_GID, task),
         )
+        assertEquals(
+            "123456",
+            DownloadMigrationRules.directoryName(DownloadNamingRule.GID_ONLY, task),
+        )
     }
 
     @Test

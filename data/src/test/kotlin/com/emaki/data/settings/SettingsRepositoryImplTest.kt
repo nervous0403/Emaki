@@ -15,8 +15,10 @@ import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.OnboardingSettings
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
+import com.emaki.domain.settings.ReadingDefaults
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
 import com.emaki.domain.settings.SettingsGroup
@@ -117,6 +119,27 @@ class SettingsRepositoryImplTest {
         assertEquals(NetworkSettings(), repo.network.first())
         assertEquals(OnboardingSettings(), repo.onboarding.first())
         assertEquals(AdvancedSettings(), repo.advanced.first())
+    }
+
+    @Test
+    fun freshInstallUsesDeviceReadingDefaultsUntilUserOverridesThem() = runBlocking {
+        val wideDefaults = ReadingDefaults.forDevice(wideScreen = true)
+        val repo = SettingsRepositoryImpl(newStore(), wideDefaults)
+        val initial = repo.reading.first()
+        assertEquals(PageTurningMode.DOUBLE_PAGE, initial.pageTurningMode)
+        assertEquals(PageScaleMode.FIT_HEIGHT, initial.scaleMode)
+        assertEquals(PageTurnAnimation.DEFAULT, initial.pageTurnAnimation)
+
+        repo.updateReading { it.copy(pageTurnAnimation = PageTurnAnimation.PUSH) }
+        assertEquals(PageTurnAnimation.PUSH, repo.reading.first().pageTurnAnimation)
+
+        repo.reset(SettingsGroup.READING)
+        assertEquals(wideDefaults, repo.reading.first())
+
+        val phoneDefaults = ReadingDefaults.forDevice(wideScreen = false)
+        val phoneRepo = SettingsRepositoryImpl(newStore(File(tempFolder.root, "phone.preferences_pb")), phoneDefaults)
+        assertEquals(PageTurningMode.HORIZONTAL, phoneRepo.reading.first().pageTurningMode)
+        assertEquals(PageScaleMode.FIT_WIDTH, phoneRepo.reading.first().scaleMode)
     }
 
     @Test

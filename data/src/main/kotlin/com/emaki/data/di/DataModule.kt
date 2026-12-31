@@ -57,6 +57,9 @@ import com.emaki.data.support.AndroidConnectivityChecker
 import com.emaki.data.support.SiteNetworkRuntime
 import com.emaki.data.support.SiteSettingsCoordinator
 import com.emaki.data.tag.TagTranslationRepositoryImpl
+import com.emaki.data.update.AppUpdateRepositoryImpl
+import com.emaki.domain.settings.ReadingDefaults
+import com.emaki.domain.update.AppUpdateRepository
 import com.emaki.domain.account.AccountRepository
 import com.emaki.domain.download.ArchiveDownloadController
 import com.emaki.domain.download.ArchiveRemoteClient
@@ -194,8 +197,22 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideSettingsRepository(store: AppPreferencesStore): SettingsRepository =
-        SettingsRepositoryImpl(store)
+    fun provideSettingsRepository(
+        store: AppPreferencesStore,
+        @ApplicationContext context: Context,
+    ): SettingsRepository {
+        val configuration = context.applicationContext.resources.configuration
+        val wideScreen = ReadingDefaults.isWideScreen(
+            smallestScreenWidthDp = configuration.smallestScreenWidthDp,
+            screenWidthDp = configuration.screenWidthDp,
+        )
+        return SettingsRepositoryImpl(store, ReadingDefaults.forDevice(wideScreen))
+    }
+
+    @Provides
+    @Singleton
+    fun provideAppUpdateRepository(runtime: SiteNetworkRuntime): AppUpdateRepository =
+        AppUpdateRepositoryImpl(clientProvider = runtime::updateHttpClient)
 
     @Provides
     @Singleton

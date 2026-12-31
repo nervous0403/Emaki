@@ -102,6 +102,11 @@
     <string name="settings_reading_page_horizontal">Horizontal</string>
     <string name="settings_reading_page_vertical">Vertical</string>
     <string name="settings_reading_page_double">Double page</string>
+    <string name="settings_reading_page_animation">Page animation</string>
+    <string name="settings_reading_page_animation_sub">Default keeps adjacent pages edge to edge while swiping; Cover slides the new page over the old one; Push moves the old page out</string>
+    <string name="settings_reading_animation_default">Default</string>
+    <string name="settings_reading_animation_cover">Cover</string>
+    <string name="settings_reading_animation_push">Push</string>
     <string name="settings_reading_scale">Scale</string>
     <string name="settings_reading_scale_fit_width">Fit width</string>
     <string name="settings_reading_scale_fit_height">Fit height</string>
@@ -146,6 +151,7 @@
     <string name="settings_download_naming_rule_option_gid_title">ID + title</string>
     <string name="settings_download_naming_rule_option_title">Title only</string>
     <string name="settings_download_naming_rule_option_title_gid">Title + ID</string>
+    <string name="settings_download_naming_rule_option_gid_only">ID only</string>
     <string name="settings_download_naming_rule_picker_title">Naming rule</string>
     <string name="settings_download_naming_rule_picker_sub">Choose the task folder template used when migrating to a custom folder; in-app folders are unaffected.</string>
     <string name="settings_download_naming_rule_picker_close">Close</string>
@@ -364,16 +370,24 @@
     <string name="settings_about_version_code">Version code</string>
     <string name="settings_about_build">Build type</string>
     <string name="settings_about_license_row">App license</string>
+    <string name="settings_about_check_update">Check for updates</string>
+    <string name="settings_about_check_update_sub">Fetch the latest version from GitHub Releases</string>
+    <string name="settings_about_check_update_value">Check</string>
+    <string name="settings_about_checking_update">Checking…</string>
     <string name="settings_about_section_privacy">Privacy notice</string>
     <string name="settings_about_privacy">Privacy notice</string>
     <string name="settings_about_privacy_body">Emaki bundles no third-party analytics or crash reporting SDKs and never uploads reading records. Sign-in cookies are encrypted with Android Keystore AES-GCM on this device and sent only to the site; exported settings and shared files contain no cookies or uconfig; all settings and caches can be cleared in the app.</string>
     <string name="settings_about_section_project">Project</string>
     <string name="settings_about_project">Project URL</string>
-    <string name="settings_about_project_body">This is a local build repository with no public repository URL configured; source and licensing follow the bundled LICENSE (GPL-3.0).</string>
+    <string name="settings_about_project_sub">Open-source repository (GPL-3.0); tap to open source, issues and releases in the browser</string>
     <string name="settings_about_section_licenses">Open-source licenses</string>
     <string name="settings_about_licenses">Open-source license list</string>
     <string name="settings_about_license_libraries">%1$s</string>
-    <string name="settings_about_no_update_check">This version does not check for updates online; version info comes from this page and the build artifact.</string>
+    <string name="settings_about_update_hint">Update checks only fetch the latest release metadata from GitHub Releases and send no account or reading data.</string>
+    <string name="settings_update_dialog_title">New version available</string>
+    <string name="settings_update_dialog_version">Current %1$s → Latest %2$s</string>
+    <string name="settings_update_dialog_desc">Open GitHub Releases to read the notes and download the APK.</string>
+    <string name="settings_update_dialog_open">Download</string>
 
     <!-- Notices -->
     <string name="settings_notice_network_updated">Network configuration updated; further requests use the new policy. Already loaded pages need a reload to apply it.</string>
@@ -395,6 +409,8 @@
     <string name="settings_notice_unblock_failed">Failed to unblock, please try again; nothing changed.</string>
     <string name="settings_notice_diagnostics_copied">Diagnostics package copied to clipboard.</string>
     <string name="settings_notice_diagnostics_export_failed">Could not build the diagnostics package, please try again later.</string>
+    <string name="settings_notice_update_up_to_date">You are already on the latest version.</string>
+    <string name="settings_notice_update_check_failed">Could not check for updates. Check your network and try again.</string>
 
     <!-- Full backup dialogs -->
     <string name="settings_backup_import_dialog_title">Restore from backup</string>

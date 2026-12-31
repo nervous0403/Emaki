@@ -16,6 +16,7 @@ import com.emaki.domain.settings.NetworkInputRules
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.OnboardingSettings
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -29,9 +30,12 @@ import com.emaki.domain.settings.ThemeMode
  * unknown enum names and out-of-range numbers fall back to the defaults declared in `:domain`.
  */
 internal object AppSettingsCodec {
-    fun decode(preferences: Preferences): AppSettings = AppSettings(
+    fun decode(
+        preferences: Preferences,
+        readingDefaults: ReadingSettings = ReadingSettings(),
+    ): AppSettings = AppSettings(
         appearance = decodeAppearance(preferences),
-        reading = decodeReading(preferences),
+        reading = decodeReading(preferences, readingDefaults),
         download = decodeDownload(preferences),
         network = decodeNetwork(preferences),
         onboarding = decodeOnboarding(preferences),
@@ -57,8 +61,10 @@ internal object AppSettingsCodec {
         )
     }
 
-    fun decodeReading(preferences: Preferences): ReadingSettings {
-        val defaults = ReadingSettings()
+    fun decodeReading(
+        preferences: Preferences,
+        defaults: ReadingSettings = ReadingSettings(),
+    ): ReadingSettings {
         return ReadingSettings(
             pageTurningMode = preferences.enumOr(SettingsKeys.PAGE_TURNING_MODE, defaults.pageTurningMode),
             scaleMode = preferences.enumOr(SettingsKeys.SCALE_MODE, defaults.scaleMode),
@@ -85,6 +91,10 @@ internal object AppSettingsCodec {
                 SettingsKeys.READING_AUTO_TURN_INTERVAL_SECONDS,
                 ReadingSettings.AUTO_TURN_INTERVAL_RANGE,
                 defaults.autoTurnIntervalSeconds,
+            ),
+            pageTurnAnimation = preferences.enumOr(
+                SettingsKeys.READING_PAGE_TURN_ANIMATION,
+                defaults.pageTurnAnimation,
             ),
         )
     }
@@ -173,6 +183,7 @@ internal fun MutablePreferences.writeReading(settings: ReadingSettings) {
     this[SettingsKeys.READING_CACHE_LIMIT_MB] = settings.cacheLimitMb
     this[SettingsKeys.READING_AUTO_TURN_ENABLED] = settings.autoTurnEnabled
     this[SettingsKeys.READING_AUTO_TURN_INTERVAL_SECONDS] = settings.autoTurnIntervalSeconds
+    this[SettingsKeys.READING_PAGE_TURN_ANIMATION] = settings.pageTurnAnimation.name
 }
 
 internal fun MutablePreferences.writeDownload(settings: DownloadSettings) {

@@ -26,6 +26,7 @@ import com.emaki.core.common.time.Clock
 import com.emaki.core.designsystem.theme.EmakiTheme
 import com.emaki.core.designsystem.theme.FolioThemeMode
 import com.emaki.core.testing.FakeBackupRepository
+import com.emaki.core.testing.FakeAppUpdateRepository
 import com.emaki.core.testing.FakeDiagnosticsPackageRepository
 import com.emaki.core.testing.FakeDownloadMigrationRepository
 import com.emaki.core.testing.FakeDownloadRepository
@@ -67,6 +68,7 @@ import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
 import com.emaki.domain.settings.ReadingSettings
+import com.emaki.domain.update.AppReleaseInfo
 import com.emaki.domain.settings.SettingsImportOutcome
 import com.emaki.domain.settings.SettingsTransferError
 import com.emaki.domain.settings.SiteChoice
@@ -126,6 +128,7 @@ class SettingsRouteTest {
         configureMigration: FakeDownloadMigrationRepository.() -> Unit = {},
         configureUploaderBlocks: FakeUploaderBlockRepository.() -> Unit = {},
         configureDiagnosticsPackage: FakeDiagnosticsPackageRepository.() -> Unit = {},
+        configureUpdate: FakeAppUpdateRepository.() -> Unit = {},
     ): Harness {
         val settingsRepository = FakeSettingsRepository(settings)
         val downloadRepository = FakeDownloadRepository().apply { labelsFlow.value = labels }
@@ -137,6 +140,7 @@ class SettingsRouteTest {
         val uploaderBlockRepository = FakeUploaderBlockRepository().apply(configureUploaderBlocks)
         val diagnosticsPackageRepository =
             FakeDiagnosticsPackageRepository().apply(configureDiagnosticsPackage)
+        val updateRepository = FakeAppUpdateRepository().apply(configureUpdate)
         val viewModel = SettingsViewModel(
             settingsRepository,
             downloadRepository,
@@ -147,6 +151,7 @@ class SettingsRouteTest {
             migrationRepository,
             uploaderBlockRepository,
             diagnosticsPackageRepository,
+            updateRepository,
             Clock { 1_700_000_000_000L },
         )
         composeRule.setContent {
@@ -917,18 +922,50 @@ class SettingsRouteTest {
         composeRule.onNodeWithText("7").assertExists()
         composeRule.onNodeWithTag("settings_about_build").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about_license").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_about_check_update").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("settings_about_privacy").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about_project").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("nervous0403/Emaki").assertExists()
         composeRule.onNodeWithTag("settings_about_license_emaki").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about_license_androidx").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_about_license_jsoup").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("当前版本不提供在线更新检查；版本信息以本页与构建产物为准。")
+        composeRule.onNodeWithText("更新检查仅通过 GitHub Releases 获取最新版本信息，不发送任何账号或阅读数据。")
             .performScrollTo()
             .assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("GPL-3.0").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("MIT").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithTag("settings_reset_about").assertDoesNotExist()
+    }
+
+    @Test
+    fun aboutCheckUpdateShowsReleaseDialogWhenNewerVersionExists() {
+        setRoute(
+            appVersionName = "1.0.0",
+            configureUpdate = {
+                result = AppResult.Success(
+                    AppReleaseInfo(
+                        version = "1.1.0",
+                        tagName = "v1.1.0",
+                        notes = "新增翻页动画与更新检查",
+                        releaseUrl = "https://github.com/nervous0403/Emaki/releases/tag/v1.1.0",
+                        downloadUrl = "https://example.com/emaki.apk",
+                    ),
+                )
+            },
+        )
+
+        composeRule.onNodeWithTag("settings_home_about").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_about_check_update").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_update_dialog").assertExists()
+        composeRule.onNodeWithTag("settings_update_dialog_version")
+            .assertTextEquals("当前版本 1.0.0 → 最新版本 1.1.0")
+        composeRule.onNodeWithTag("settings_update_dialog_notes").assertTextEquals("新增翻页动画与更新检查")
+        composeRule.onNodeWithTag("settings_update_dialog_close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_update_dialog").assertDoesNotExist()
     }
 
     @Test

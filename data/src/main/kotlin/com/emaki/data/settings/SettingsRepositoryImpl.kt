@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.map
  */
 class SettingsRepositoryImpl(
     private val store: AppPreferencesStore,
+    private val readingDefaults: ReadingSettings = ReadingSettings(),
 ) : SettingsRepository {
     override val settings: Flow<AppSettings> = store.preferences
-        .map(AppSettingsCodec::decode)
+        .map { AppSettingsCodec.decode(it, readingDefaults) }
         .distinctUntilChanged()
 
     override val appearance: Flow<AppearanceSettings> = store.preferences
@@ -31,7 +32,7 @@ class SettingsRepositoryImpl(
         .distinctUntilChanged()
 
     override val reading: Flow<ReadingSettings> = store.preferences
-        .map(AppSettingsCodec::decodeReading)
+        .map { AppSettingsCodec.decodeReading(it, readingDefaults) }
         .distinctUntilChanged()
 
     override val download: Flow<DownloadSettings> = store.preferences
@@ -58,7 +59,9 @@ class SettingsRepositoryImpl(
 
     override suspend fun updateReading(transform: (ReadingSettings) -> ReadingSettings) {
         store.edit { preferences ->
-            preferences.writeReading(transform(AppSettingsCodec.decodeReading(preferences)))
+            preferences.writeReading(
+                transform(AppSettingsCodec.decodeReading(preferences, readingDefaults)),
+            )
         }
     }
 
@@ -90,7 +93,7 @@ class SettingsRepositoryImpl(
         store.edit { preferences ->
             when (group) {
                 SettingsGroup.APPEARANCE -> preferences.writeAppearance(AppearanceSettings())
-                SettingsGroup.READING -> preferences.writeReading(ReadingSettings())
+                SettingsGroup.READING -> preferences.writeReading(readingDefaults)
                 SettingsGroup.DOWNLOAD -> preferences.writeDownload(DownloadSettings())
                 SettingsGroup.NETWORK -> preferences.writeNetwork(NetworkSettings())
                 SettingsGroup.ONBOARDING -> preferences.writeOnboarding(OnboardingSettings())

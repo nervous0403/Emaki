@@ -15,6 +15,8 @@ import com.emaki.domain.network.NetworkDiagnostics
 import com.emaki.domain.network.NetworkDiagnosticsRepository
 import com.emaki.domain.settings.SettingsImportOutcome
 import com.emaki.domain.settings.SettingsTransferRepository
+import com.emaki.domain.update.AppReleaseInfo
+import com.emaki.domain.update.AppUpdateRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -48,6 +50,21 @@ class FakeDiagnosticsPackageRepository(
     override suspend fun export(): AppResult<String> {
         exportCalls += 1
         return exportResult
+    }
+}
+
+/** In-memory [AppUpdateRepository] with a controllable GitHub release response. */
+class FakeAppUpdateRepository(
+    var result: AppResult<AppReleaseInfo> = AppResult.Success(
+        AppReleaseInfo(version = "1.0.0", tagName = "v1.0.0"),
+    ),
+) : AppUpdateRepository {
+    var checkCalls: Int = 0
+        private set
+
+    override suspend fun checkLatestRelease(): AppResult<AppReleaseInfo> {
+        checkCalls += 1
+        return result
     }
 }
 

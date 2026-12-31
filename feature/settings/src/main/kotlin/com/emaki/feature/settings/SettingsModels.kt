@@ -17,6 +17,7 @@ import com.emaki.domain.settings.DownloadSettings
 import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -26,6 +27,7 @@ import com.emaki.domain.settings.SettingsTransferError
 import com.emaki.domain.settings.SiteChoice
 import com.emaki.domain.settings.TagDisplayMode
 import com.emaki.domain.settings.ThemeMode
+import com.emaki.domain.update.AppReleaseInfo
 import java.util.Locale
 
 /** Canonical settings categories: the left list on Expanded and the pushed subpages on Compact. */
@@ -251,6 +253,15 @@ val DownloadNamingRule.optionLabelRes: Int
         DownloadNamingRule.GID_AND_TITLE -> R.string.settings_download_naming_rule_option_gid_title
         DownloadNamingRule.TITLE -> R.string.settings_download_naming_rule_option_title
         DownloadNamingRule.TITLE_AND_GID -> R.string.settings_download_naming_rule_option_title_gid
+        DownloadNamingRule.GID_ONLY -> R.string.settings_download_naming_rule_option_gid_only
+    }
+
+@get:StringRes
+val PageTurnAnimation.segmentLabelRes: Int
+    get() = when (this) {
+        PageTurnAnimation.DEFAULT -> R.string.settings_reading_animation_default
+        PageTurnAnimation.COVER -> R.string.settings_reading_animation_cover
+        PageTurnAnimation.PUSH -> R.string.settings_reading_animation_push
     }
 
 /** Human-readable tail of a persisted SAF tree URI (e.g. `primary:Emaki`). */
@@ -327,6 +338,12 @@ object SettingsSearchEntries {
             category = SettingsCategory.READING,
             titleRes = R.string.settings_reading_page_mode,
             searchText = "翻页 翻页方式 左右 上下 双页 页面 page turning mode",
+        ),
+        SettingsSearchEntry(
+            id = "reading_page_animation",
+            category = SettingsCategory.READING,
+            titleRes = R.string.settings_reading_page_animation,
+            searchText = "翻页动画 动画 默认 覆盖 推入 page turn animation",
         ),
         SettingsSearchEntry(
             id = "reading_scale",
@@ -525,6 +542,12 @@ object SettingsSearchEntries {
             category = SettingsCategory.ABOUT,
             titleRes = R.string.settings_about_version,
             searchText = "版本号 版本 构建信息 version build",
+        ),
+        SettingsSearchEntry(
+            id = "about_check_update",
+            category = SettingsCategory.ABOUT,
+            titleRes = R.string.settings_about_check_update,
+            searchText = "检查更新 更新 新版本 升级 github release update check",
         ),
         SettingsSearchEntry(
             id = "about_licenses",
@@ -738,6 +761,14 @@ sealed interface SettingsNotice {
     data object DiagnosticsExportFailed : SettingsNotice {
         override val isError: Boolean get() = true
     }
+
+    data object UpdateUpToDate : SettingsNotice {
+        override val isError: Boolean get() = false
+    }
+
+    data object UpdateCheckFailed : SettingsNotice {
+        override val isError: Boolean get() = true
+    }
 }
 
 data class SettingsUiState(
@@ -773,6 +804,8 @@ data class SettingsUiState(
     val blockedUploaders: List<String> = emptyList(),
     val blockedUploadersOpen: Boolean = false,
     val diagnosticsExportPayload: String? = null,
+    val updateChecking: Boolean = false,
+    val updateAvailable: AppReleaseInfo? = null,
 )
 
 data class SettingsActions(
@@ -785,6 +818,7 @@ data class SettingsActions(
     val onSetGalleryColumns: (Int) -> Unit = {},
     val onSelectTagDisplayMode: (TagDisplayMode) -> Unit = {},
     val onSetPageTurningMode: (PageTurningMode) -> Unit = {},
+    val onSetPageTurnAnimation: (PageTurnAnimation) -> Unit = {},
     val onSetScaleMode: (PageScaleMode) -> Unit = {},
     val onSetDirection: (ReadingDirection) -> Unit = {},
     val onScrubBrightness: (Int) -> Unit = {},
@@ -864,6 +898,10 @@ data class SettingsActions(
     val onOpenDiagnosticsExport: () -> Unit = {},
     val onDismissDiagnosticsExport: () -> Unit = {},
     val onCopyDiagnosticsExport: () -> Unit = {},
+    // About / updates
+    val onCheckUpdate: () -> Unit = {},
+    val onDismissUpdateAvailable: () -> Unit = {},
+    val onOpenUrl: (String) -> Unit = {},
     // Shared confirm dialog
     val onDismissConfirm: () -> Unit = {},
     val onConfirmAction: () -> Unit = {},

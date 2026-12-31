@@ -260,6 +260,7 @@ class SettingsModelsTest {
         assertEquals(R.string.settings_download_naming_rule_option_gid_title, DownloadNamingRule.GID_AND_TITLE.optionLabelRes)
         assertEquals(R.string.settings_download_naming_rule_option_title, DownloadNamingRule.TITLE.optionLabelRes)
         assertEquals(R.string.settings_download_naming_rule_option_title_gid, DownloadNamingRule.TITLE_AND_GID.optionLabelRes)
+        assertEquals(R.string.settings_download_naming_rule_option_gid_only, DownloadNamingRule.GID_ONLY.optionLabelRes)
     }
 
     @Test

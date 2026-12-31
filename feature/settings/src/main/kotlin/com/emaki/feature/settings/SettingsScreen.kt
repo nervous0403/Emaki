@@ -144,6 +144,15 @@ fun SettingsScreen(
                 StorageMigrationDialogContent(state = dialog, actions = actions)
             }
         }
+        if (state.updateAvailable != null) {
+            SettingsOverlayDialog(expanded = expanded, onDismiss = actions.onDismissUpdateAvailable) {
+                SettingsUpdateAvailableContent(
+                    state = state,
+                    actions = actions,
+                    appVersionName = appVersionName,
+                )
+            }
+        }
         val toast = state.notice?.let { settingsNoticeToastMessage(it) }
         FolioToastHost(
             message = toast,

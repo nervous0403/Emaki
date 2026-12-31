@@ -25,6 +25,7 @@ import com.emaki.domain.settings.ImageSourceChoice
 import com.emaki.domain.settings.NetworkInputRules
 import com.emaki.domain.settings.NetworkSettings
 import com.emaki.domain.settings.PageScaleMode
+import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
 import com.emaki.domain.settings.ProxyMode
 import com.emaki.domain.settings.ReadingDirection
@@ -36,6 +37,8 @@ import com.emaki.domain.settings.SettingsTransferRepository
 import com.emaki.domain.settings.SiteChoice
 import com.emaki.domain.settings.TagDisplayMode
 import com.emaki.domain.settings.ThemeMode
+import com.emaki.domain.update.AppUpdateRepository
+import com.emaki.domain.update.AppVersionRules
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private val migrationRepository: DownloadMigrationRepository,
     private val uploaderBlockRepository: UploaderBlockRepository,
     private val diagnosticsPackageRepository: DiagnosticsPackageRepository,
+    private val updateRepository: AppUpdateRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -159,6 +163,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setPageTurningMode(mode: PageTurningMode) = persist {
         settingsRepository.updateReading { it.copy(pageTurningMode = mode) }
+    }
+
+    fun setPageTurnAnimation(animation: PageTurnAnimation) = persist {
+        settingsRepository.updateReading { it.copy(pageTurnAnimation = animation) }
     }
 
     fun setScaleMode(mode: PageScaleMode) = persist {
@@ -751,6 +759,38 @@ class SettingsViewModel @Inject constructor(
         requestConfirm(SettingsConfirmAction.UNBLOCK_ALL_UPLOADERS)
     }
 
+    // ---- About / update check ----
+
+    fun checkUpdate(currentVersion: String) {
+        if (_uiState.value.updateChecking) return
+        _uiState.update { it.copy(updateChecking = true, notice = null) }
+        viewModelScope.launch {
+            val notice = try {
+                when (val result = updateRepository.checkLatestRelease()) {
+                    is AppResult.Success -> {
+                        val release = result.value
+                        if (AppVersionRules.isNewer(currentVersion, release.version)) {
+                            _uiState.update { it.copy(updateChecking = false, updateAvailable = release) }
+                            return@launch
+                        }
+                        SettingsNotice.UpdateUpToDate
+                    }
+                    is AppResult.Failure -> SettingsNotice.UpdateCheckFailed
+                }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(updateChecking = false) }
+                throw e
+            } catch (_: Exception) {
+                SettingsNotice.UpdateCheckFailed
+            }
+            _uiState.update { it.copy(updateChecking = false, notice = notice) }
+        }
+    }
+
+    fun dismissUpdateAvailable() {
+        _uiState.update { it.copy(updateAvailable = null) }
+    }
+
     // ---- Shared confirm dialog ----
 
     private fun requestConfirm(action: SettingsConfirmAction) {
@@ -897,6 +937,7 @@ class SettingsViewModel @Inject constructor(
             add("general_gallery_title_lines")
             add("general_gallery_columns")
             add("reading_page_mode")
+            add("reading_page_animation")
             add("reading_scale")
             add("reading_direction")
             add("reading_brightness")
@@ -927,6 +968,7 @@ class SettingsViewModel @Inject constructor(
             add("advanced_blocked_uploaders")
             add("advanced_verbose_logging")
             add("about_version")
+            add("about_check_update")
             add("about_licenses")
             add("about_privacy")
         }

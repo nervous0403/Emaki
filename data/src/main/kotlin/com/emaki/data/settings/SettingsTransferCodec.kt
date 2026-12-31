@@ -124,6 +124,7 @@ internal object SettingsTransferCodec {
         put("cacheLimitMb", reading.cacheLimitMb)
         put("autoTurnEnabled", reading.autoTurnEnabled)
         put("autoTurnIntervalSeconds", reading.autoTurnIntervalSeconds)
+        put("pageTurnAnimation", reading.pageTurnAnimation.name)
     }
 
     private fun encodeDownload(download: DownloadSettings): JsonElement = buildJsonObject {
@@ -187,6 +188,7 @@ internal object SettingsTransferCodec {
             cacheLimitMb = obj.intOrDefault("cacheLimitMb", defaults.cacheLimitMb),
             autoTurnEnabled = obj.boolOrDefault("autoTurnEnabled", defaults.autoTurnEnabled),
             autoTurnIntervalSeconds = autoTurnInterval,
+            pageTurnAnimation = obj.enumOrDefault("pageTurnAnimation", defaults.pageTurnAnimation),
         )
     }
 
