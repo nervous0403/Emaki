@@ -318,6 +318,7 @@
     <string name="comments_edited_done">Comment updated</string>
     <string name="comments_action_failed">Action failed: %1$s</string>
     <string name="comments_dismiss_message">Dismiss</string>
+    <string name="comments_image_description">Comment image</string>
 
     <string name="preview_title">Preview</string>
     <string name="preview_kicker">PREVIEW · GALLERY</string>

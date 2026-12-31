@@ -15,6 +15,7 @@ import com.emaki.core.common.result.AppError
 import com.emaki.core.designsystem.theme.EmakiTheme
 import com.emaki.core.designsystem.theme.FolioThemeMode
 import com.emaki.core.testing.FakeGalleryData
+import com.emaki.domain.gallery.GalleryComment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -404,6 +405,57 @@ class GalleryDetailScreenTest {
         composeRule.onAllNodesWithText("已收藏").fetchSemanticsNodes().let { nodes ->
             assertEquals(0, nodes.size)
         }
+    }
+
+    @Test
+    fun commentPreviewRendersHtmlLinksAndImages() {
+        val rich = GalleryComment(
+            id = 7L,
+            user = "chen201918",
+            postedAt = "2026-12-21 22:10",
+            contentHtml = """评论 <a href="https://example.com/g/1">链接</a><br/><img src="https://img.example/x.png">""",
+            contentText = "评论 链接",
+        )
+        setScreen(
+            state = GalleryDetailUiState(
+                gid = 1L,
+                token = "tok1",
+                status = GalleryDetailStatus.Content(
+                    FakeGalleryData.detail(comments = listOf(rich)),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("评论 链接").assertExists()
+        composeRule.onNodeWithTag("comment_image_1", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun commentPreviewGalleryLinkOpensInApp() {
+        var opened: Pair<Long, String>? = null
+        val rich = GalleryComment(
+            id = 8L,
+            user = "reader",
+            postedAt = "2026-12-21 22:10",
+            contentHtml = """<a href="https://exhentai.org/g/4431347/3a4209cd7e/">详情页</a>""",
+            contentText = "详情页",
+        )
+        setScreen(
+            state = GalleryDetailUiState(
+                gid = 1L,
+                token = "tok1",
+                status = GalleryDetailStatus.Content(
+                    FakeGalleryData.detail(comments = listOf(rich)),
+                ),
+            ),
+            actions = GalleryDetailActions(
+                onOpenGalleryLink = { gid, token -> opened = gid to token },
+            ),
+        )
+
+        composeRule.onNodeWithText("详情页").performClick()
+        composeRule.waitForIdle()
+        assertEquals(4431347L to "3a4209cd7e", opened)
     }
 
     @Test

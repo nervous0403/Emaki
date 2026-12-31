@@ -93,7 +93,7 @@ object FakeGalleryData {
             id = index.toLong(),
             user = "user$index",
             postedAt = "2026-12-21 22:10",
-            contentHtml = "<p>评论 $index</p>",
+            contentHtml = "<p>评论内容 $index</p>",
             contentText = "评论内容 $index",
             score = index * 10,
         )

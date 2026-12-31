@@ -76,6 +76,7 @@ data class GalleryCommentsActions(
     val onLogin: () -> Unit = {},
     val onLoginDismiss: () -> Unit = {},
     val onDismissMessage: () -> Unit = {},
+    val onOpenGalleryLink: (Long, String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -498,10 +499,13 @@ private fun CommentRow(
                     )
                 }
             }
-            Text(
-                text = comment.contentText,
+            CommentRichContent(
+                comment = comment,
                 style = FolioTypography.Body.copy(fontSize = 13.5.sp, lineHeight = 20.sp),
                 color = colors.text,
+                imageMaxHeight = 240.dp,
+                onOpenGallery = actions.onOpenGalleryLink,
+                modifier = Modifier.fillMaxWidth(),
             )
             comment.lastEditedAt?.takeIf { it.isNotBlank() }?.let { edited ->
                 Text(

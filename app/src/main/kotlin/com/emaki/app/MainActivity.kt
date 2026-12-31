@@ -226,6 +226,7 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onOpenDownloads = params.onOpenDownloads,
                                     onOpenSearch = params.onOpenSearch,
+                                    onOpenGalleryLink = params.onOpenGalleryLink,
                                 ),
                                 fallbackTitle = params.fallbackTitle,
                                 compact = params.compact,
@@ -240,6 +241,7 @@ class MainActivity : FragmentActivity() {
                                 title = params.title,
                                 onBack = params.onBack,
                                 onLoginRequired = params.onOpenLogin,
+                                onOpenGallery = params.onOpenGalleryLink,
                                 compact = params.compact,
                                 expanded = params.expanded,
                             )

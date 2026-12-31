@@ -74,6 +74,7 @@ data class DetailSlotParams(
     val onOpenLogin: () -> Unit,
     val onOpenDownloads: () -> Unit,
     val onOpenSearch: (String) -> Unit = {},
+    val onOpenGalleryLink: (Long, String) -> Unit = { _, _ -> },
 )
 
 /** Gallery detail destination slot injected by the host. */
@@ -88,6 +89,7 @@ data class CommentsSlotParams(
     val expanded: Boolean,
     val onBack: () -> Unit,
     val onOpenLogin: () -> Unit,
+    val onOpenGalleryLink: (Long, String) -> Unit = { _, _ -> },
 )
 
 /** Comments destination slot injected by the host. */
@@ -540,6 +542,7 @@ private fun EmakiDestinationContent(
                 onOpenLogin = actions.onOpenLogin,
                 onOpenDownloads = actions.onOpenDownloads,
                 onOpenSearch = actions.onOpenSearchTag,
+                onOpenGalleryLink = { gid, token -> actions.onOpenGalleryRef(gid, token, "") },
             ),
         )
         is EmakiNavKey.Search -> slots.search(
@@ -559,6 +562,7 @@ private fun EmakiDestinationContent(
                 expanded = expanded,
                 onBack = actions.onBack,
                 onOpenLogin = actions.onOpenLogin,
+                onOpenGalleryLink = { gid, token -> actions.onOpenGalleryRef(gid, token, "") },
             ),
         )
         is EmakiNavKey.GalleryPreview -> slots.preview(

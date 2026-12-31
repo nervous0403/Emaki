@@ -318,6 +318,7 @@
     <string name="comments_edited_done">評論已更新</string>
     <string name="comments_action_failed">操作失敗：%1$s</string>
     <string name="comments_dismiss_message">關閉提示</string>
+    <string name="comments_image_description">評論圖片</string>
 
     <string name="preview_title">預覽</string>
     <string name="preview_kicker">PREVIEW · GALLERY</string>

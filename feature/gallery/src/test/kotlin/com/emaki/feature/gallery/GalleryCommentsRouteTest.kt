@@ -224,10 +224,51 @@ class GalleryCommentsRouteTest {
         composeRule.onNodeWithText("回复评论").assertExists()
     }
 
+    @Test
+    fun commentRendersLinksAndImagesFromHtml() {
+        val rich = GalleryComment(
+            id = 1L,
+            user = "xyq305077",
+            postedAt = "2026-12-21 22:10",
+            contentHtml = """看这个 <a href="https://example.com/g/1">链接</a><br/><img src="https://img.example/a.png">""",
+            contentText = "看这个 链接",
+        )
+        val repo = FakeGalleryCommentsRepository(
+            onLoad = { _, _ -> AppResult.Success(GalleryCommentsPage(listOf(rich))) },
+        )
+        setRoute(repo)
+
+        waitForText("看这个 链接")
+        composeRule.onNodeWithTag("comment_image_1", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun galleryLinkInCommentIsOpenedInApp() {
+        var opened: Pair<Long, String>? = null
+        val rich = GalleryComment(
+            id = 1L,
+            user = "xyq305077",
+            postedAt = "2026-12-21 22:10",
+            contentHtml = """<a href="https://e-hentai.org/g/4431347/3a4209cd7e/">画廊链接</a>""",
+            contentText = "画廊链接",
+        )
+        val repo = FakeGalleryCommentsRepository(
+            onLoad = { _, _ -> AppResult.Success(GalleryCommentsPage(listOf(rich))) },
+        )
+        setRoute(repo, onOpenGallery = { gid, token -> opened = gid to token })
+
+        waitForText("画廊链接")
+        composeRule.onNodeWithText("画廊链接").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(4431347L to "3a4209cd7e", opened)
+    }
+
     private fun setRoute(
         repo: FakeGalleryCommentsRepository,
         account: FakeAccountRepository = FakeAccountRepository(signedIn = true),
         onLoginRequired: () -> Unit = {},
+        onOpenGallery: (Long, String) -> Unit = { _, _ -> },
         expanded: Boolean = false,
     ) {
         val viewModel = GalleryCommentsViewModel(repo, account)
@@ -240,6 +281,7 @@ class GalleryCommentsRouteTest {
                     title = "画廊 01",
                     onBack = {},
                     onLoginRequired = onLoginRequired,
+                    onOpenGallery = onOpenGallery,
                     compact = !expanded,
                     expanded = expanded,
                 )

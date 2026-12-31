@@ -15,6 +15,7 @@ fun GalleryCommentsRoute(
     title: String,
     onBack: () -> Unit,
     onLoginRequired: () -> Unit,
+    onOpenGallery: (Long, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     compact: Boolean = true,
     expanded: Boolean = false,
@@ -41,6 +42,7 @@ fun GalleryCommentsRoute(
         },
         onLoginDismiss = viewModel::dismissLoginPrompt,
         onDismissMessage = viewModel::dismissMessage,
+        onOpenGalleryLink = onOpenGallery,
     )
     key(gid) {
         GalleryCommentsScreen(

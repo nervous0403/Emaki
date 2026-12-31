@@ -27,6 +27,7 @@ data class GalleryDetailCallbacks(
     val onUploaderBlocked: () -> Unit = {},
     val onOpenDownloads: () -> Unit = {},
     val onOpenSearch: (String) -> Unit = {},
+    val onOpenGalleryLink: (Long, String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -200,6 +201,7 @@ fun GalleryDetailRoute(
             if (query.isNotEmpty()) callbacks.onOpenSearch(query)
         },
         onTagLongPress = viewModel::requestTagDialog,
+        onOpenGalleryLink = callbacks.onOpenGalleryLink,
     )
     key(gid) {
         GalleryDetailScreen(

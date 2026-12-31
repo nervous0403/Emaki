@@ -112,6 +112,7 @@ data class GalleryDetailActions(
     val onOpenUploaderSearch: () -> Unit = {},
     val onOpenTagSearch: (String) -> Unit = {},
     val onTagLongPress: (String, String) -> Unit = { _, _ -> },
+    val onOpenGalleryLink: (Long, String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -993,7 +994,7 @@ private fun DetailCommentsSection(
             )
         } else {
             detail.comments.take(2).forEach { comment ->
-                CommentSummaryItem(comment = comment)
+                CommentSummaryItem(comment = comment, onOpenGallery = actions.onOpenGalleryLink)
             }
         }
     }
@@ -1101,7 +1102,10 @@ private fun PreviewTile(
 }
 
 @Composable
-private fun CommentSummaryItem(comment: GalleryComment) {
+private fun CommentSummaryItem(
+    comment: GalleryComment,
+    onOpenGallery: (Long, String) -> Unit,
+) {
     val colors = FolioTheme.colors
     Row(
         modifier = Modifier
@@ -1136,12 +1140,14 @@ private fun CommentSummaryItem(comment: GalleryComment) {
                     )
                 }
             }
-            Text(
-                text = comment.contentText,
+            CommentRichContent(
+                comment = comment,
                 style = FolioTypography.Body.copy(fontSize = 13.sp, lineHeight = 19.sp),
                 color = colors.textSecondary,
                 maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
+                imageMaxHeight = 140.dp,
+                onOpenGallery = onOpenGallery,
+                modifier = Modifier.fillMaxWidth(),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
