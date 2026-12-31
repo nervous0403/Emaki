@@ -95,8 +95,8 @@ class BookmarksRepositoryImpl(
     override fun observeAll(): Flow<List<Bookmark>> =
         bookmarkDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun get(gid: Long): AppResult<Bookmark?> =
-        storageCall { bookmarkDao.getByGid(gid)?.toDomain() }
+    override suspend fun get(gid: Long, page: Int): AppResult<Bookmark?> =
+        storageCall { bookmarkDao.getByGidAndPage(gid, page)?.toDomain() }
 
     override suspend fun save(bookmark: Bookmark): AppResult<Unit> =
         storageCall {
@@ -104,8 +104,8 @@ class BookmarksRepositoryImpl(
             Unit
         }
 
-    override suspend fun remove(gid: Long): AppResult<Boolean> =
-        storageCall { bookmarkDao.deleteByGid(gid) > 0 }
+    override suspend fun remove(gid: Long, page: Int): AppResult<Boolean> =
+        storageCall { bookmarkDao.deleteByGidAndPage(gid, page) > 0 }
 
     override suspend fun clear(): AppResult<Unit> =
         storageCall { bookmarkDao.clear() }

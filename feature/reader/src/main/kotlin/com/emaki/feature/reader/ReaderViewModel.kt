@@ -15,6 +15,8 @@ import com.emaki.domain.gallery.GalleryCategory
 import com.emaki.domain.gallery.GalleryDetail
 import com.emaki.domain.gallery.GalleryRepository
 import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
+import com.emaki.domain.library.BookmarkRules
 import com.emaki.domain.library.BookmarksRepository
 import com.emaki.domain.library.HistoryRepository
 import com.emaki.domain.library.ReadingProgress
@@ -99,6 +101,7 @@ class ReaderViewModel @Inject constructor(
     private var galleryRef: ReaderGalleryRef? = null
     private var entryStartIndex: Int? = null
     private var galleryMeta: GalleryDetail? = null
+    private var allBookmarks: List<Bookmark> = emptyList()
     private var viewportPx: Pair<Int, Int>? = null
     private var viewportDp: Pair<Int, Int>? = null
     private var targetSize: PageTargetSize? = null
@@ -148,8 +151,11 @@ class ReaderViewModel @Inject constructor(
         }
         viewModelScope.launch {
             bookmarksRepository.observeAll().collect { bookmarks ->
+                allBookmarks = bookmarks
                 val gid = _uiState.value.gid
-                _uiState.update { it.copy(bookmarked = bookmarks.any { bookmark -> bookmark.gid == gid }) }
+                _uiState.update {
+                    it.copy(bookmarks = bookmarks.filter { bookmark -> bookmark.gid == gid })
+                }
             }
         }
         // Auto page turn: restarts the countdown whenever the page is ready and the reader is
@@ -214,6 +220,7 @@ class ReaderViewModel @Inject constructor(
                     title = state.title.ifBlank { title },
                     hudVisible = true,
                     overlay = null,
+                    bookmarkDraft = null,
                     foreground = true,
                     animationPaused = false,
                 )
@@ -245,6 +252,7 @@ class ReaderViewModel @Inject constructor(
                 token = cleanToken,
                 title = title,
                 reading = it.reading,
+                bookmarks = allBookmarks.filter { bookmark -> bookmark.gid == gid },
                 hudVisible = true,
                 spreadFallback = spreadFallback,
             )
@@ -276,6 +284,7 @@ class ReaderViewModel @Inject constructor(
                 secondaryPageState = null,
                 currentIndex = 0,
                 overlay = null,
+                bookmarkDraft = null,
                 notice = null,
                 guideVisible = false,
                 offlineInfo = null,
@@ -893,7 +902,12 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun dismissOverlay() {
-        _uiState.update { it.copy(overlay = null) }
+        _uiState.update { state ->
+            state.copy(
+                overlay = null,
+                bookmarkDraft = if (state.overlay == ReaderOverlay.BOOKMARK_EDITOR) null else state.bookmarkDraft,
+            )
+        }
     }
 
     fun dismissGuide() {
@@ -919,40 +933,40 @@ class ReaderViewModel @Inject constructor(
 
     fun toggleBookmark() {
         val state = _uiState.value
-        if (state.gid <= 0 || state.bookmarkBusy) return
-        val removing = state.bookmarked
+        if (state.gid <= 0 || state.bookmarkBusy || !state.hasPages) return
+        val page = state.currentPageNumber
+        if (page <= 0) return
+        val removing = state.currentBookmark != null
         _uiState.update { it.copy(bookmarkBusy = true, notice = null) }
         viewModelScope.launch {
-            val result: AppResult<*> = if (removing) {
-                bookmarksRepository.remove(state.gid)
+            val created = if (removing) {
+                null
             } else {
                 val now = clock.nowEpochMillis()
-                val meta = galleryMeta
-                bookmarksRepository.save(
-                    Bookmark(
-                        gid = state.gid,
-                        token = state.token,
-                        title = meta?.title ?: state.title.takeIf { it.isNotBlank() },
-                        titleJpn = meta?.titleJpn,
-                        category = meta?.category ?: GalleryCategory.UNKNOWN,
-                        uploader = meta?.uploader,
-                        postedAt = meta?.postedAt,
-                        thumbUrl = meta?.thumbUrl,
-                        rating = meta?.rating,
-                        language = meta?.language,
-                        page = state.currentPageNumber,
-                        note = null,
-                        createdAt = now,
-                        updatedAt = now,
-                    ),
+                bookmarkForPage(
+                    state = state,
+                    page = page,
+                    color = BookmarkColor.Default,
+                    note = null,
+                    createdAt = now,
+                    updatedAt = now,
                 )
+            }
+            val result: AppResult<*> = if (created != null) {
+                bookmarksRepository.save(created)
+            } else {
+                bookmarksRepository.remove(state.gid, page)
             }
             if (_uiState.value.gid != state.gid) return@launch
             when (result) {
-                is AppResult.Success -> _uiState.update {
-                    it.copy(
+                is AppResult.Success -> _uiState.update { current ->
+                    val bookmarks = current.bookmarks
+                        .filterNot { it.page == page }
+                        .let { rest -> if (created != null) rest + created else rest }
+                        .sortedBy { it.page }
+                    current.copy(
                         bookmarkBusy = false,
-                        bookmarked = !removing,
+                        bookmarks = bookmarks,
                         notice = if (removing) ReaderNotice.BookmarkRemoved else ReaderNotice.Bookmarked,
                     )
                 }
@@ -964,6 +978,124 @@ class ReaderViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun openBookmarkEditor() {
+        val state = _uiState.value
+        if (state.gid <= 0 || state.bookmarkBusy || !state.hasPages) return
+        val page = state.currentPageNumber
+        val existing = state.currentBookmark
+        val draft = if (existing != null) {
+            ReaderBookmarkDraft(
+                page = existing.page,
+                color = existing.color,
+                note = existing.note.orEmpty(),
+                isNew = false,
+            )
+        } else {
+            ReaderBookmarkDraft(
+                page = page,
+                color = BookmarkColor.Default,
+                note = "",
+                isNew = true,
+            )
+        }
+        _uiState.update {
+            it.copy(
+                overlay = ReaderOverlay.BOOKMARK_EDITOR,
+                bookmarkDraft = draft,
+                notice = null,
+            )
+        }
+    }
+
+    fun updateBookmarkDraftColor(color: BookmarkColor) {
+        _uiState.update { state ->
+            val draft = state.bookmarkDraft ?: return@update state
+            state.copy(bookmarkDraft = draft.copy(color = color, error = null))
+        }
+    }
+
+    fun updateBookmarkDraftNote(note: String) {
+        _uiState.update { state ->
+            val draft = state.bookmarkDraft ?: return@update state
+            state.copy(
+                bookmarkDraft = draft.copy(
+                    note = note.take(BookmarkRules.MAX_NOTE_LENGTH),
+                    error = null,
+                ),
+            )
+        }
+    }
+
+    fun saveBookmarkDraft() {
+        val state = _uiState.value
+        val draft = state.bookmarkDraft ?: return
+        if (state.gid <= 0 || draft.saving) return
+        _uiState.update { it.copy(bookmarkDraft = draft.copy(saving = true, error = null)) }
+        viewModelScope.launch {
+            val now = clock.nowEpochMillis()
+            val existing = state.bookmarks.firstOrNull { it.page == draft.page }
+            val bookmark = bookmarkForPage(
+                state = state,
+                page = draft.page,
+                color = draft.color,
+                note = BookmarkRules.normalizeNote(draft.note),
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = now,
+                existing = existing,
+            )
+            when (val result = bookmarksRepository.save(bookmark)) {
+                is AppResult.Success -> {
+                    if (_uiState.value.gid != state.gid) return@launch
+                    _uiState.update { current ->
+                        current.copy(
+                            overlay = if (current.overlay == ReaderOverlay.BOOKMARK_EDITOR) null else current.overlay,
+                            bookmarkDraft = null,
+                            bookmarks = (current.bookmarks.filterNot { it.page == bookmark.page } + bookmark)
+                                .sortedBy { it.page },
+                            notice = if (existing == null) ReaderNotice.Bookmarked else ReaderNotice.BookmarkUpdated,
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    if (_uiState.value.gid != state.gid) return@launch
+                    _uiState.update { current ->
+                        val currentDraft = current.bookmarkDraft ?: return@update current
+                        current.copy(bookmarkDraft = currentDraft.copy(saving = false, error = result.error))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun bookmarkForPage(
+        state: ReaderUiState,
+        page: Int,
+        color: BookmarkColor,
+        note: String?,
+        createdAt: Long,
+        updatedAt: Long,
+        existing: Bookmark? = null,
+    ): Bookmark {
+        val meta = galleryMeta
+        return Bookmark(
+            gid = state.gid,
+            token = existing?.token ?: state.token,
+            title = existing?.title ?: meta?.title ?: state.title.takeIf { it.isNotBlank() },
+            titleJpn = existing?.titleJpn ?: meta?.titleJpn,
+            category = existing?.category ?: meta?.category ?: GalleryCategory.UNKNOWN,
+            uploader = existing?.uploader ?: meta?.uploader,
+            postedAt = existing?.postedAt ?: meta?.postedAt,
+            thumbUrl = existing?.thumbUrl ?: meta?.thumbUrl,
+            rating = existing?.rating ?: meta?.rating,
+            language = existing?.language ?: meta?.language,
+            page = page,
+            color = color,
+            note = note,
+            createdAt = createdAt,
+            updatedAt = updatedAt,
+        )
     }
 
     fun dismissNotice() {

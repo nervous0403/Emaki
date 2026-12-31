@@ -240,7 +240,7 @@ data class BookmarksUiState(
 
 data class BookmarksActions(
     val onOpenReader: (Long, String, String, Int?) -> Unit = { _, _, _, _ -> },
-    val onRemove: (Long) -> Unit = {},
+    val onRemove: (Long, Int) -> Unit = { _, _ -> },
     val onOpenClearConfirm: () -> Unit = {},
     val onDismissClearConfirm: () -> Unit = {},
     val onConfirmClear: () -> Unit = {},

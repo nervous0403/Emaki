@@ -253,7 +253,8 @@ class BackupRepositoryImplTest {
         val history = db.historyDao().observeAll().first()
         assertEquals(2001L, history.single().gid)
         assertEquals(5, history.single().readPage)
-        assertEquals("later", db.bookmarkDao().getByGid(2002L)?.note)
+        assertEquals("later", db.bookmarkDao().getByGidAndPage(2002L, 3)?.note)
+        assertEquals("PRIMARY", db.bookmarkDao().getByGidAndPage(2002L, 3)?.color)
         assertEquals(listOf(0, 3), db.favoriteDao().getFolders().map { it.folderIndex })
         val gallery = db.favoriteDao().getByGidAndToken(3001L, "tok-f")
         assertNotNull(gallery)
@@ -395,7 +396,7 @@ class BackupRepositoryImplTest {
             HistoryEntryEntity(gid = 9999L, title = "Only local", readPage = 2, lastReadAt = 6_000L),
         )
         db.bookmarkDao().upsert(
-            BookmarkEntity(gid = 2002L, title = "Locally edited bookmark", page = 9, createdAt = 1L, updatedAt = 2L),
+            BookmarkEntity(gid = 2002L, title = "Locally edited bookmark", page = 3, createdAt = 1L, updatedAt = 2L),
         )
 
         val outcome = (repo.importBackup(payload) as AppResult.Success).value
@@ -413,8 +414,9 @@ class BackupRepositoryImplTest {
         assertEquals("History gallery", historyByGid.getValue(2001L).title)
         assertEquals(5, historyByGid.getValue(2001L).readPage)
         assertNotNull("local-only rows stay", historyByGid[9999L])
-        assertEquals("Bookmarked gallery", db.bookmarkDao().getByGid(2002L)!!.title)
-        assertEquals(3, db.bookmarkDao().getByGid(2002L)!!.page)
+        assertEquals("Bookmarked gallery", db.bookmarkDao().getByGidAndPage(2002L, 3)!!.title)
+        assertEquals(3, db.bookmarkDao().getByGidAndPage(2002L, 3)!!.page)
+        assertEquals(1, db.bookmarkDao().observeCount().first())
     }
 
     @Test

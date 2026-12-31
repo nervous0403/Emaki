@@ -9,6 +9,7 @@ import com.emaki.data.inMemoryDatabase
 import com.emaki.data.successOrThrow
 import com.emaki.domain.gallery.GalleryCategory
 import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.library.HistoryEntry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -110,16 +111,22 @@ class LocalLibraryRepositoriesTest {
         )
         bookmarksRepository.save(bookmark).successOrThrow()
 
-        assertEquals(bookmark, bookmarksRepository.get(2002L).successOrThrow())
+        assertEquals(bookmark, bookmarksRepository.get(2002L, 7).successOrThrow())
         val recreated = BookmarksRepositoryImpl(db.bookmarkDao())
         assertEquals(listOf(bookmark), recreated.observeAll().first())
 
-        val updated = bookmark.copy(page = 10, note = "updated", updatedAt = 2_000L)
+        val updated = bookmark.copy(note = "updated", color = BookmarkColor.PLUM, updatedAt = 2_000L)
         recreated.save(updated).successOrThrow()
-        assertEquals(updated, recreated.get(2002L).successOrThrow())
+        assertEquals(updated, recreated.get(2002L, 7).successOrThrow())
 
-        assertTrue(recreated.remove(2002L).successOrThrow())
-        assertEquals(false, recreated.remove(2002L).successOrThrow())
+        val secondPage = bookmark.copy(page = 9, note = "page two", createdAt = 2_000L, updatedAt = 2_000L)
+        recreated.save(secondPage).successOrThrow()
+        assertEquals(listOf(7, 9), recreated.observeAll().first().map { it.page }.sorted())
+        assertTrue(recreated.remove(2002L, 7).successOrThrow())
+        assertEquals(listOf(secondPage), recreated.observeAll().first())
+        assertEquals(false, recreated.remove(2002L, 7).successOrThrow())
+        assertTrue(recreated.remove(2002L, 9).successOrThrow())
+        assertTrue(recreated.observeAll().first().isEmpty())
 
         recreated.save(bookmark).successOrThrow()
         recreated.clear().successOrThrow()

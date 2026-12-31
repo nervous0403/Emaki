@@ -93,7 +93,8 @@ class GalleryDetailViewModel @Inject constructor(
         }
         viewModelScope.launch {
             bookmarksRepository.observeAll().collect { bookmarks ->
-                bookmarkedGids = bookmarks.mapTo(HashSet()) { it.gid }
+                // The detail button mirrors the page-1 bookmark; other page bookmarks stay untouched.
+                bookmarkedGids = bookmarks.filter { it.page == 1 }.mapTo(HashSet()) { it.gid }
                 _uiState.update { it.copy(bookmarked = it.gid in bookmarkedGids) }
             }
         }
@@ -549,7 +550,7 @@ class GalleryDetailViewModel @Inject constructor(
         _uiState.update { it.copy(isSubmitting = true, actionMessage = null) }
         viewModelScope.launch {
             val result: AppResult<*> = if (removing) {
-                bookmarksRepository.remove(detail.gid)
+                bookmarksRepository.remove(detail.gid, 1)
             } else {
                 val now = clock.nowEpochMillis()
                 bookmarksRepository.save(
@@ -564,7 +565,7 @@ class GalleryDetailViewModel @Inject constructor(
                         thumbUrl = detail.thumbUrl,
                         rating = detail.rating,
                         language = detail.language,
-                        page = 0,
+                        page = 1,
                         note = null,
                         createdAt = now,
                         updatedAt = now,

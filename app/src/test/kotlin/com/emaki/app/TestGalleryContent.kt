@@ -52,6 +52,7 @@ import com.emaki.domain.gallery.GalleryDetail
 import com.emaki.domain.gallery.GalleryMarkers
 import com.emaki.domain.gallery.GallerySummary
 import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.library.FavoriteFolder
 import com.emaki.domain.library.HistoryDateGroup
 import com.emaki.domain.library.HistoryEntry
@@ -495,18 +496,23 @@ internal fun staticBookmarksState(): BookmarksUiState = BookmarksUiState(
             title = "雨后的城市与猫",
             category = GalleryCategory.MANGA,
             uploader = "@kaze",
-            note = "读到 18 页",
+            page = 12,
+            color = BookmarkColor.PRIMARY,
+            note = "读到 12 页的关键场景",
             createdAt = 1_766_000_000_000L,
             updatedAt = 1_766_000_000_000L,
         ),
         Bookmark(
-            gid = 4L,
-            token = "tok4",
-            title = "星屑收集册",
-            category = GalleryCategory.NON_H,
-            uploader = "@sora",
-            createdAt = 1_765_900_000_000L,
-            updatedAt = 1_765_900_000_000L,
+            gid = 2L,
+            token = "tok2",
+            title = "雨后的城市与猫",
+            category = GalleryCategory.MANGA,
+            uploader = "@kaze",
+            page = 18,
+            color = BookmarkColor.PINE,
+            note = null,
+            createdAt = 1_765_999_000_000L,
+            updatedAt = 1_765_999_000_000L,
         ),
     ),
 )

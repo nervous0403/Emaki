@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onRoot
 import com.emaki.core.common.result.AppError
 import com.emaki.core.designsystem.theme.EmakiTheme
 import com.emaki.core.designsystem.theme.FolioThemeMode
+import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.AnimatedPageHandle
 import com.emaki.domain.reader.PageLoadOrigin
 import com.emaki.domain.reader.ReaderOfflineInfo
@@ -128,7 +130,21 @@ class ReaderScreenshotTest {
                 origin = PageLoadOrigin.DISK,
             ),
             reading = reading,
-            bookmarked = bookmarked,
+            bookmarks = if (bookmarked) {
+                listOf(
+                    Bookmark(
+                        gid = 1L,
+                        token = "tok1",
+                        title = "月下的图书馆",
+                        page = currentIndex + 1,
+                        color = BookmarkColor.PRIMARY,
+                        createdAt = 1L,
+                        updatedAt = 1L,
+                    ),
+                )
+            } else {
+                emptyList()
+            },
             hudVisible = hudVisible,
             overlay = overlay,
             guideVisible = guideVisible,

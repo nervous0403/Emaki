@@ -27,17 +27,17 @@ class BookmarksViewModel @Inject constructor(
         }
     }
 
-    fun remove(gid: Long) {
+    fun remove(gid: Long, page: Int) {
         val state = _uiState.value
         if (state.mutating) return
-        if (state.items.none { it.gid == gid }) return
+        if (state.items.none { it.gid == gid && it.page == page }) return
         _uiState.update { it.copy(mutating = true) }
         viewModelScope.launch {
-            when (val result = bookmarksRepository.remove(gid)) {
+            when (val result = bookmarksRepository.remove(gid, page)) {
                 is AppResult.Success -> _uiState.update { current ->
                     current.copy(
                         mutating = false,
-                        items = current.items.filterNot { it.gid == gid },
+                        items = current.items.filterNot { it.gid == gid && it.page == page },
                         notice = BookmarksNotice.Removed,
                     )
                 }

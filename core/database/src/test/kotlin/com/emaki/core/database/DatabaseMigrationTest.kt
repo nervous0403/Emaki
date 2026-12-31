@@ -252,6 +252,45 @@ class DatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration4To5RebuildsBookmarksPerPageWithColor() {
+        val dbName = newDbName("migrate-4-5")
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO bookmarks " +
+                    "(gid, token, title, title_jpn, category, uploader, posted_at, thumb_url, rating, " +
+                    "language, page, note, created_at, updated_at) " +
+                    "VALUES (2002, 'tok', 'Gallery bookmark', NULL, 'MANGA', '@a', '2026-01-01', NULL, 4.5, " +
+                    "'chinese', 0, 'legacy note', 10, 20), " +
+                    "(2003, 'tok2', 'Page bookmark', NULL, 'DOUJINSHI', NULL, NULL, NULL, NULL, NULL, 7, NULL, 30, 40)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            5,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query(
+                "SELECT gid, page, title, note, color, created_at, updated_at FROM bookmarks ORDER BY gid",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(2002L, cursor.getLong(0))
+                assertEquals(1, cursor.getInt(1))
+                assertEquals("Gallery bookmark", cursor.getString(2))
+                assertEquals("legacy note", cursor.getString(3))
+                assertEquals("PRIMARY", cursor.getString(4))
+                assertEquals(10L, cursor.getLong(5))
+                assertEquals(20L, cursor.getLong(6))
+                assertTrue(cursor.moveToNext())
+                assertEquals(2003L, cursor.getLong(0))
+                assertEquals(7, cursor.getInt(1))
+                assertEquals("PRIMARY", cursor.getString(4))
+            }
+        }
+    }
+
     private companion object {
         val EXPECTED_TABLES = setOf(
             "gallery_summaries",

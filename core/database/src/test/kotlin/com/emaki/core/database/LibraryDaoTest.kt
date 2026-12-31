@@ -162,21 +162,34 @@ class LibraryDaoTest {
     }
 
     @Test
-    fun bookmarksReplaceByGidAndClear() = runBlocking {
+    fun bookmarksKeyByGidAndPageAndClear() = runBlocking {
         val dao = db.bookmarkDao()
         dao.upsert(BookmarkEntity(gid = 1L, title = "A", page = 4, createdAt = 10L, updatedAt = 10L))
-        dao.upsert(BookmarkEntity(gid = 2L, title = "B", page = 0, createdAt = 20L, updatedAt = 20L))
-        assertEquals(listOf(2L, 1L), dao.observeAll().first().map { it.gid })
-        assertEquals(2, dao.observeCount().first())
+        dao.upsert(BookmarkEntity(gid = 2L, title = "B", page = 1, createdAt = 20L, updatedAt = 20L))
+        dao.upsert(BookmarkEntity(gid = 1L, title = "A2", page = 8, createdAt = 11L, updatedAt = 11L))
+        assertEquals(listOf(2L to 1, 1L to 8, 1L to 4), dao.observeAll().first().map { it.gid to it.page })
+        assertEquals(3, dao.observeCount().first())
+        assertEquals(listOf(4, 8), dao.observeByGid(1L).first().map { it.page })
 
-        dao.upsert(BookmarkEntity(gid = 1L, title = "A2", page = 8, createdAt = 10L, updatedAt = 30L))
-        val updated = dao.getByGid(1L)
-        assertEquals("A2", updated?.title)
-        assertEquals(8, updated?.page)
-        assertEquals(2, dao.observeAll().first().size)
+        dao.upsert(
+            BookmarkEntity(
+                gid = 1L,
+                title = "A2 edited",
+                page = 8,
+                color = "PLUM",
+                createdAt = 11L,
+                updatedAt = 30L,
+            ),
+        )
+        val updated = dao.getByGidAndPage(1L, 8)
+        assertEquals("A2 edited", updated?.title)
+        assertEquals("PLUM", updated?.color)
+        assertEquals(3, dao.observeAll().first().size)
 
+        assertEquals(1, dao.deleteByGidAndPage(1L, 4))
+        assertNull(dao.getByGidAndPage(1L, 4))
         assertEquals(1, dao.deleteByGid(1L))
-        assertNull(dao.getByGid(1L))
+        assertTrue(dao.observeAll().first().single().gid == 2L)
         dao.clear()
         assertTrue(dao.observeAll().first().isEmpty())
     }

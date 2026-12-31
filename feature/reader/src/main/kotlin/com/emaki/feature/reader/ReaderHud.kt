@@ -2,8 +2,10 @@ package com.emaki.feature.reader
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +69,13 @@ import com.emaki.core.designsystem.components.FOLIO_TOAST_AUTO_DISMISS_MILLIS
 import com.emaki.core.designsystem.components.FolioButton
 import com.emaki.core.designsystem.components.FolioSlider
 import com.emaki.core.designsystem.icons.FolioIcons
+import com.emaki.core.designsystem.theme.FolioColors
 import com.emaki.core.designsystem.theme.FolioShapes
 import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTouchTarget
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.hairlineBorder
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.ReaderOfflineInfo
 import kotlinx.coroutines.delay
 import kotlin.math.max
@@ -253,7 +257,9 @@ internal fun BoxScope.ReaderHudTop(
                 if (state.bookmarked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add,
             ),
             onClick = actions.onToggleBookmark,
+            onLongClick = actions.onEditBookmark,
             active = state.bookmarked,
+            activeTint = state.currentBookmark?.color?.let { bookmarkColor(it, FolioTheme.colors) },
             enabled = !state.bookmarkBusy,
             modifier = Modifier.testTag("reader_bookmark"),
         )
@@ -281,26 +287,40 @@ private fun readerIndicatorText(state: ReaderUiState): String {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReaderHudCircle(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     active: Boolean = false,
+    activeTint: Color? = null,
     enabled: Boolean = true,
 ) {
     val colors = FolioTheme.colors
+    val tint = activeTint ?: colors.primary
+    val activeContainer = if (activeTint != null && tint != colors.primary) {
+        tint.copy(alpha = 0.16f)
+    } else {
+        colors.primarySoft
+    }
     Box(
         modifier = modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(if (active) colors.primarySoft else colors.glass)
+            .background(if (active) activeContainer else colors.glass)
             .hairlineBorder(
-                if (active) colors.primary.copy(alpha = 0.4f) else colors.glassBorder,
+                if (active) tint.copy(alpha = 0.4f) else colors.glassBorder,
                 CircleShape,
             )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -308,12 +328,20 @@ private fun ReaderHudCircle(
             contentDescription = contentDescription,
             tint = when {
                 !enabled -> colors.textSecondary.copy(alpha = 0.4f)
-                active -> colors.primary
+                active -> tint
                 else -> colors.text
             },
             modifier = Modifier.size(19.dp),
         )
     }
+}
+
+internal fun bookmarkColor(color: BookmarkColor, colors: FolioColors): Color = when (color) {
+    BookmarkColor.PRIMARY -> colors.primary
+    BookmarkColor.AMBER -> colors.star
+    BookmarkColor.PINE -> colors.pine
+    BookmarkColor.SLATE -> colors.slate
+    BookmarkColor.PLUM -> colors.plum
 }
 
 @Composable
@@ -583,6 +611,7 @@ internal fun BoxScope.ReaderNoticePill(
     val text = when (notice) {
         ReaderNotice.Bookmarked -> stringResource(R.string.reader_bookmarked)
         ReaderNotice.BookmarkRemoved -> stringResource(R.string.reader_bookmark_removed)
+        ReaderNotice.BookmarkUpdated -> stringResource(R.string.reader_bookmark_updated)
         is ReaderNotice.ActionFailed -> stringResource(
             R.string.reader_action_failed,
             stringResource(notice.error.readerMessageRes()),

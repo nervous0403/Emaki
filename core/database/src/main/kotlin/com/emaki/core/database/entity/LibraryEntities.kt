@@ -29,15 +29,17 @@ data class HistoryEntryEntity(
     @ColumnInfo(name = "last_read_at") val lastReadAt: Long,
 )
 
-/** User-data table: local reading bookmarks (one entry per gallery, remembers the page). */
+/** User-data table: per-page local reading bookmarks keyed by `(gid, 1-based page)`. */
 @Entity(
     tableName = "bookmarks",
+    primaryKeys = ["gid", "page"],
     indices = [
         Index(value = ["created_at"], name = "index_bookmarks_created_at"),
     ],
 )
 data class BookmarkEntity(
-    @PrimaryKey val gid: Long,
+    val gid: Long,
+    val page: Int = 1,
     val token: String? = null,
     val title: String? = null,
     @ColumnInfo(name = "title_jpn") val titleJpn: String? = null,
@@ -47,8 +49,8 @@ data class BookmarkEntity(
     @ColumnInfo(name = "thumb_url") val thumbUrl: String? = null,
     val rating: Double? = null,
     val language: String? = null,
-    val page: Int = 0,
     val note: String? = null,
+    val color: String = "PRIMARY",
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )

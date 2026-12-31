@@ -103,7 +103,7 @@ abstract class EmakiDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "emaki.db"
-        const val VERSION = 4
+        const val VERSION = 5
 
         /**
          * Production builder: WAL journal mode and no destructive migration fallback.

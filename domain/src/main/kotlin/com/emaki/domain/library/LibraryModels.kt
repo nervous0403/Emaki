@@ -94,6 +94,32 @@ data class ReadingProgress(
         get() = if (totalPages <= 0) 0f else normalizedReadPage.toFloat() / totalPages
 }
 
+/** Per-page local bookmark colors; stored by enum name in Room and backups. */
+enum class BookmarkColor {
+    PRIMARY,
+    AMBER,
+    PINE,
+    SLATE,
+    PLUM,
+    ;
+
+    companion object {
+        val Default = PRIMARY
+
+        fun fromStorage(raw: String?): BookmarkColor =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: Default
+    }
+}
+
+object BookmarkRules {
+    const val MAX_NOTE_LENGTH = 200
+
+    /** Trims the note and turns blank input into `null` (no note). */
+    fun normalizeNote(raw: String?): String? =
+        raw?.trim()?.take(MAX_NOTE_LENGTH)?.takeIf { it.isNotEmpty() }
+}
+
+/** Local page bookmark; [page] is 1-based and `(gid, page)` identifies one bookmark. */
 data class Bookmark(
     val gid: Long,
     val token: String? = null,
@@ -105,7 +131,8 @@ data class Bookmark(
     val thumbUrl: String? = null,
     val rating: Double? = null,
     val language: String? = null,
-    val page: Int = 0,
+    val page: Int = 1,
+    val color: BookmarkColor = BookmarkColor.Default,
     val note: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
@@ -228,11 +255,11 @@ interface ReadingProgressRecorder {
 interface BookmarksRepository {
     fun observeAll(): Flow<List<Bookmark>>
 
-    suspend fun get(gid: Long): AppResult<Bookmark?>
+    suspend fun get(gid: Long, page: Int): AppResult<Bookmark?>
 
     suspend fun save(bookmark: Bookmark): AppResult<Unit>
 
-    suspend fun remove(gid: Long): AppResult<Boolean>
+    suspend fun remove(gid: Long, page: Int): AppResult<Boolean>
 
     suspend fun clear(): AppResult<Unit>
 }

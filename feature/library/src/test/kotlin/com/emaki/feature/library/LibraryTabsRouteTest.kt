@@ -85,15 +85,20 @@ class LibraryTabsRouteTest {
         lastReadAt = lastReadAt,
     )
 
-    private fun bookmark(gid: Long, title: String = "书签 $gid", page: Int = 0) = Bookmark(
+    private fun bookmark(
+        gid: Long,
+        title: String = "书签 $gid",
+        page: Int = 1,
+        createdAt: Long = gid * 1_000L,
+    ) = Bookmark(
         gid = gid,
         token = "tok$gid",
         title = title,
         category = GalleryCategory.MANGA,
         uploader = "@uploader$gid",
         page = page,
-        createdAt = gid * 1_000L,
-        updatedAt = gid * 1_000L,
+        createdAt = createdAt,
+        updatedAt = createdAt,
     )
 
     private fun historyRepo(vararg entries: HistoryEntry): FakeHistoryRepository =
@@ -162,7 +167,8 @@ class LibraryTabsRouteTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("library_tab_bookmarks").assertIsSelected()
         composeRule.onNodeWithTag("bookmarks_screen").assertExists()
-        composeRule.onNodeWithTag("bookmark_row_7").assertExists()
+        composeRule.onNodeWithTag("bookmark_group_7").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_7_1").assertExists()
 
         composeRule.onNodeWithTag("library_tab_favorites").performClick()
         composeRule.waitForIdle()
@@ -317,14 +323,14 @@ class LibraryTabsRouteTest {
         val harness = setRoute(bookmarksRepo = bookmarksRepo)
         composeRule.onNodeWithTag("library_tab_bookmarks").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bookmark_row_7").assertExists()
-        composeRule.onNodeWithTag("bookmark_row_8").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_7_1").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_8_1").assertExists()
         composeRule.onNodeWithText("夏日的信").assertExists()
 
-        composeRule.onNodeWithTag("bookmark_remove_7").performClick()
+        composeRule.onNodeWithTag("bookmark_remove_7_1").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bookmark_row_7").assertDoesNotExist()
-        composeRule.onNodeWithTag("bookmark_row_8").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_7_1").assertDoesNotExist()
+        composeRule.onNodeWithTag("bookmark_row_8_1").assertExists()
         composeRule.onNodeWithText("已移除书签").assertExists()
         assertEquals(listOf(8L), harness.bookmarks.uiState.value.items.map { it.gid })
         assertEquals(listOf(8L), bookmarksRepo.saved.map { it.gid })
@@ -334,7 +340,7 @@ class LibraryTabsRouteTest {
         composeRule.onNodeWithTag("bookmarks_clear_dialog").assertExists()
         composeRule.onNodeWithTag("bookmarks_clear_cancel").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bookmark_row_8").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_8_1").assertExists()
 
         composeRule.onNodeWithTag("bookmarks_clear").performClick()
         composeRule.waitForIdle()
@@ -348,11 +354,52 @@ class LibraryTabsRouteTest {
     }
 
     @Test
+    fun bookmarksAreGroupedByGalleryWithPageRowsAndOpenReader() {
+        val bookmarksRepo = FakeBookmarksRepository().apply {
+            items.value = listOf(
+                bookmark(7L, title = "雨夜列车", page = 12, createdAt = 1_000L),
+                bookmark(7L, title = "雨夜列车", page = 3, createdAt = 2_000L),
+                bookmark(8L, title = "夏日的信", page = 1, createdAt = 3_000L),
+            )
+        }
+        val openedReader = mutableListOf<List<Any?>>()
+        setRoute(
+            bookmarksRepo = bookmarksRepo,
+            onOpenReader = { gid, token, title, page ->
+                openedReader += listOf(gid, token, title, page)
+            },
+        )
+        composeRule.onNodeWithTag("library_tab_bookmarks").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("bookmark_group_7").assertExists()
+        composeRule.onNodeWithTag("bookmark_group_8").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_7_3").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_7_12").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_8_1").assertExists()
+        composeRule.onNodeWithText("雨夜列车").assertExists()
+        composeRule.onNodeWithText("2 个书签").assertExists()
+        val page3 = composeRule.onNodeWithTag("bookmark_row_7_3").fetchSemanticsNode().boundsInRoot
+        val page12 = composeRule.onNodeWithTag("bookmark_row_7_12").fetchSemanticsNode().boundsInRoot
+        assertTrue("bookmarks inside a gallery should be ordered by page", page3.bottom <= page12.top + 1f)
+
+        composeRule.onNodeWithTag("bookmark_row_7_12").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(listOf(7L, "tok7", "雨夜列车", 12)), openedReader)
+
+        composeRule.onNodeWithTag("bookmark_remove_7_3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bookmark_row_7_3").assertDoesNotExist()
+        composeRule.onNodeWithTag("bookmark_row_7_12").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_8_1").assertExists()
+    }
+
+    @Test
     fun bookmarkRowOpensReaderAtBookmarkedPageInsteadOfDetail() {
         val bookmarksRepo = FakeBookmarksRepository().apply {
             items.value = listOf(
                 bookmark(7L, title = "雨夜列车", page = 12),
-                bookmark(8L, title = "夏日的信", page = 0),
+                bookmark(8L, title = "夏日的信", page = 1),
             )
         }
         var openedDetail: Triple<Long, String, String>? = null
@@ -367,15 +414,15 @@ class LibraryTabsRouteTest {
         composeRule.onNodeWithTag("library_tab_bookmarks").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("bookmark_row_7").performClick()
+        composeRule.onNodeWithTag("bookmark_row_7_12").performClick()
         composeRule.waitForIdle()
         assertNull(openedDetail)
         assertEquals(listOf(listOf(7L, "tok7", "雨夜列车", 12)), openedReader)
 
-        composeRule.onNodeWithTag("bookmark_row_8").performClick()
+        composeRule.onNodeWithTag("bookmark_row_8_1").performClick()
         composeRule.waitForIdle()
         assertNull(openedDetail)
-        assertEquals(listOf(8L, "tok8", "夏日的信", null), openedReader.last())
+        assertEquals(listOf(8L, "tok8", "夏日的信", 1), openedReader.last())
     }
 
     @Test
@@ -390,7 +437,8 @@ class LibraryTabsRouteTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("bookmarks_empty").assertDoesNotExist()
-        composeRule.onNodeWithTag("bookmark_row_9").assertExists()
+        composeRule.onNodeWithTag("bookmark_group_9").assertExists()
+        composeRule.onNodeWithTag("bookmark_row_9_1").assertExists()
         composeRule.onNodeWithText("详情加入").assertExists()
         assertEquals(listOf(9L), harness.bookmarks.uiState.value.items.map { it.gid })
     }

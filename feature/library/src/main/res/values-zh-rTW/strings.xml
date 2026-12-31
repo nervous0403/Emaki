@@ -112,8 +112,10 @@
     <string name="library_bookmarks_clear_desc">清空書籤</string>
     <string name="library_bookmarks_remove">移除書籤</string>
     <string name="library_bookmarks_empty_title">暫無書籤</string>
-    <string name="library_bookmarks_empty_message">在畫廊詳情頁點擊「加入書籤」，即可在本地儲存閱讀標記。</string>
+    <string name="library_bookmarks_empty_message">在閱讀器中為頁面加入書籤，即可在這裡按畫廊管理。</string>
     <string name="library_bookmarks_marked_at">書籤 · %1$s</string>
+    <string name="library_bookmarks_page_format">第 %1$d 頁</string>
+    <string name="library_bookmarks_group_count">%1$d 個書籤</string>
     <string name="library_bookmarks_clear_dialog_title">清空全部書籤？</string>
     <string name="library_bookmarks_clear_dialog_message">將刪除本地全部書籤（不影響雲端收藏夾），此操作不可恢復。</string>
     <string name="library_bookmarks_clear_cancel">取消</string>

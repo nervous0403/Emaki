@@ -73,17 +73,20 @@ abstract class HistoryDao {
 
 @Dao
 interface BookmarkDao {
-    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC, gid DESC")
+    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC, gid DESC, page ASC")
     fun observeAll(): Flow<List<BookmarkEntity>>
 
-    @Query("SELECT * FROM bookmarks WHERE gid = :gid")
-    suspend fun getByGid(gid: Long): BookmarkEntity?
+    @Query("SELECT * FROM bookmarks WHERE gid = :gid AND page = :page")
+    suspend fun getByGidAndPage(gid: Long, page: Int): BookmarkEntity?
 
-    @Query("SELECT * FROM bookmarks WHERE gid = :gid")
-    fun observeByGid(gid: Long): Flow<BookmarkEntity?>
+    @Query("SELECT * FROM bookmarks WHERE gid = :gid ORDER BY page ASC")
+    fun observeByGid(gid: Long): Flow<List<BookmarkEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmarks WHERE gid = :gid AND page = :page")
+    suspend fun deleteByGidAndPage(gid: Long, page: Int): Int
 
     @Query("DELETE FROM bookmarks WHERE gid = :gid")
     suspend fun deleteByGid(gid: Long): Int

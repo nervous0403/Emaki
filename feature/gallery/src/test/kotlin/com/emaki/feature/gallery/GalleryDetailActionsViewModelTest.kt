@@ -352,7 +352,7 @@ class GalleryDetailActionsViewModelTest {
         assertEquals("书签画廊", saved.title)
         assertEquals(detail.uploader, saved.uploader)
         assertEquals(detail.language, saved.language)
-        assertEquals(0, saved.page)
+        assertEquals(1, saved.page)
         assertEquals(DETAIL_TEST_NOW, saved.createdAt)
         assertEquals(DetailActionMessage.Bookmarked, viewModel.uiState.value.actionMessage)
         assertTrue(viewModel.uiState.value.bookmarked)

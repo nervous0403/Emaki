@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -34,6 +35,7 @@ import com.emaki.core.common.result.AppResult
 import com.emaki.core.designsystem.theme.EmakiTheme
 import com.emaki.core.designsystem.theme.FolioThemeMode
 import com.emaki.core.testing.MainDispatcherRule
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.OriginalImage
 import com.emaki.domain.reader.PageImageMime
 import com.emaki.domain.reader.PageLoadResult
@@ -376,6 +378,34 @@ class ReaderRouteTest {
         composeRule.onNodeWithTag("reader_notice_dismiss").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_notice").assertDoesNotExist()
+    }
+
+    @Test
+    fun longPressBookmarkOpensEditorAndSavesColorAndNote() {
+        val harness = setRoute()
+        dismissGuide()
+        composeRule.onNodeWithTag("reader_tool_toc").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_toc_page_2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_page_indicator").assertTextEquals("2 / 5")
+
+        composeRule.onNodeWithTag("reader_bookmark").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_bookmark_editor").assertExists()
+        composeRule.onNodeWithTag("reader_bookmark_color_PLUM").performClick()
+        composeRule.onNodeWithTag("reader_bookmark_note_input").performTextInput("高能场景")
+        composeRule.onNodeWithTag("reader_bookmark_save").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_bookmark_editor").assertDoesNotExist()
+        val saved = harness.bookmarksRepository.items.value.single()
+        assertEquals(1L, saved.gid)
+        assertEquals(2, saved.page)
+        assertEquals(BookmarkColor.PLUM, saved.color)
+        assertEquals("高能场景", saved.note)
+        assertTrue(harness.viewModel.uiState.value.bookmarked)
+        composeRule.onNodeWithText("已加入书签").assertExists()
     }
 
     @Test

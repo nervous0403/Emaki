@@ -112,8 +112,10 @@
     <string name="library_bookmarks_clear_desc">清空书签</string>
     <string name="library_bookmarks_remove">移除书签</string>
     <string name="library_bookmarks_empty_title">暂无书签</string>
-    <string name="library_bookmarks_empty_message">在画廊详情页点击「加入书签」，即可在本地保存阅读标记。</string>
+    <string name="library_bookmarks_empty_message">在阅读器中为页面添加书签，即可在这里按画廊管理。</string>
     <string name="library_bookmarks_marked_at">书签 · %1$s</string>
+    <string name="library_bookmarks_page_format">第 %1$d 页</string>
+    <string name="library_bookmarks_group_count">%1$d 个书签</string>
     <string name="library_bookmarks_clear_dialog_title">清空全部书签？</string>
     <string name="library_bookmarks_clear_dialog_message">将删除本地全部书签（不影响云端收藏夹），此操作不可恢复。</string>
     <string name="library_bookmarks_clear_cancel">取消</string>

@@ -735,29 +735,35 @@ class FakeBookmarksRepository : BookmarksRepository {
     val items = MutableStateFlow<List<Bookmark>>(emptyList())
     val saved: List<Bookmark> get() = items.value
     var onSave: suspend (Bookmark) -> AppResult<Unit> = { AppResult.Success(Unit) }
-    var onRemove: suspend (Long) -> AppResult<Boolean> = { gid ->
-        AppResult.Success(items.value.any { it.gid == gid })
+    var onRemove: suspend (Long, Int) -> AppResult<Boolean> = { gid, page ->
+        AppResult.Success(items.value.any { it.gid == gid && it.page == page })
     }
     var onClear: suspend () -> AppResult<Unit> = { AppResult.Success(Unit) }
 
     override fun observeAll(): Flow<List<Bookmark>> = items
 
-    override suspend fun get(gid: Long): AppResult<Bookmark?> =
-        AppResult.Success(items.value.firstOrNull { it.gid == gid })
+    override suspend fun get(gid: Long, page: Int): AppResult<Bookmark?> =
+        AppResult.Success(items.value.firstOrNull { it.gid == gid && it.page == page })
 
     override suspend fun save(bookmark: Bookmark): AppResult<Unit> {
         val result = onSave(bookmark)
         if (result is AppResult.Success) {
-            items.value = (items.value.filterNot { it.gid == bookmark.gid } + bookmark)
-                .sortedWith(compareByDescending<Bookmark> { it.createdAt }.thenByDescending { it.gid })
+            items.value = (
+                items.value.filterNot { it.gid == bookmark.gid && it.page == bookmark.page } + bookmark
+                )
+                .sortedWith(
+                    compareByDescending<Bookmark> { it.createdAt }
+                        .thenByDescending { it.gid }
+                        .thenBy { it.page },
+                )
         }
         return result
     }
 
-    override suspend fun remove(gid: Long): AppResult<Boolean> {
-        val result = onRemove(gid)
+    override suspend fun remove(gid: Long, page: Int): AppResult<Boolean> {
+        val result = onRemove(gid, page)
         if (result is AppResult.Success) {
-            items.value = items.value.filterNot { it.gid == gid }
+            items.value = items.value.filterNot { it.gid == gid && it.page == page }
         }
         return result
     }

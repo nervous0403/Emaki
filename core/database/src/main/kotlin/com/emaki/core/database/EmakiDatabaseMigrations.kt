@@ -35,5 +35,44 @@ object EmakiDatabaseMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    /** Rebuilds bookmarks for per-page bookmarks with color; legacy gallery rows map to page 1. */
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `bookmarks_new` (" +
+                    "`gid` INTEGER NOT NULL, " +
+                    "`page` INTEGER NOT NULL, " +
+                    "`token` TEXT, " +
+                    "`title` TEXT, " +
+                    "`title_jpn` TEXT, " +
+                    "`category` TEXT NOT NULL, " +
+                    "`uploader` TEXT, " +
+                    "`posted_at` TEXT, " +
+                    "`thumb_url` TEXT, " +
+                    "`rating` REAL, " +
+                    "`language` TEXT, " +
+                    "`note` TEXT, " +
+                    "`color` TEXT NOT NULL, " +
+                    "`created_at` INTEGER NOT NULL, " +
+                    "`updated_at` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`gid`, `page`))",
+            )
+            db.execSQL(
+                "INSERT INTO `bookmarks_new` " +
+                    "(`gid`, `page`, `token`, `title`, `title_jpn`, `category`, `uploader`, " +
+                    "`posted_at`, `thumb_url`, `rating`, `language`, `note`, `color`, " +
+                    "`created_at`, `updated_at`) " +
+                    "SELECT `gid`, CASE WHEN `page` > 0 THEN `page` ELSE 1 END, `token`, `title`, " +
+                    "`title_jpn`, `category`, `uploader`, `posted_at`, `thumb_url`, `rating`, " +
+                    "`language`, `note`, 'PRIMARY', `created_at`, `updated_at` FROM `bookmarks`",
+            )
+            db.execSQL("DROP TABLE `bookmarks`")
+            db.execSQL("ALTER TABLE `bookmarks_new` RENAME TO `bookmarks`")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_bookmarks_created_at` ON `bookmarks` (`created_at`)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

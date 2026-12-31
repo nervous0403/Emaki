@@ -64,7 +64,7 @@ class LibraryBookmarkSyncTest {
         assertEquals("同步画廊", bookmarksViewModel.uiState.value.items.single().title)
 
         // Removing from the Library bookmark list clears the detail button state.
-        bookmarksViewModel.remove(5L)
+        bookmarksViewModel.remove(5L, 1)
         advanceUntilIdle()
         assertTrue(bookmarksViewModel.uiState.value.items.isEmpty())
         assertFalse(detailViewModel.uiState.value.bookmarked)

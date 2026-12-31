@@ -121,7 +121,7 @@ class PersistenceRestartTest {
             assertEquals(24, historyEntry.totalPages)
             assertEquals(clock.nowMillis, historyEntry.lastReadAt)
 
-            val bookmark = BookmarksRepositoryImpl(second.bookmarkDao()).get(8002L).successOrThrow()
+            val bookmark = BookmarksRepositoryImpl(second.bookmarkDao()).get(8002L, 3).successOrThrow()
             assertEquals(3, bookmark?.page)
             assertEquals("Restart bookmark", bookmark?.title)
 

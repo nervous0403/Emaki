@@ -1,8 +1,10 @@
 package com.emaki.feature.reader
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emaki.core.designsystem.components.FolioButton
+import com.emaki.core.designsystem.components.FolioButtonVariant
 import com.emaki.core.designsystem.components.FolioSettingSegmentedRow
 import com.emaki.core.designsystem.components.FolioSettingSliderRow
 import com.emaki.core.designsystem.components.FolioSettingSwitchRow
@@ -44,6 +52,8 @@ import com.emaki.core.designsystem.theme.FolioShapes
 import com.emaki.core.designsystem.theme.FolioTheme
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.hairlineBorder
+import com.emaki.domain.library.BookmarkColor
+import com.emaki.domain.library.BookmarkRules
 import com.emaki.domain.settings.PageScaleMode
 import com.emaki.domain.settings.PageTurnAnimation
 import com.emaki.domain.settings.PageTurningMode
@@ -383,25 +393,198 @@ internal fun ReaderPageMenuSheet(
                 actions.onToggleBookmark()
                 actions.onDismissOverlay()
             },
+            onLongClick = actions.onEditBookmark,
             modifier = Modifier.testTag("reader_menu_bookmark"),
         )
         Spacer(Modifier.height(6.dp))
     }
 }
 
+@StringRes
+private fun BookmarkColor.labelRes(): Int = when (this) {
+    BookmarkColor.PRIMARY -> R.string.reader_bookmark_color_primary
+    BookmarkColor.AMBER -> R.string.reader_bookmark_color_amber
+    BookmarkColor.PINE -> R.string.reader_bookmark_color_pine
+    BookmarkColor.SLATE -> R.string.reader_bookmark_color_slate
+    BookmarkColor.PLUM -> R.string.reader_bookmark_color_plum
+}
+
+@Composable
+internal fun ReaderBookmarkEditorSheet(
+    state: ReaderUiState,
+    actions: ReaderActions,
+) {
+    val draft = state.bookmarkDraft ?: return
+    val colors = FolioTheme.colors
+    FolioSheet(
+        onDismissRequest = actions.onDismissOverlay,
+        skipPartiallyExpanded = true,
+    ) {
+        Column(modifier = Modifier.testTag("reader_bookmark_editor")) {
+            ReaderSheetHeader(
+                title = stringResource(R.string.reader_bookmark_editor_title, draft.page),
+                onClose = actions.onDismissOverlay,
+                closeTag = "reader_bookmark_editor_close",
+                closeDescription = stringResource(R.string.reader_settings_close),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.reader_bookmark_color_label),
+                style = FolioTypography.Label,
+                color = colors.textSecondary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BookmarkColor.entries.forEach { color ->
+                    val selected = draft.color == color
+                    val tint = bookmarkColor(color, colors)
+                    val label = stringResource(color.labelRes())
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) colors.primarySoft else colors.card)
+                            .hairlineBorder(if (selected) tint else colors.border, CircleShape)
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { actions.onBookmarkColorSelect(color) },
+                            )
+                            .semantics { contentDescription = label }
+                            .testTag("reader_bookmark_color_${color.name}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(tint),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = FolioIcons.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.reader_bookmark_note_label),
+                style = FolioTypography.Label,
+                color = colors.textSecondary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 84.dp)
+                    .clip(FolioShapes.Md)
+                    .background(colors.card)
+                    .hairlineBorder(
+                        if (draft.error != null) colors.rose else colors.border,
+                        FolioShapes.Md,
+                    )
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+            ) {
+                if (draft.note.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.reader_bookmark_note_placeholder),
+                        style = FolioTypography.Body,
+                        color = colors.textTertiary,
+                    )
+                }
+                BasicTextField(
+                    value = draft.note,
+                    onValueChange = actions.onBookmarkNoteChange,
+                    enabled = !draft.saving,
+                    textStyle = FolioTypography.Body.copy(color = colors.text),
+                    cursorBrush = SolidColor(colors.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("reader_bookmark_note_input"),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.reader_bookmark_note_count,
+                        draft.note.length,
+                        BookmarkRules.MAX_NOTE_LENGTH,
+                    ),
+                    style = FolioTypography.Mono.copy(fontSize = 9.5.sp),
+                    color = colors.textTertiary,
+                    modifier = Modifier.testTag("reader_bookmark_note_count"),
+                )
+            }
+            draft.error?.let { error ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(
+                        R.string.reader_action_failed,
+                        stringResource(error.readerMessageRes()),
+                    ),
+                    style = FolioTypography.Meta,
+                    color = colors.rose,
+                    modifier = Modifier.testTag("reader_bookmark_error"),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FolioButton(
+                    text = stringResource(R.string.reader_bookmark_editor_cancel),
+                    onClick = actions.onDismissOverlay,
+                    variant = FolioButtonVariant.Tonal,
+                    enabled = !draft.saving,
+                    modifier = Modifier.testTag("reader_bookmark_cancel"),
+                )
+                FolioButton(
+                    text = stringResource(R.string.reader_bookmark_editor_save),
+                    onClick = actions.onSaveBookmark,
+                    variant = FolioButtonVariant.Primary,
+                    enabled = !draft.saving,
+                    modifier = Modifier.testTag("reader_bookmark_save"),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReaderMenuRow(
     title: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
 ) {
     val colors = FolioTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

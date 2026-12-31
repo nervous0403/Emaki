@@ -209,6 +209,7 @@ internal object BackupCodec {
         put("language", entity.language)
         put("page", entity.page)
         put("note", entity.note)
+        put("color", entity.color)
         put("createdAt", entity.createdAt)
         put("updatedAt", entity.updatedAt)
     }
@@ -360,8 +361,9 @@ internal object BackupCodec {
         thumbUrl = obj.stringOrNull("thumbUrl"),
         rating = obj.doubleOrNull("rating"),
         language = obj.stringOrNull("language"),
-        page = obj.intOrDefault("page", 0),
+        page = obj.intOrDefault("page", 1).coerceAtLeast(1),
         note = obj.stringOrNull("note"),
+        color = obj.stringOrDefault("color", "PRIMARY"),
         createdAt = obj.reqLong("createdAt"),
         updatedAt = obj.reqLong("updatedAt"),
     )

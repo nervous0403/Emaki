@@ -8,6 +8,7 @@ import com.emaki.core.common.result.AppResult
 import com.emaki.core.testing.FakeReaderPageSource
 import com.emaki.core.testing.MainDispatcherRule
 import com.emaki.domain.gallery.GalleryCategory
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.OriginalImage
 import com.emaki.domain.reader.PageImageMime
 import com.emaki.domain.reader.PageLoadResult
@@ -427,6 +428,8 @@ class ReaderViewModelTest {
         assertEquals(GalleryCategory.DOUJINSHI, saved.category)
         assertEquals("@aoi", saved.uploader)
         assertEquals(3, saved.page)
+        assertEquals(BookmarkColor.PRIMARY, saved.color)
+        assertNull(saved.note)
         assertEquals(1_700_000_000_000L, saved.createdAt)
         assertTrue(viewModel.uiState.value.bookmarked)
         assertEquals(ReaderNotice.Bookmarked, viewModel.uiState.value.notice)
@@ -449,6 +452,116 @@ class ReaderViewModelTest {
         assertEquals(AppError.Storage("disk"), (notice as ReaderNotice.ActionFailed).error)
         assertFalse(viewModel.uiState.value.bookmarked)
         assertFalse(viewModel.uiState.value.bookmarkBusy)
+    }
+
+    @Test
+    fun bookmarksArePerPageAndToggleRemovesOnlyCurrentPage() = runTest(dispatcher.scheduler) {
+        val harness = ReaderTestHarness.withPages(pages = 5)
+        harness.open()
+        advanceUntilIdle()
+        val viewModel = harness.viewModel
+
+        viewModel.goToPage(1)
+        advanceUntilIdle()
+        viewModel.toggleBookmark()
+        advanceUntilIdle()
+        viewModel.goToPage(2)
+        advanceUntilIdle()
+        viewModel.toggleBookmark()
+        advanceUntilIdle()
+
+        assertEquals(listOf(2, 3), harness.bookmarksRepository.items.value.map { it.page }.sorted())
+        assertTrue(viewModel.uiState.value.bookmarked)
+
+        viewModel.goToPage(0)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.bookmarked)
+        viewModel.goToPage(1)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.bookmarked)
+
+        viewModel.toggleBookmark()
+        advanceUntilIdle()
+        assertEquals(listOf(3), harness.bookmarksRepository.items.value.map { it.page })
+        assertFalse(viewModel.uiState.value.bookmarked)
+        assertEquals(ReaderNotice.BookmarkRemoved, viewModel.uiState.value.notice)
+
+        viewModel.goToPage(2)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.bookmarked)
+    }
+
+    @Test
+    fun bookmarkEditorEditsColorAndNoteAndCreatesForUnbookmarkedPage() = runTest(dispatcher.scheduler) {
+        val harness = ReaderTestHarness.withPages(pages = 5)
+        harness.open()
+        advanceUntilIdle()
+        val viewModel = harness.viewModel
+        viewModel.goToPage(2)
+        advanceUntilIdle()
+
+        viewModel.openBookmarkEditor()
+        assertEquals(ReaderOverlay.BOOKMARK_EDITOR, viewModel.uiState.value.overlay)
+        val draft = viewModel.uiState.value.bookmarkDraft
+        assertNotNull(draft)
+        assertEquals(3, draft!!.page)
+        assertTrue(draft.isNew)
+
+        viewModel.updateBookmarkDraftColor(BookmarkColor.AMBER)
+        viewModel.updateBookmarkDraftNote("  重要页  ")
+        viewModel.saveBookmarkDraft()
+        advanceUntilIdle()
+
+        val created = harness.bookmarksRepository.items.value.single()
+        assertEquals(3, created.page)
+        assertEquals(BookmarkColor.AMBER, created.color)
+        assertEquals("重要页", created.note)
+        assertNull(viewModel.uiState.value.overlay)
+        assertNull(viewModel.uiState.value.bookmarkDraft)
+        assertEquals(ReaderNotice.Bookmarked, viewModel.uiState.value.notice)
+        assertTrue(viewModel.uiState.value.bookmarked)
+
+        viewModel.openBookmarkEditor()
+        val existingDraft = viewModel.uiState.value.bookmarkDraft
+        assertNotNull(existingDraft)
+        assertFalse(existingDraft!!.isNew)
+        assertEquals(BookmarkColor.AMBER, existingDraft.color)
+        assertEquals("重要页", existingDraft.note)
+
+        viewModel.updateBookmarkDraftColor(BookmarkColor.PLUM)
+        viewModel.updateBookmarkDraftNote("修改后的备注")
+        viewModel.saveBookmarkDraft()
+        advanceUntilIdle()
+
+        val updated = harness.bookmarksRepository.items.value.single()
+        assertEquals(3, updated.page)
+        assertEquals(BookmarkColor.PLUM, updated.color)
+        assertEquals("修改后的备注", updated.note)
+        assertEquals(created.createdAt, updated.createdAt)
+        assertEquals(ReaderNotice.BookmarkUpdated, viewModel.uiState.value.notice)
+    }
+
+    @Test
+    fun bookmarkEditorDismissDiscardsDraftAndSaveFailureKeepsEditorOpen() = runTest(dispatcher.scheduler) {
+        val harness = ReaderTestHarness.withPages(pages = 5)
+        harness.open()
+        advanceUntilIdle()
+        val viewModel = harness.viewModel
+
+        viewModel.openBookmarkEditor()
+        viewModel.updateBookmarkDraftNote("discard me")
+        viewModel.dismissOverlay()
+        assertNull(viewModel.uiState.value.overlay)
+        assertNull(viewModel.uiState.value.bookmarkDraft)
+        assertTrue(harness.bookmarksRepository.items.value.isEmpty())
+
+        harness.bookmarksRepository.onSave = { AppResult.Failure(AppError.Storage("disk")) }
+        viewModel.openBookmarkEditor()
+        viewModel.saveBookmarkDraft()
+        advanceUntilIdle()
+        assertEquals(ReaderOverlay.BOOKMARK_EDITOR, viewModel.uiState.value.overlay)
+        assertEquals(AppError.Storage("disk"), viewModel.uiState.value.bookmarkDraft?.error)
+        assertFalse(viewModel.uiState.value.bookmarkDraft?.saving ?: true)
     }
 
     @Test

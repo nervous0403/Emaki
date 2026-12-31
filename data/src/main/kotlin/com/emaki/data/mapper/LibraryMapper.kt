@@ -16,6 +16,7 @@ import com.emaki.core.parser.TopListPeriod as ParserTopListPeriod
 import com.emaki.core.parser.TopListRankedGallery as ParserTopListRankedGallery
 import com.emaki.core.parser.UserTagDto
 import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.library.FavoriteFolder
 import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.library.HistoryEntry
@@ -91,6 +92,7 @@ internal fun HistoryEntryEntity.toDomain(): HistoryEntry = HistoryEntry(
 
 internal fun Bookmark.toEntity(): BookmarkEntity = BookmarkEntity(
     gid = gid,
+    page = page,
     token = token,
     title = title,
     titleJpn = titleJpn,
@@ -100,8 +102,8 @@ internal fun Bookmark.toEntity(): BookmarkEntity = BookmarkEntity(
     thumbUrl = thumbUrl,
     rating = rating,
     language = language,
-    page = page,
     note = note,
+    color = color.name,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )
@@ -118,6 +120,7 @@ internal fun BookmarkEntity.toDomain(): Bookmark = Bookmark(
     rating = rating,
     language = language,
     page = page,
+    color = BookmarkColor.fromStorage(color),
     note = note,
     createdAt = createdAt,
     updatedAt = updatedAt,

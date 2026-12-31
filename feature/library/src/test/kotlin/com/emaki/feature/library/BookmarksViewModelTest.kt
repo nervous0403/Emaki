@@ -30,13 +30,18 @@ class BookmarksViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(dispatcher)
 
-    private fun bookmark(gid: Long, title: String = "书签 $gid", createdAt: Long = gid * 1_000L) = Bookmark(
+    private fun bookmark(
+        gid: Long,
+        title: String = "书签 $gid",
+        page: Int = 1,
+        createdAt: Long = gid * 1_000L,
+    ) = Bookmark(
         gid = gid,
         token = "tok$gid",
         title = title,
         category = GalleryCategory.MANGA,
         uploader = "@uploader$gid",
-        page = 0,
+        page = page,
         createdAt = createdAt,
         updatedAt = createdAt,
     )
@@ -49,7 +54,7 @@ class BookmarksViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf(2L, 1L), vm.uiState.value.items.map { it.gid })
 
-        vm.remove(2L)
+        vm.remove(2L, 1)
         advanceUntilIdle()
 
         assertEquals(listOf(1L), vm.uiState.value.items.map { it.gid })
@@ -62,14 +67,29 @@ class BookmarksViewModelTest {
     }
 
     @Test
-    fun removeFailureKeepsItemAndShowsError() = runTest(dispatcher.scheduler) {
+    fun removeOnlyDeletesTheSelectedPageBookmark() = runTest(dispatcher.scheduler) {
         val repo = FakeBookmarksRepository()
-        repo.items.value = listOf(bookmark(1L))
-        repo.onRemove = { AppResult.Failure(AppError.Storage(detail = "db")) }
+        repo.items.value = listOf(bookmark(1L, page = 2), bookmark(1L, page = 5), bookmark(2L, page = 1))
         val vm = BookmarksViewModel(repo)
         advanceUntilIdle()
 
-        vm.remove(1L)
+        vm.remove(1L, 2)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L to 5, 2L to 1), vm.uiState.value.items.map { it.gid to it.page })
+        assertEquals(listOf(1L to 5, 2L to 1), repo.saved.map { it.gid to it.page })
+        assertEquals(BookmarksNotice.Removed, vm.uiState.value.notice)
+    }
+
+    @Test
+    fun removeFailureKeepsItemAndShowsError() = runTest(dispatcher.scheduler) {
+        val repo = FakeBookmarksRepository()
+        repo.items.value = listOf(bookmark(1L))
+        repo.onRemove = { _, _ -> AppResult.Failure(AppError.Storage(detail = "db")) }
+        val vm = BookmarksViewModel(repo)
+        advanceUntilIdle()
+
+        vm.remove(1L, 1)
         advanceUntilIdle()
 
         assertEquals(listOf(1L), vm.uiState.value.items.map { it.gid })
@@ -132,7 +152,7 @@ class BookmarksViewModelTest {
         assertEquals("详情加入", vm.uiState.value.items.single().title)
 
         // Removal from the bookmark list updates the shared repository observed by the detail screen.
-        vm.remove(9L)
+        vm.remove(9L, 1)
         advanceUntilIdle()
         assertTrue(vm.uiState.value.items.isEmpty())
         assertTrue(repo.saved.isEmpty())

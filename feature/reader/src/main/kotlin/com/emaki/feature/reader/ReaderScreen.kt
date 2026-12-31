@@ -295,6 +295,7 @@ private fun ReaderReadyContent(
         ReaderOverlay.SETTINGS -> ReaderSettingsSheet(state = state, actions = actions)
         ReaderOverlay.JUMP -> ReaderTocSheet(state = state, actions = actions)
         ReaderOverlay.PAGE_MENU -> ReaderPageMenuSheet(state = state, actions = actions)
+        ReaderOverlay.BOOKMARK_EDITOR -> ReaderBookmarkEditorSheet(state = state, actions = actions)
         ReaderOverlay.BRIGHTNESS, null -> Unit
     }
 }

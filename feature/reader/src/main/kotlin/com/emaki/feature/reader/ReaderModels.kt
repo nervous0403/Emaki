@@ -6,6 +6,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.emaki.core.common.result.AppError
+import com.emaki.domain.library.Bookmark
+import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.reader.AnimatedPageHandle
 import com.emaki.domain.reader.PageLoadOrigin
 import com.emaki.domain.reader.PageTargetSize
@@ -386,6 +388,7 @@ enum class ReaderOverlay {
     JUMP,
     BRIGHTNESS,
     PAGE_MENU,
+    BOOKMARK_EDITOR,
 }
 
 /** Budget, decode target and visibility rules for the reader HUD spread-strip thumbnails. */
@@ -504,6 +507,8 @@ sealed interface ReaderNotice {
 
     data object BookmarkRemoved : ReaderNotice
 
+    data object BookmarkUpdated : ReaderNotice
+
     data class ActionFailed(val error: AppError) : ReaderNotice
 
     data class Saved(
@@ -520,6 +525,16 @@ sealed interface ReaderNotice {
     val isError: Boolean get() = this is ActionFailed
 }
 
+/** Editable draft for the current page bookmark opened by long-pressing the HUD bookmark button. */
+data class ReaderBookmarkDraft(
+    val page: Int,
+    val color: BookmarkColor = BookmarkColor.Default,
+    val note: String = "",
+    val isNew: Boolean = true,
+    val saving: Boolean = false,
+    val error: AppError? = null,
+)
+
 data class ReaderUiState(
     val gid: Long = 0L,
     val token: String = "",
@@ -528,8 +543,9 @@ data class ReaderUiState(
     val currentIndex: Int = 0,
     val pageState: ReaderPageUiState = ReaderPageUiState.Loading,
     val reading: ReadingSettings = ReadingSettings(),
-    val bookmarked: Boolean = false,
+    val bookmarks: List<Bookmark> = emptyList(),
     val bookmarkBusy: Boolean = false,
+    val bookmarkDraft: ReaderBookmarkDraft? = null,
     val hudVisible: Boolean = true,
     val overlay: ReaderOverlay? = null,
     val guideVisible: Boolean = false,
@@ -562,6 +578,12 @@ data class ReaderUiState(
     val hasPages: Boolean get() = pageCount > 0
 
     val currentPageNumber: Int get() = currentIndex + 1
+
+    /** Bookmark attached to the page currently in front; bookmarks are per page. */
+    val currentBookmark: Bookmark?
+        get() = bookmarks.firstOrNull { it.page == currentPageNumber }
+
+    val bookmarked: Boolean get() = currentBookmark != null
 
     /** True when the current page or its spread partner has a playable animation. */
     val hasPlayableAnimation: Boolean
@@ -636,6 +658,10 @@ data class ReaderActions(
     val onSeekPage: (Int) -> Unit = { _ -> },
     val onToggleHud: () -> Unit = {},
     val onToggleBookmark: () -> Unit = {},
+    val onEditBookmark: () -> Unit = {},
+    val onBookmarkColorSelect: (BookmarkColor) -> Unit = {},
+    val onBookmarkNoteChange: (String) -> Unit = {},
+    val onSaveBookmark: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onOpenJump: () -> Unit = {},
     val onOpenBrightness: () -> Unit = {},

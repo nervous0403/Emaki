@@ -41,7 +41,7 @@ abstract class BackupDao {
     @Query("SELECT * FROM history_entries ORDER BY last_read_at DESC, gid DESC")
     abstract suspend fun readHistory(): List<HistoryEntryEntity>
 
-    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC, gid DESC")
+    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC, gid DESC, page ASC")
     abstract suspend fun readBookmarks(): List<BookmarkEntity>
 
     @Query("SELECT * FROM favorite_folders ORDER BY folder_index ASC")

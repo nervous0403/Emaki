@@ -112,8 +112,10 @@
     <string name="library_bookmarks_clear_desc">Clear bookmarks</string>
     <string name="library_bookmarks_remove">Remove bookmark</string>
     <string name="library_bookmarks_empty_title">No bookmarks yet</string>
-    <string name="library_bookmarks_empty_message">Tap “Add bookmark” on a gallery detail page to save a reading mark locally.</string>
+    <string name="library_bookmarks_empty_message">Bookmark pages while reading to manage them by gallery here.</string>
     <string name="library_bookmarks_marked_at">Bookmark · %1$s</string>
+    <string name="library_bookmarks_page_format">Page %1$d</string>
+    <string name="library_bookmarks_group_count">%1$d bookmarks</string>
     <string name="library_bookmarks_clear_dialog_title">Clear all bookmarks?</string>
     <string name="library_bookmarks_clear_dialog_message">All local bookmarks will be deleted (cloud favorites are not affected). This cannot be undone.</string>
     <string name="library_bookmarks_clear_cancel">Cancel</string>
