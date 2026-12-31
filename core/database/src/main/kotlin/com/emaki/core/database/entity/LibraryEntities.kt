@@ -104,6 +104,49 @@ data class FavoriteGalleryEntity(
     @ColumnInfo(name = "pending_sync") val pendingSync: Boolean = false,
 )
 
+/**
+ * User-data table: device-local favorite folders. Unlike the site's 10 slots these are unlimited
+ * and never synced; the default folder is seeded on creation and migration.
+ */
+@Entity(tableName = "local_favorite_folders")
+data class LocalFavoriteFolderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+) {
+    companion object {
+        const val DEFAULT_ID = 1L
+        const val DEFAULT_NAME = "本地收藏夹"
+    }
+}
+
+/** User-data table: galleries saved in device-local favorite folders (one folder per gallery). */
+@Entity(
+    tableName = "local_favorite_galleries",
+    indices = [
+        Index(value = ["folder_id"], name = "index_local_favorite_galleries_folder_id"),
+        Index(value = ["favorited_at"], name = "index_local_favorite_galleries_favorited_at"),
+    ],
+)
+data class LocalFavoriteGalleryEntity(
+    @PrimaryKey val gid: Long,
+    val token: String,
+    @ColumnInfo(name = "folder_id") val folderId: Long,
+    val title: String,
+    @ColumnInfo(name = "title_jpn") val titleJpn: String? = null,
+    val category: String = "UNKNOWN",
+    val uploader: String? = null,
+    @ColumnInfo(name = "posted_at") val postedAt: String? = null,
+    @ColumnInfo(name = "thumb_url") val thumbUrl: String? = null,
+    @ColumnInfo(name = "page_count") val pageCount: Int? = null,
+    val rating: Double? = null,
+    @ColumnInfo(name = "tags_json") val tagsJson: String? = null,
+    @ColumnInfo(name = "favorited_at") val favoritedAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
 /** User-data table: watched tags backing the subscriptions feed. */
 @Entity(
     tableName = "subscriptions",

@@ -142,6 +142,12 @@ private fun FavoritesOverlays(
             expanded = expanded,
         )
     }
+    if (state.folderCreateMenuOpen) {
+        FavoritesFolderCreateOverlay(
+            actions = actions,
+            expanded = expanded,
+        )
+    }
 }
 
 @Composable
@@ -225,10 +231,16 @@ private fun SignedInFavorites(
         )
         val folderName = folderDisplayName(state, state.selectedFolder)
         val updatedText = formatUpdatedAt(state.currentFolder?.updatedAt ?: 0L)
+        val folderTrailing = if (state.selectedFolderIsLocal) {
+            updatedText?.let { stringResource(R.string.favorites_local_updated_format, it) }
+                ?: stringResource(R.string.favorites_local_only)
+        } else {
+            updatedText?.let { stringResource(R.string.favorites_updated_format, it) }
+                ?: stringResource(R.string.favorites_updated_unknown)
+        }
         FolioSectionHeader(
             title = folderName,
-            trailing = updatedText?.let { stringResource(R.string.favorites_updated_format, it) }
-                ?: stringResource(R.string.favorites_updated_unknown),
+            trailing = folderTrailing,
             modifier = Modifier
                 .padding(start = pageMargin, end = pageMargin, top = 14.dp, bottom = 10.dp)
                 .testTag("favorites_section_header"),
@@ -275,10 +287,8 @@ private fun FolderChipBar(
     actions: FavoritesActions,
     pageMargin: Dp,
 ) {
-    val fallbackFolders = (0 until FavoriteFolderRules.SLOT_COUNT).map { index ->
-        FavoriteFolder(index = index, name = "", count = 0)
-    }
-    val folders = if (state.folders.isNotEmpty()) state.folders.sortedBy { it.index } else fallbackFolders
+    val colors = FolioTheme.colors
+    val folders = folderListForDisplay(state)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -296,13 +306,19 @@ private fun FolderChipBar(
         ) {
             folders.forEach { folder ->
                 val name = folder.name.ifBlank {
-                    stringResource(R.string.favorites_folder_default, folder.index)
+                    if (folder.isLocal) {
+                        stringResource(R.string.favorites_local_folder_default)
+                    } else {
+                        stringResource(R.string.favorites_folder_default, folder.index)
+                    }
                 }
                 FolioPill(
                     text = name,
                     count = folder.count.toString(),
                     selected = folder.index == state.selectedFolder,
                     onClick = { actions.onSelectFolder(folder.index) },
+                    accentColor = if (folder.isLocal) colors.plum else null,
+                    accentSoftColor = if (folder.isLocal) colors.plumSoft else null,
                     modifier = Modifier.testTag("favorites_folder_${folder.index}"),
                 )
             }
@@ -310,11 +326,32 @@ private fun FolderChipBar(
         FolioIconButton(
             icon = FolioIcons.Plus,
             contentDescription = stringResource(R.string.favorites_folder_new_desc),
-            onClick = actions.onOpenCreateFolder,
-            enabled = !state.readOnly && !state.mutating,
+            onClick = actions.onOpenFolderCreateMenu,
+            enabled = !state.mutating,
             modifier = Modifier.testTag("favorites_folder_new"),
         )
     }
+}
+
+@Composable
+private fun folderListForDisplay(state: FavoritesUiState): List<FavoriteFolder> {
+    val fallbackFolders = buildList {
+        add(
+            FavoriteFolder(
+                index = FavoriteFolderRules.localKey(1L),
+                name = stringResource(R.string.favorites_local_folder_default),
+                count = 0,
+                isLocal = true,
+            ),
+        )
+        addAll(
+            (0 until FavoriteFolderRules.SLOT_COUNT).map { index ->
+                FavoriteFolder(index = index, name = "", count = 0)
+            },
+        )
+    }
+    val source = if (state.folders.isNotEmpty()) state.folders else fallbackFolders
+    return FavoriteFolderRules.sortForDisplay(source)
 }
 
 @Composable
@@ -719,46 +756,49 @@ private fun FavoritesMoreOverlay(
 ) {
     val colors = FolioTheme.colors
     LibraryOverlay(expanded = expanded, onDismissRequest = actions.onDismissMore) {
+        val isLocal = state.selectedFolderIsLocal
         Text(
             text = stringResource(R.string.favorites_more_title),
             style = FolioTypography.Section,
             color = colors.text,
         )
         Spacer(Modifier.height(6.dp))
-        FolioSettingRow(
-            title = stringResource(R.string.favorites_action_refresh),
-            icon = FolioIcons.Refresh,
-            onClick = actions.onRefresh,
-            modifier = Modifier.testTag("favorites_action_refresh"),
-        )
-        FolioSettingRow(
-            title = stringResource(R.string.favorites_action_date_jump),
-            icon = FolioIcons.Jump,
-            onClick = actions.onOpenDateJump,
-            modifier = Modifier.testTag("favorites_action_date_jump"),
-        )
-        FolioSettingRow(
-            title = stringResource(R.string.favorites_action_sort_favorited),
-            icon = FolioIcons.Sort,
-            value = if (state.order == FavoriteOrder.FAVORITED) {
-                stringResource(R.string.favorites_action_current)
-            } else {
-                null
-            },
-            onClick = { actions.onSelectOrder(FavoriteOrder.FAVORITED) },
-            modifier = Modifier.testTag("favorites_action_sort_favorited"),
-        )
-        FolioSettingRow(
-            title = stringResource(R.string.favorites_action_sort_published),
-            icon = FolioIcons.Sort,
-            value = if (state.order == FavoriteOrder.PUBLISHED) {
-                stringResource(R.string.favorites_action_current)
-            } else {
-                null
-            },
-            onClick = { actions.onSelectOrder(FavoriteOrder.PUBLISHED) },
-            modifier = Modifier.testTag("favorites_action_sort_published"),
-        )
+        if (!isLocal) {
+            FolioSettingRow(
+                title = stringResource(R.string.favorites_action_refresh),
+                icon = FolioIcons.Refresh,
+                onClick = actions.onRefresh,
+                modifier = Modifier.testTag("favorites_action_refresh"),
+            )
+            FolioSettingRow(
+                title = stringResource(R.string.favorites_action_date_jump),
+                icon = FolioIcons.Jump,
+                onClick = actions.onOpenDateJump,
+                modifier = Modifier.testTag("favorites_action_date_jump"),
+            )
+            FolioSettingRow(
+                title = stringResource(R.string.favorites_action_sort_favorited),
+                icon = FolioIcons.Sort,
+                value = if (state.order == FavoriteOrder.FAVORITED) {
+                    stringResource(R.string.favorites_action_current)
+                } else {
+                    null
+                },
+                onClick = { actions.onSelectOrder(FavoriteOrder.FAVORITED) },
+                modifier = Modifier.testTag("favorites_action_sort_favorited"),
+            )
+            FolioSettingRow(
+                title = stringResource(R.string.favorites_action_sort_published),
+                icon = FolioIcons.Sort,
+                value = if (state.order == FavoriteOrder.PUBLISHED) {
+                    stringResource(R.string.favorites_action_current)
+                } else {
+                    null
+                },
+                onClick = { actions.onSelectOrder(FavoriteOrder.PUBLISHED) },
+                modifier = Modifier.testTag("favorites_action_sort_published"),
+            )
+        }
         FolioSettingRow(
             title = stringResource(R.string.favorites_action_rename),
             icon = FolioIcons.Edit,
@@ -767,10 +807,16 @@ private fun FavoritesMoreOverlay(
         )
         FolioSettingRow(
             title = stringResource(R.string.favorites_action_create),
-            icon = FolioIcons.Plus,
+            icon = FolioIcons.Glob,
             onClick = actions.onOpenCreateFolder,
-            showDivider = false,
             modifier = Modifier.testTag("favorites_action_create"),
+        )
+        FolioSettingRow(
+            title = stringResource(R.string.favorites_action_create_local),
+            icon = FolioIcons.Folder,
+            onClick = actions.onOpenCreateLocalFolder,
+            showDivider = false,
+            modifier = Modifier.testTag("favorites_action_create_local"),
         )
     }
 }
@@ -782,10 +828,8 @@ private fun FavoritesMoveOverlay(
     expanded: Boolean,
 ) {
     val colors = FolioTheme.colors
-    val fallbackFolders = (0 until FavoriteFolderRules.SLOT_COUNT).map { index ->
-        FavoriteFolder(index = index, name = "", count = 0)
-    }
-    val folders = (if (state.folders.isNotEmpty()) state.folders else fallbackFolders).sortedBy { it.index }
+    val localCurrent = state.selectedFolderIsLocal
+    val folders = folderListForDisplay(state).filter { it.isLocal == localCurrent }
     LibraryOverlay(expanded = expanded, onDismissRequest = actions.onDismissMoveDialog) {
         Text(
             text = stringResource(R.string.favorites_move_dialog_title),
@@ -806,22 +850,26 @@ private fun FavoritesMoveOverlay(
                 .heightIn(max = 360.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            folders.forEach { folder ->
+            folders.forEachIndexed { position, folder ->
                 val current = folder.index == state.selectedFolder
                 val name = folder.name.ifBlank {
-                    stringResource(R.string.favorites_folder_default, folder.index)
+                    if (folder.isLocal) {
+                        stringResource(R.string.favorites_local_folder_default)
+                    } else {
+                        stringResource(R.string.favorites_folder_default, folder.index)
+                    }
                 }
                 FolioSettingRow(
                     title = name,
                     icon = FolioIcons.Folder,
-                    accentIcon = current,
+                    accentIcon = current || folder.isLocal,
                     value = if (current) {
                         stringResource(R.string.favorites_move_current)
                     } else {
                         folder.count.toString()
                     },
                     onClick = if (current) null else ({ actions.onMoveToFolder(folder.index) }),
-                    showDivider = folder.index != folders.last().index,
+                    showDivider = position != folders.lastIndex,
                     modifier = Modifier.testTag("favorites_move_folder_${folder.index}"),
                 )
             }
@@ -892,21 +940,26 @@ private fun FavoritesFolderDialogOverlay(
 ) {
     val colors = FolioTheme.colors
     val create = dialog.mode == FolderDialogMode.CREATE
+    val titleRes = when {
+        dialog.local && create -> R.string.favorites_local_folder_create_title
+        dialog.local -> R.string.favorites_local_folder_rename_title
+        create -> R.string.favorites_folder_create_title
+        else -> R.string.favorites_folder_rename_title
+    }
     LibraryOverlay(expanded = expanded, onDismissRequest = actions.onDismissFolderDialog) {
         Text(
-            text = stringResource(
-                if (create) R.string.favorites_folder_create_title else R.string.favorites_folder_rename_title,
-            ),
+            text = stringResource(titleRes),
             style = FolioTypography.Section,
             color = colors.text,
             modifier = Modifier.testTag("favorites_folder_dialog"),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = if (create) {
-                stringResource(R.string.favorites_folder_create_desc, dialog.folderIndex)
-            } else {
-                stringResource(R.string.favorites_folder_rename_desc)
+            text = when {
+                dialog.local && create -> stringResource(R.string.favorites_local_folder_create_desc)
+                dialog.local -> stringResource(R.string.favorites_local_folder_rename_desc)
+                create -> stringResource(R.string.favorites_folder_create_desc, dialog.folderIndex)
+                else -> stringResource(R.string.favorites_folder_rename_desc)
             },
             style = FolioTypography.Meta,
             color = colors.textTertiary,
@@ -995,10 +1048,59 @@ private fun FavoritesFolderDialogOverlay(
 }
 
 @Composable
+private fun FavoritesFolderCreateOverlay(
+    actions: FavoritesActions,
+    expanded: Boolean,
+) {
+    val colors = FolioTheme.colors
+    LibraryOverlay(expanded = expanded, onDismissRequest = actions.onDismissFolderCreateMenu) {
+        Text(
+            text = stringResource(R.string.favorites_folder_create_menu_title),
+            style = FolioTypography.Section,
+            color = colors.text,
+            modifier = Modifier.testTag("favorites_folder_create_menu"),
+        )
+        Spacer(Modifier.height(6.dp))
+        FolioSettingRow(
+            title = stringResource(R.string.favorites_folder_create_local),
+            subtitle = stringResource(R.string.favorites_folder_create_local_desc),
+            icon = FolioIcons.Folder,
+            onClick = actions.onOpenCreateLocalFolder,
+            modifier = Modifier.testTag("favorites_create_local_folder"),
+        )
+        FolioSettingRow(
+            title = stringResource(R.string.favorites_folder_create_online),
+            subtitle = stringResource(R.string.favorites_folder_create_online_desc),
+            icon = FolioIcons.Glob,
+            onClick = actions.onOpenCreateFolder,
+            showDivider = false,
+            modifier = Modifier.testTag("favorites_create_online_folder"),
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            FolioButton(
+                text = stringResource(R.string.favorites_folder_cancel),
+                onClick = actions.onDismissFolderCreateMenu,
+                variant = FolioButtonVariant.Tonal,
+                modifier = Modifier.testTag("favorites_folder_create_cancel"),
+            )
+        }
+    }
+}
+
+@Composable
 private fun folderDisplayName(state: FavoritesUiState, index: Int): String {
     val folder = state.folders.firstOrNull { it.index == index }
     val name = folder?.name?.takeIf { it.isNotBlank() }
-    return name ?: stringResource(R.string.favorites_folder_default, index)
+    if (name != null) return name
+    return if (folder?.isLocal == true || FavoriteFolderRules.isLocalKey(index)) {
+        stringResource(R.string.favorites_local_folder_default)
+    } else {
+        stringResource(R.string.favorites_folder_default, index)
+    }
 }
 
 private fun formatUpdatedAt(updatedAt: Long): String? {

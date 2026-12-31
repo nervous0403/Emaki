@@ -25,6 +25,7 @@ import com.emaki.domain.gallery.GalleryTorrent
 import com.emaki.domain.library.Bookmark
 import com.emaki.domain.library.BookmarksRepository
 import com.emaki.domain.library.FavoriteFolder
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.library.FavoritesRepository
 import com.emaki.domain.library.SubscriptionsRepository
 import com.emaki.domain.library.UploaderBlockRepository
@@ -79,6 +80,7 @@ class GalleryDetailViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private var loadJob: Job? = null
+    private var localFavoriteJob: Job? = null
     private var torrentsJob: Job? = null
     private var archiveJob: Job? = null
     private var archiveActionJob: Job? = null
@@ -124,6 +126,18 @@ class GalleryDetailViewModel @Inject constructor(
             bookmarked = gid in bookmarkedGids,
             archiveTasks = existingArchiveTasks,
         )
+        localFavoriteJob?.cancel()
+        localFavoriteJob = viewModelScope.launch {
+            favoritesRepository.observeLocalFavorite(gid).collect { name ->
+                _uiState.update { state ->
+                    if (state.gid == gid && state.token == token) {
+                        state.copy(localFavoriteName = name)
+                    } else {
+                        state
+                    }
+                }
+            }
+        }
         loadJob = viewModelScope.launch {
             val cached = (galleryRepository.cachedDetail(gid) as? AppResult.Success)?.value
             if (cached != null && isCurrent(gid, token)) {
@@ -240,7 +254,8 @@ class GalleryDetailViewModel @Inject constructor(
     /** Long-press shortcut on the favorite button: confirm before removing an existing favorite. */
     fun requestUnfavorite() {
         val detail = currentDetail() ?: return
-        if (!detail.isFavorited) return
+        val favorited = detail.isFavorited || _uiState.value.localFavoriteName != null
+        if (!favorited) return
         val signedIn = accountRepository.isSignedIn()
         _uiState.update {
             it.copy(
@@ -257,9 +272,30 @@ class GalleryDetailViewModel @Inject constructor(
 
     fun removeFavorite() {
         val detail = currentDetail() ?: return
-        if (!detail.isFavorited || _uiState.value.isSubmitting) return
+        val state = _uiState.value
+        val localFavoriteName = state.localFavoriteName
+        if ((!detail.isFavorited && localFavoriteName == null) || state.isSubmitting) return
         _uiState.update { it.copy(isSubmitting = true, overlayError = null) }
         viewModelScope.launch {
+            if (!detail.isFavorited && localFavoriteName != null) {
+                val result = favoritesRepository.removeLocalFavorite(detail.gid)
+                if (!isCurrent(detail.gid, detail.token)) return@launch
+                when (result) {
+                    is AppResult.Success -> _uiState.update {
+                        it.copy(
+                            localFavoriteName = null,
+                            isSubmitting = false,
+                            overlay = null,
+                            overlayError = null,
+                            actionMessage = DetailActionMessage.Unfavorited,
+                        )
+                    }
+                    is AppResult.Failure -> _uiState.update {
+                        it.copy(isSubmitting = false, overlayError = result.error)
+                    }
+                }
+                return@launch
+            }
             val result = favoritesRepository.removeFavorite(detail.gid, detail.token)
             if (!isCurrent(detail.gid, detail.token)) return@launch
             when (result) {
@@ -447,6 +483,30 @@ class GalleryDetailViewModel @Inject constructor(
         if (_uiState.value.isSubmitting) return
         _uiState.update { it.copy(isSubmitting = true, overlayError = null) }
         viewModelScope.launch {
+            if (FavoriteFolderRules.isLocalKey(folderIndex)) {
+                val result = favoritesRepository.addLocalFavorite(
+                    gid = detail.gid,
+                    token = detail.token,
+                    folderIndex = folderIndex,
+                    summary = detail.toFavoriteSummary(),
+                )
+                if (!isCurrent(detail.gid, detail.token)) return@launch
+                when (result) {
+                    is AppResult.Success -> _uiState.update {
+                        it.copy(
+                            localFavoriteName = folderName,
+                            isSubmitting = false,
+                            overlay = null,
+                            overlayError = null,
+                            actionMessage = DetailActionMessage.Favorited(folderName),
+                        )
+                    }
+                    is AppResult.Failure -> _uiState.update {
+                        it.copy(isSubmitting = false, overlayError = result.error)
+                    }
+                }
+                return@launch
+            }
             val result = favoritesRepository.addFavorite(
                 gid = detail.gid,
                 token = detail.token,

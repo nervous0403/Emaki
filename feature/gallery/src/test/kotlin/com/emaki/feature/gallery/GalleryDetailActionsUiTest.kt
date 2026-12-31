@@ -34,6 +34,7 @@ import com.emaki.domain.gallery.ArchiveOptionKind
 import com.emaki.domain.gallery.GalleryDetail
 import com.emaki.domain.gallery.GalleryRating
 import com.emaki.domain.gallery.GalleryTorrent
+import com.emaki.domain.library.FavoriteFolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -127,6 +128,42 @@ class GalleryDetailActionsUiTest {
         assertEquals("tok1", favorites.removeRequests.single().token)
         waitForText("已取消收藏")
         composeRule.onNodeWithTag("detail_favorite").assertTextContains("收藏")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h480dp-xhdpi")
+    fun favoriteDialogShowsLocalFoldersFirstAndKeepsCancelButtonIntact() {
+        val favorites = FakeFavoritesRepository().apply {
+            folders.value = listOf(
+                FavoriteFolder(index = -1, name = "本地收藏夹", count = 2, isLocal = true),
+                FavoriteFolder(index = 0, name = "网络收藏夹", count = 1),
+            )
+        }
+        setRoute(repo = detailRepo(), favoritesRepo = favorites)
+        waitForText("画廊 01")
+
+        composeRule.onNodeWithTag("detail_favorite").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("选择收藏夹").assertExists()
+
+        val localBounds = composeRule.onNodeWithTag("favorite_folder_-1").fetchSemanticsNode().boundsInRoot
+        val onlineBounds = composeRule.onNodeWithTag("favorite_folder_0").fetchSemanticsNode().boundsInRoot
+        assertTrue("local folder should render before online folders", localBounds.top < onlineBounds.top)
+
+        val cancelBounds = composeRule.onNodeWithTag("overlay_cancel").fetchSemanticsNode().boundsInRoot
+        val density = composeRule.onNodeWithTag("overlay_cancel").fetchSemanticsNode().layoutInfo.density.density
+        assertTrue(
+            "cancel button height should stay usable, was ${cancelBounds.height}",
+            cancelBounds.height >= 40f * density,
+        )
+        composeRule.onNodeWithTag("overlay_cancel").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("favorite_folder_-1").performClick()
+        composeRule.waitUntil(TIMEOUT) { favorites.addLocalRequests.size == 1 }
+        assertEquals(-1, favorites.addLocalRequests.single().folderIndex)
+        assertTrue(favorites.addRequests.isEmpty())
+        waitForText("已收藏到「本地收藏夹」")
+        composeRule.onNodeWithTag("detail_favorite").assertTextContains("已收藏")
     }
 
     @Test

@@ -1,8 +1,11 @@
 package com.emaki.data.mapper
 
+import com.emaki.core.database.dao.LocalFavoriteFolderRow
 import com.emaki.core.database.entity.BookmarkEntity
 import com.emaki.core.database.entity.FavoriteFolderEntity
 import com.emaki.core.database.entity.HistoryEntryEntity
+import com.emaki.core.database.entity.LocalFavoriteFolderEntity
+import com.emaki.core.database.entity.LocalFavoriteGalleryEntity
 import com.emaki.core.database.entity.SubscriptionEntity
 import com.emaki.core.parser.FavoriteFolder as ParserFavoriteFolder
 import com.emaki.core.parser.FavoriteOrder as ParserFavoriteOrder
@@ -15,9 +18,11 @@ import com.emaki.core.parser.TopListPage as ParserTopListPage
 import com.emaki.core.parser.TopListPeriod as ParserTopListPeriod
 import com.emaki.core.parser.TopListRankedGallery as ParserTopListRankedGallery
 import com.emaki.core.parser.UserTagDto
+import com.emaki.domain.gallery.GallerySummary
 import com.emaki.domain.library.Bookmark
 import com.emaki.domain.library.BookmarkColor
 import com.emaki.domain.library.FavoriteFolder
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.library.HistoryEntry
 import com.emaki.domain.library.SubscriptionTag
@@ -50,6 +55,48 @@ internal fun FavoriteFolder.toEntity(updatedAt: Long): FavoriteFolderEntity = Fa
 
 internal fun FavoriteFolderEntity.toDomain(): FavoriteFolder =
     FavoriteFolder(index = folderIndex, name = name, count = galleryCount, updatedAt = updatedAt)
+
+internal fun LocalFavoriteFolderRow.toDomain(): FavoriteFolder = FavoriteFolder(
+    index = FavoriteFolderRules.localKey(id),
+    name = name,
+    count = galleryCount,
+    updatedAt = updatedAt,
+    isLocal = true,
+)
+
+internal fun GallerySummary.toLocalFavoriteEntity(
+    folderId: Long,
+    now: Long,
+): LocalFavoriteGalleryEntity = LocalFavoriteGalleryEntity(
+    gid = gid,
+    token = token,
+    folderId = folderId,
+    title = title,
+    titleJpn = null,
+    category = category.name,
+    uploader = uploader,
+    postedAt = postedAt,
+    thumbUrl = thumbUrl,
+    pageCount = pageCount,
+    rating = rating,
+    tagsJson = JsonFields.encodeStringList(tags),
+    favoritedAt = now,
+    updatedAt = now,
+)
+
+internal fun LocalFavoriteGalleryEntity.toDomainSummary(): GallerySummary = GallerySummary(
+    gid = gid,
+    token = token,
+    title = title,
+    category = category.toDomainCategory(),
+    uploader = uploader,
+    postedAt = postedAt,
+    pageCount = pageCount,
+    rating = rating,
+    thumbUrl = thumbUrl,
+    tags = JsonFields.decodeStringList(tagsJson),
+    isPinned = false,
+)
 
 internal fun ParserSubscriptionsPage.toDomain(): SubscriptionsPage = SubscriptionsPage(
     galleries = galleries.map { it.toDomain() },

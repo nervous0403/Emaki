@@ -171,10 +171,27 @@ fun FolioPill(
     modifier: Modifier = Modifier,
     count: String? = null,
     leadingIcon: ImageVector? = null,
+    accentColor: Color? = null,
+    accentSoftColor: Color? = null,
 ) {
     val colors = FolioTheme.colors
-    val container = if (selected) colors.text else Color.Transparent
-    val contentColor = if (selected) colors.background else colors.textSecondary
+    val container = when {
+        accentColor != null && selected -> accentColor
+        accentColor != null -> accentSoftColor ?: Color.Transparent
+        selected -> colors.text
+        else -> Color.Transparent
+    }
+    val contentColor = when {
+        accentColor != null && selected -> colors.onPrimary
+        accentColor != null -> accentColor
+        selected -> colors.background
+        else -> colors.textSecondary
+    }
+    val borderColor = when {
+        selected -> accentColor ?: colors.text
+        accentColor != null -> accentColor.copy(alpha = 0.55f)
+        else -> colors.border
+    }
     Box(
         modifier = modifier
             .heightIn(min = 40.dp)
@@ -187,7 +204,7 @@ fun FolioPill(
                 .height(30.dp)
                 .clip(FolioShapes.Pill)
                 .background(container)
-                .hairlineBorder(if (selected) colors.text else colors.border, FolioShapes.Pill)
+                .hairlineBorder(borderColor, FolioShapes.Pill)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),

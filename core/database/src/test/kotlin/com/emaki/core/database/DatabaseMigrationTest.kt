@@ -323,6 +323,51 @@ class DatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration6To7CreatesLocalFavoriteTablesAndSeedsDefaultFolder() {
+        val dbName = newDbName("migrate-6-7")
+        helper.createDatabase(dbName, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO favorite_folders (folder_index, name, gallery_count, updated_at) " +
+                    "VALUES (0, 'Favorites 0', 1, 100)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            dbName,
+            7,
+            true,
+            *EmakiDatabaseMigrations.ALL,
+        ).use { db ->
+            db.query("SELECT folder_index, name FROM favorite_folders").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+                assertEquals("Favorites 0", cursor.getString(1))
+                assertTrue(!cursor.moveToNext())
+            }
+            db.query(
+                "SELECT id, name, sort_order, created_at, updated_at FROM local_favorite_folders",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1L, cursor.getLong(0))
+                assertEquals("本地收藏夹", cursor.getString(1))
+                assertEquals(0, cursor.getInt(2))
+                assertEquals(0L, cursor.getLong(3))
+                assertEquals(0L, cursor.getLong(4))
+                assertTrue(!cursor.moveToNext())
+            }
+            db.execSQL(
+                "INSERT INTO local_favorite_galleries " +
+                    "(gid, token, folder_id, title, category, favorited_at, updated_at) " +
+                    "VALUES (42, 'tok42', 1, 'Local gallery', 'MANGA', 100, 100)",
+            )
+            db.query("SELECT COUNT(*) FROM local_favorite_galleries WHERE folder_id = 1").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         val EXPECTED_TABLES = setOf(
             "gallery_summaries",

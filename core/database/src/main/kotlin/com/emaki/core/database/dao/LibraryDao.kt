@@ -11,6 +11,8 @@ import com.emaki.core.database.entity.BookmarkEntity
 import com.emaki.core.database.entity.FavoriteFolderEntity
 import com.emaki.core.database.entity.FavoriteGalleryEntity
 import com.emaki.core.database.entity.HistoryEntryEntity
+import com.emaki.core.database.entity.LocalFavoriteFolderEntity
+import com.emaki.core.database.entity.LocalFavoriteGalleryEntity
 import com.emaki.core.database.entity.SubscriptionEntity
 import com.emaki.core.database.entity.UploaderBlockEntity
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +103,18 @@ interface BookmarkDao {
 data class FolderGalleryCount(
     @ColumnInfo(name = "folder_index") val folderIndex: Int,
     @ColumnInfo(name = "gallery_count") val galleryCount: Int,
+)
+
+data class LocalFavoriteFolderRow(
+    @ColumnInfo(name = "id") val id: Long,
+    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "gallery_count") val galleryCount: Int,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
+data class LocalFavoriteFolderNameRow(
+    @ColumnInfo(name = "folder_name") val folderName: String,
 )
 
 @Dao
@@ -206,6 +220,87 @@ abstract class FavoriteDao {
         clearGalleries()
         clearFolders()
     }
+
+    // ---- Local favorite folders/galleries ----
+
+    @Query(
+        "SELECT f.id AS id, f.name AS name, f.created_at AS created_at, f.updated_at AS updated_at, " +
+            "COUNT(g.gid) AS gallery_count FROM local_favorite_folders f " +
+            "LEFT JOIN local_favorite_galleries g ON g.folder_id = f.id " +
+            "GROUP BY f.id, f.name, f.created_at, f.updated_at, f.sort_order " +
+            "ORDER BY f.sort_order ASC, f.id ASC",
+    )
+    abstract fun observeLocalFolders(): Flow<List<LocalFavoriteFolderRow>>
+
+    @Query("SELECT * FROM local_favorite_folders ORDER BY sort_order ASC, id ASC")
+    abstract suspend fun getLocalFolders(): List<LocalFavoriteFolderEntity>
+
+    @Query("SELECT * FROM local_favorite_folders WHERE id = :id")
+    abstract suspend fun getLocalFolder(id: Long): LocalFavoriteFolderEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM local_favorite_folders WHERE id = :id)")
+    abstract suspend fun localFolderExists(id: Long): Boolean
+
+    @Query("SELECT COUNT(*) FROM local_favorite_folders")
+    abstract suspend fun countLocalFolders(): Int
+
+    @Query("SELECT COALESCE(MAX(sort_order), -1) FROM local_favorite_folders")
+    abstract suspend fun maxLocalFolderSortOrder(): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertLocalFolderIfAbsent(folder: LocalFavoriteFolderEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    abstract suspend fun insertLocalFolder(folder: LocalFavoriteFolderEntity): Long
+
+    @Query("UPDATE local_favorite_folders SET name = :name, updated_at = :updatedAt WHERE id = :id")
+    abstract suspend fun renameLocalFolder(id: Long, name: String, updatedAt: Long): Int
+
+    @Query("UPDATE local_favorite_folders SET updated_at = :updatedAt WHERE id = :id")
+    abstract suspend fun touchLocalFolder(id: Long, updatedAt: Long): Int
+
+    @Query(
+        "SELECT * FROM local_favorite_galleries WHERE folder_id = :folderId " +
+            "ORDER BY favorited_at DESC, gid DESC LIMIT :limit",
+    )
+    abstract fun observeLocalGalleries(folderId: Long, limit: Int): Flow<List<LocalFavoriteGalleryEntity>>
+
+    @Query("SELECT * FROM local_favorite_galleries WHERE gid = :gid")
+    abstract suspend fun getLocalGallery(gid: Long): LocalFavoriteGalleryEntity?
+
+    @Query("SELECT * FROM local_favorite_galleries WHERE gid IN (:gids)")
+    abstract suspend fun getLocalGalleriesByGids(gids: List<Long>): List<LocalFavoriteGalleryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertLocalGallery(gallery: LocalFavoriteGalleryEntity)
+
+    @Query("DELETE FROM local_favorite_galleries WHERE gid = :gid")
+    abstract suspend fun deleteLocalGallery(gid: Long): Int
+
+    @Query("DELETE FROM local_favorite_galleries WHERE gid IN (:gids)")
+    abstract suspend fun deleteLocalGalleriesByGids(gids: List<Long>): Int
+
+    @Query(
+        "UPDATE local_favorite_galleries SET folder_id = :targetFolderId, updated_at = :updatedAt " +
+            "WHERE gid IN (:gids)",
+    )
+    abstract suspend fun moveLocalGalleriesByGids(gids: List<Long>, targetFolderId: Long, updatedAt: Long): Int
+
+    @Query(
+        "UPDATE local_favorite_galleries SET folder_id = :folderId, updated_at = :updatedAt " +
+            "WHERE gid = :gid",
+    )
+    abstract suspend fun moveLocalGallery(gid: Long, folderId: Long, updatedAt: Long): Int
+
+    @Query("SELECT gid FROM local_favorite_galleries")
+    abstract fun observeAllLocalGids(): Flow<List<Long>>
+
+    @Query(
+        "SELECT f.name AS folder_name FROM local_favorite_galleries g " +
+            "INNER JOIN local_favorite_folders f ON f.id = g.folder_id " +
+            "WHERE g.gid = :gid LIMIT 1",
+    )
+    abstract fun observeLocalFavoriteFolderName(gid: Long): Flow<List<LocalFavoriteFolderNameRow>>
 }
 
 @Dao

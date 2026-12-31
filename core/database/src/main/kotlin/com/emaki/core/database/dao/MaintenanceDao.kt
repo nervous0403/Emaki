@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.emaki.core.database.entity.DownloadLabelEntity
+import com.emaki.core.database.entity.LocalFavoriteFolderEntity
 
 data class CachePruneCounts(
     @ColumnInfo(name = "summaries_removed") val summariesRemoved: Int,
@@ -48,6 +49,15 @@ abstract class MaintenanceDao {
 
     @Query("DELETE FROM favorite_folders")
     abstract suspend fun clearFavoriteFolders()
+
+    @Query("DELETE FROM local_favorite_galleries")
+    abstract suspend fun clearLocalFavoriteGalleries()
+
+    @Query("DELETE FROM local_favorite_folders")
+    abstract suspend fun clearLocalFavoriteFolders()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertLocalFavoriteFolder(folder: LocalFavoriteFolderEntity)
 
     @Query("DELETE FROM subscriptions")
     abstract suspend fun clearSubscriptions()
@@ -108,6 +118,8 @@ abstract class MaintenanceDao {
         clearBookmarks()
         clearFavoriteGalleries()
         clearFavoriteFolders()
+        clearLocalFavoriteGalleries()
+        clearLocalFavoriteFolders()
         clearSubscriptions()
         clearUploaderBlocks()
     }
@@ -137,6 +149,15 @@ abstract class MaintenanceDao {
                 isDefault = true,
                 sortOrder = 0,
                 createdAt = 0L,
+            ),
+        )
+        insertLocalFavoriteFolder(
+            LocalFavoriteFolderEntity(
+                id = LocalFavoriteFolderEntity.DEFAULT_ID,
+                name = LocalFavoriteFolderEntity.DEFAULT_NAME,
+                sortOrder = 0,
+                createdAt = 0L,
+                updatedAt = 0L,
             ),
         )
     }

@@ -85,11 +85,56 @@ object EmakiDatabaseMigrations {
         }
     }
 
+    /** Adds device-local favorite folders/galleries and seeds the default local folder. */
+    private val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `local_favorite_folders` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`sort_order` INTEGER NOT NULL, " +
+                    "`created_at` INTEGER NOT NULL, " +
+                    "`updated_at` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `local_favorite_galleries` (" +
+                    "`gid` INTEGER NOT NULL, " +
+                    "`token` TEXT NOT NULL, " +
+                    "`folder_id` INTEGER NOT NULL, " +
+                    "`title` TEXT NOT NULL, " +
+                    "`title_jpn` TEXT, " +
+                    "`category` TEXT NOT NULL, " +
+                    "`uploader` TEXT, " +
+                    "`posted_at` TEXT, " +
+                    "`thumb_url` TEXT, " +
+                    "`page_count` INTEGER, " +
+                    "`rating` REAL, " +
+                    "`tags_json` TEXT, " +
+                    "`favorited_at` INTEGER NOT NULL, " +
+                    "`updated_at` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`gid`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_local_favorite_galleries_folder_id` " +
+                    "ON `local_favorite_galleries` (`folder_id`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_local_favorite_galleries_favorited_at` " +
+                    "ON `local_favorite_galleries` (`favorited_at`)",
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO local_favorite_folders " +
+                    "(id, name, sort_order, created_at, updated_at) VALUES (1, '本地收藏夹', 0, 0, 0)",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
         MIGRATION_3_4,
         MIGRATION_4_5,
         MIGRATION_5_6,
+        MIGRATION_6_7,
     )
 }

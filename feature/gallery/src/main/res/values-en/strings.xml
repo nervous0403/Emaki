@@ -224,6 +224,7 @@
     <string name="detail_unfavorite_confirm">Remove</string>
     <string name="detail_unfavorited">Removed from favorites</string>
     <string name="detail_favorite_folder_default">Favorites %1$d</string>
+    <string name="detail_favorite_local_folder">Local Favorites</string>
     <string name="detail_favorite_counts">%1$d items</string>
     <string name="detail_rating_title">Rate</string>
     <string name="detail_rating_instruction">Pick 1–5 stars and submit</string>

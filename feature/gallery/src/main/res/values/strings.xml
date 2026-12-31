@@ -224,6 +224,7 @@
     <string name="detail_unfavorite_confirm">取消收藏</string>
     <string name="detail_unfavorited">已取消收藏</string>
     <string name="detail_favorite_folder_default">收藏夹 %1$d</string>
+    <string name="detail_favorite_local_folder">本地收藏夹</string>
     <string name="detail_favorite_counts">%1$d 项</string>
     <string name="detail_rating_title">评分</string>
     <string name="detail_rating_instruction">选择 1–5 星并提交</string>

@@ -6,6 +6,7 @@ import com.emaki.core.common.result.AppError
 import com.emaki.domain.gallery.GallerySummary
 import com.emaki.domain.library.Bookmark
 import com.emaki.domain.library.FavoriteFolder
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.library.HistoryDateGroup
 import java.time.LocalDate
@@ -25,6 +26,7 @@ data class FolderNameDialogState(
     val mode: FolderDialogMode,
     val folderIndex: Int,
     val name: String = "",
+    val local: Boolean = false,
     val error: FolderNameError? = null,
     val serverError: AppError? = null,
     val submitting: Boolean = false,
@@ -70,11 +72,20 @@ data class FavoritesUiState(
     val deleteConfirmOpen: Boolean = false,
     val dateJumpOpen: Boolean = false,
     val folderDialog: FolderNameDialogState? = null,
+    val folderCreateMenuOpen: Boolean = false,
     val notice: FavoritesNotice? = null,
 ) {
     /** Snapshot items are shown read-only after a failed refresh instead of stale or empty content. */
     val displayItems: List<GallerySummary>
-        get() = if (showingSnapshot) mirrorItems else items
+        get() = when {
+            showingSnapshot -> mirrorItems
+            selectedFolderIsLocal && activeKeyword.isNotBlank() ->
+                items.filter { it.matchesKeyword(activeKeyword) }
+            else -> items
+        }
+
+    val selectedFolderIsLocal: Boolean
+        get() = FavoriteFolderRules.isLocalKey(selectedFolder)
 
     val currentFolder: FavoriteFolder?
         get() = folders.firstOrNull { it.index == selectedFolder }
@@ -89,6 +100,7 @@ data class FavoritesUiState(
 internal fun FavoritesUiState.clearForSignedOut(): FavoritesUiState = copy(
     accountResolved = true,
     signedIn = false,
+    selectedFolder = 0,
     items = emptyList(),
     mirrorItems = emptyList(),
     initialLoading = false,
@@ -108,10 +120,19 @@ internal fun FavoritesUiState.clearForSignedOut(): FavoritesUiState = copy(
     deleteConfirmOpen = false,
     dateJumpOpen = false,
     folderDialog = null,
+    folderCreateMenuOpen = false,
     notice = null,
     keywordInput = "",
     activeKeyword = "",
 )
+
+private fun GallerySummary.matchesKeyword(raw: String): Boolean {
+    val keyword = raw.trim()
+    if (keyword.isEmpty()) return true
+    return title.contains(keyword, ignoreCase = true) ||
+        uploader?.contains(keyword, ignoreCase = true) == true ||
+        tags.any { it.contains(keyword, ignoreCase = true) }
+}
 
 data class FavoritesActions(
     val onSelectionToggle: () -> Unit = {},
@@ -140,6 +161,9 @@ data class FavoritesActions(
     val onConfirmDateJump: (String) -> Unit = {},
     val onDismissDateJump: () -> Unit = {},
     val onOpenCreateFolder: () -> Unit = {},
+    val onOpenCreateLocalFolder: () -> Unit = {},
+    val onOpenFolderCreateMenu: () -> Unit = {},
+    val onDismissFolderCreateMenu: () -> Unit = {},
     val onOpenRenameFolder: () -> Unit = {},
     val onFolderNameChange: (String) -> Unit = {},
     val onSubmitFolderName: () -> Unit = {},

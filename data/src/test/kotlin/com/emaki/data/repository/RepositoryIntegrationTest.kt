@@ -123,7 +123,7 @@ class RepositoryIntegrationTest {
         // Favorites mirror.
         val favorites = favoritesRepo.refreshFavorites(folderIndex = 0).successOrThrow()
         assertEquals(10, favorites.folders.size)
-        assertEquals(10, favoritesRepo.observeFolders().first().size)
+        assertEquals(11, favoritesRepo.observeFolders().first().size)
         assertEquals(50, favoritesRepo.observeFavorites(0, 50).first().size)
 
         // Local user data.
@@ -178,7 +178,7 @@ class RepositoryIntegrationTest {
         assertNull(galleryRepo.cachedDetail(3101249L).successOrThrow())
         assertEquals(1, historyRepo.observeAll().first().size)
         assertEquals(1, bookmarksRepo.observeAll().first().size)
-        assertEquals(10, favoritesRepo.observeFolders().first().size)
+        assertEquals(11, favoritesRepo.observeFolders().first().size)
         assertEquals(50, favoritesRepo.observeFavorites(0, 100).first().size)
         assertEquals(1, subscriptionsRepo.observeTags().first().size)
         assertEquals(1, db.downloadDao().observeTasks().first().size)

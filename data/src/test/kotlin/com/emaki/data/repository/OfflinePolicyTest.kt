@@ -165,7 +165,7 @@ class OfflinePolicyTest {
 
         // Room mirrors remain readable offline: 25 home summaries + 2 watched galleries.
         assertEquals(27, galleryRepo.observeCachedSummaries(50).first().size)
-        assertEquals(10, favoritesRepo.observeFolders().first().size)
+        assertEquals(11, favoritesRepo.observeFolders().first().size)
         assertEquals(50, favoritesRepo.observeFavorites(0, 50).first().size)
         assertEquals(1, subscriptionsRepo.observeTags().first().size)
 

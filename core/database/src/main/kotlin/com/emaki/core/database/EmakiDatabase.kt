@@ -27,6 +27,8 @@ import com.emaki.core.database.entity.FavoriteGalleryEntity
 import com.emaki.core.database.entity.GalleryDetailEntity
 import com.emaki.core.database.entity.GallerySummaryEntity
 import com.emaki.core.database.entity.HistoryEntryEntity
+import com.emaki.core.database.entity.LocalFavoriteFolderEntity
+import com.emaki.core.database.entity.LocalFavoriteGalleryEntity
 import com.emaki.core.database.entity.QuickSearchEntity
 import com.emaki.core.database.entity.SearchHistoryEntity
 import com.emaki.core.database.entity.SubscriptionEntity
@@ -44,6 +46,8 @@ import com.emaki.core.database.entity.UploaderBlockEntity
         BookmarkEntity::class,
         FavoriteFolderEntity::class,
         FavoriteGalleryEntity::class,
+        LocalFavoriteFolderEntity::class,
+        LocalFavoriteGalleryEntity::class,
         SubscriptionEntity::class,
         UploaderBlockEntity::class,
         DownloadLabelEntity::class,
@@ -88,7 +92,7 @@ abstract class EmakiDatabase : RoomDatabase() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             db.execSQL(
-                "INSERT INTO download_labels (id, name, is_default, sort_order, created_at) " +
+                "INSERT OR IGNORE INTO download_labels (id, name, is_default, sort_order, created_at) " +
                     "VALUES (?, ?, ?, ?, ?)",
                 arrayOf<Any>(
                     DownloadLabelEntity.DEFAULT_ID,
@@ -98,12 +102,23 @@ abstract class EmakiDatabase : RoomDatabase() {
                     0L,
                 ),
             )
+            db.execSQL(
+                "INSERT OR IGNORE INTO local_favorite_folders " +
+                    "(id, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                arrayOf<Any>(
+                    LocalFavoriteFolderEntity.DEFAULT_ID,
+                    LocalFavoriteFolderEntity.DEFAULT_NAME,
+                    0,
+                    0L,
+                    0L,
+                ),
+            )
         }
     }
 
     companion object {
         const val NAME = "emaki.db"
-        const val VERSION = 6
+        const val VERSION = 7
 
         /**
          * Production builder: WAL journal mode and no destructive migration fallback.

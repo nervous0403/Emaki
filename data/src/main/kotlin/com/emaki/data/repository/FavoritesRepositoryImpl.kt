@@ -7,6 +7,7 @@ import com.emaki.core.common.time.SystemClock
 import com.emaki.core.database.dao.FavoriteDao
 import com.emaki.core.database.entity.FavoriteFolderEntity
 import com.emaki.core.database.entity.FavoriteGalleryEntity
+import com.emaki.core.database.entity.LocalFavoriteFolderEntity
 import com.emaki.core.parser.FavoritesParser
 import com.emaki.core.parser.FavoritesQuery
 import com.emaki.core.parser.ParseResult
@@ -16,6 +17,7 @@ import com.emaki.data.mapper.toDomain
 import com.emaki.data.mapper.toDomainSummary
 import com.emaki.data.mapper.toEntity
 import com.emaki.data.mapper.toFavoriteEntity
+import com.emaki.data.mapper.toLocalFavoriteEntity
 import com.emaki.data.mapper.toParser
 import com.emaki.data.remote.SiteContentSource
 import com.emaki.data.remote.toAppError
@@ -28,19 +30,57 @@ import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.library.FavoritesPage
 import com.emaki.domain.library.FavoritesRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+
+private sealed interface LocalWriteOutcome {
+    data object Success : LocalWriteOutcome
+    data class Invalid(val field: String) : LocalWriteOutcome
+}
+
+private sealed interface LocalCreateOutcome {
+    data class Created(val folder: FavoriteFolder) : LocalCreateOutcome
+    data object Duplicate : LocalCreateOutcome
+}
 
 class FavoritesRepositoryImpl(
     private val source: SiteContentSource,
     private val favoriteDao: FavoriteDao,
     private val clock: Clock = SystemClock,
 ) : FavoritesRepository {
-    override fun observeFolders(): Flow<List<FavoriteFolder>> =
-        favoriteDao.observeFolders().map { rows -> rows.map { it.toDomain() } }
+    override fun observeFolders(): Flow<List<FavoriteFolder>> = flow {
+        ensureDefaultLocalFolder()
+        emitAll(
+            combine(favoriteDao.observeFolders(), favoriteDao.observeLocalFolders()) { online, local ->
+                online.map { it.toDomain() } + local.map { it.toDomain() }
+            },
+        )
+    }
 
-    override fun observeFavorites(folderIndex: Int?, limit: Int): Flow<List<GallerySummary>> =
-        favoriteDao.observeGalleries(folderIndex, limit, 0)
+    override fun observeFavorites(folderIndex: Int?, limit: Int): Flow<List<GallerySummary>> {
+        val localId = folderIndex?.let(FavoriteFolderRules::localIdOf)
+        if (localId != null) {
+            return flow {
+                ensureDefaultLocalFolder()
+                emitAll(
+                    favoriteDao.observeLocalGalleries(localId, limit)
+                        .map { rows -> rows.map { it.toDomainSummary() } },
+                )
+            }
+        }
+        return favoriteDao.observeGalleries(folderIndex, limit, 0)
             .map { rows -> rows.map { it.toDomainSummary() } }
+    }
+
+    override fun observeLocalFavorite(gid: Long): Flow<String?> = flow {
+        ensureDefaultLocalFolder()
+        emitAll(
+            favoriteDao.observeLocalFavoriteFolderName(gid)
+                .map { rows -> rows.firstOrNull()?.folderName },
+        )
+    }
 
     override suspend fun refreshFavorites(
         folderIndex: Int?,
@@ -152,6 +192,151 @@ class FavoritesRepositoryImpl(
         }
     }
 
+    override suspend fun addLocalFavorite(
+        gid: Long,
+        token: String,
+        folderIndex: Int,
+        summary: GallerySummary?,
+    ): AppResult<Unit> {
+        val cleanToken = token.trim()
+        val folderId = FavoriteFolderRules.localIdOf(folderIndex)
+        val missing = buildList {
+            if (gid <= 0L) add("gallery")
+            if (cleanToken.isEmpty()) add("token")
+            if (folderId == null) add("folder")
+        }
+        if (missing.isNotEmpty()) {
+            return AppResult.Failure(AppError.Parse(pageType = LOCAL_FAVORITE_TYPE, missingFields = missing))
+        }
+        val targetFolderId = folderId ?: return AppResult.Failure(
+            AppError.Parse(pageType = LOCAL_FAVORITE_TYPE, missingFields = listOf("folder")),
+        )
+        val outcome = storageCall {
+            ensureDefaultLocalFolder()
+            if (!favoriteDao.localFolderExists(targetFolderId)) {
+                LocalWriteOutcome.Invalid("folder")
+            } else {
+                val now = clock.nowEpochMillis()
+                val existing = favoriteDao.getLocalGallery(gid)
+                when {
+                    existing != null -> {
+                        if (existing.folderId != targetFolderId) {
+                            favoriteDao.moveLocalGallery(gid, targetFolderId, now)
+                            favoriteDao.touchLocalFolder(existing.folderId, now)
+                            favoriteDao.touchLocalFolder(targetFolderId, now)
+                        }
+                        LocalWriteOutcome.Success
+                    }
+                    summary == null -> LocalWriteOutcome.Invalid("gallery")
+                    else -> {
+                        favoriteDao.upsertLocalGallery(
+                            summary.copy(gid = gid, token = cleanToken)
+                                .toLocalFavoriteEntity(targetFolderId, now),
+                        )
+                        favoriteDao.touchLocalFolder(targetFolderId, now)
+                        LocalWriteOutcome.Success
+                    }
+                }
+            }
+        }
+        return mapLocalWriteOutcome(outcome)
+    }
+
+    override suspend fun removeLocalFavorite(gid: Long): AppResult<Unit> {
+        if (gid <= 0L) {
+            return AppResult.Failure(AppError.Parse(pageType = LOCAL_FAVORITE_TYPE, missingFields = listOf("gallery")))
+        }
+        return storageCall {
+            ensureDefaultLocalFolder()
+            val existing = favoriteDao.getLocalGallery(gid)
+            if (existing != null) {
+                favoriteDao.deleteLocalGallery(gid)
+                favoriteDao.touchLocalFolder(existing.folderId, clock.nowEpochMillis())
+            }
+        }
+    }
+
+    override suspend fun modifyLocalFavorites(
+        gids: List<Long>,
+        targetFolder: Int?,
+    ): AppResult<Unit> {
+        val cleanGids = gids.distinct()
+        val folderId = targetFolder?.let(FavoriteFolderRules::localIdOf)
+        val missing = buildList {
+            if (cleanGids.isEmpty() || cleanGids.any { it <= 0L }) add("gids")
+            if (targetFolder != null && folderId == null) add("folder")
+        }
+        if (missing.isNotEmpty()) {
+            return AppResult.Failure(AppError.Parse(pageType = LOCAL_FAVORITE_TYPE, missingFields = missing))
+        }
+        val outcome = storageCall {
+            ensureDefaultLocalFolder()
+            if (folderId != null && !favoriteDao.localFolderExists(folderId)) {
+                LocalWriteOutcome.Invalid("folder")
+            } else {
+                val now = clock.nowEpochMillis()
+                val affected = favoriteDao.getLocalGalleriesByGids(cleanGids)
+                if (folderId == null) {
+                    favoriteDao.deleteLocalGalleriesByGids(cleanGids)
+                } else {
+                    favoriteDao.moveLocalGalleriesByGids(cleanGids, folderId, now)
+                }
+                val touched = buildSet {
+                    affected.forEach { add(it.folderId) }
+                    if (folderId != null && affected.isNotEmpty()) add(folderId)
+                }
+                touched.forEach { favoriteDao.touchLocalFolder(it, now) }
+                LocalWriteOutcome.Success
+            }
+        }
+        return mapLocalWriteOutcome(outcome)
+    }
+
+    override suspend fun createLocalFolder(name: String): AppResult<FavoriteFolder> {
+        val cleanName = FavoriteFolderRules.normalizeName(name)
+        if (!FavoriteFolderRules.isValidName(cleanName)) {
+            return AppResult.Failure(
+                AppError.Parse(pageType = LOCAL_FOLDER_TYPE, missingFields = listOf("name")),
+            )
+        }
+        val outcome = storageCall {
+            ensureDefaultLocalFolder()
+            val existing = favoriteDao.getLocalFolders()
+            if (existing.any { it.name.equals(cleanName, ignoreCase = true) }) {
+                LocalCreateOutcome.Duplicate
+            } else {
+                val now = clock.nowEpochMillis()
+                val sortOrder = (existing.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                val id = favoriteDao.insertLocalFolder(
+                    LocalFavoriteFolderEntity(
+                        name = cleanName,
+                        sortOrder = sortOrder,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+                LocalCreateOutcome.Created(
+                    FavoriteFolder(
+                        index = FavoriteFolderRules.localKey(id),
+                        name = cleanName,
+                        count = 0,
+                        updatedAt = now,
+                        isLocal = true,
+                    ),
+                )
+            }
+        }
+        return when (outcome) {
+            is AppResult.Failure -> outcome
+            is AppResult.Success -> when (val value = outcome.value) {
+                is LocalCreateOutcome.Created -> AppResult.Success(value.folder)
+                LocalCreateOutcome.Duplicate -> AppResult.Failure(
+                    AppError.Parse(pageType = LOCAL_FOLDER_TYPE, missingFields = listOf("name"), detail = "duplicate"),
+                )
+            }
+        }
+    }
+
     override suspend fun modifyFavorites(
         folderIndex: Int?,
         gids: List<Long>,
@@ -245,6 +430,28 @@ class FavoritesRepositoryImpl(
 
     override suspend fun renameFolder(folderIndex: Int, name: String): AppResult<Unit> {
         val cleanName = FavoriteFolderRules.normalizeName(name)
+        val localId = FavoriteFolderRules.localIdOf(folderIndex)
+        if (localId != null) {
+            if (!FavoriteFolderRules.isValidName(cleanName)) {
+                return AppResult.Failure(
+                    AppError.Parse(pageType = LOCAL_FOLDER_TYPE, missingFields = listOf("name")),
+                )
+            }
+            val outcome = storageCall {
+                ensureDefaultLocalFolder()
+                val existing = favoriteDao.getLocalFolders()
+                when {
+                    existing.none { it.id == localId } -> LocalWriteOutcome.Invalid("folder")
+                    existing.any { it.id != localId && it.name.equals(cleanName, ignoreCase = true) } ->
+                        LocalWriteOutcome.Invalid("name")
+                    else -> {
+                        favoriteDao.renameLocalFolder(localId, cleanName, clock.nowEpochMillis())
+                        LocalWriteOutcome.Success
+                    }
+                }
+            }
+            return mapLocalWriteOutcome(outcome)
+        }
         val missing = buildList {
             if (folderIndex !in 0 until FavoriteFolderRules.SLOT_COUNT) add("folder")
             if (!FavoriteFolderRules.isValidName(cleanName)) add("name")
@@ -360,6 +567,34 @@ class FavoritesRepositoryImpl(
         }
     }
 
+    private suspend fun ensureDefaultLocalFolder() {
+        if (favoriteDao.countLocalFolders() == 0) {
+            favoriteDao.insertLocalFolderIfAbsent(
+                LocalFavoriteFolderEntity(
+                    id = LocalFavoriteFolderEntity.DEFAULT_ID,
+                    name = FavoriteFolderRules.DEFAULT_LOCAL_NAME,
+                    sortOrder = 0,
+                    createdAt = 0L,
+                    updatedAt = 0L,
+                ),
+            )
+        }
+    }
+
+    private fun mapLocalWriteOutcome(outcome: AppResult<LocalWriteOutcome>): AppResult<Unit> =
+        when (outcome) {
+            is AppResult.Failure -> outcome
+            is AppResult.Success -> when (val value = outcome.value) {
+                LocalWriteOutcome.Success -> AppResult.Success(Unit)
+                is LocalWriteOutcome.Invalid -> AppResult.Failure(
+                    AppError.Parse(
+                        pageType = LOCAL_FAVORITE_TYPE,
+                        missingFields = listOf(value.field),
+                    ),
+                )
+            }
+        }
+
     private fun queryParam(url: String?, name: String): String? {
         if (url.isNullOrBlank()) return null
         val query = url.substringAfter('?', missingDelimiterValue = "")
@@ -374,5 +609,7 @@ class FavoritesRepositoryImpl(
         const val NOT_LOGGED_IN = "You are not logged in"
         const val MODIFY_GIDS_FIELD = "modifygids[]"
         const val FAVORITE_FIELD_PREFIX = "favorite_"
+        const val LOCAL_FAVORITE_TYPE = "local_favorite"
+        const val LOCAL_FOLDER_TYPE = "local_favorite_folder"
     }
 }

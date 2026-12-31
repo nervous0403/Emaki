@@ -538,4 +538,127 @@ class FavoritesViewModelTest {
         assertTrue(state.items.isEmpty())
         assertNull(state.refreshError)
     }
+
+    @Test
+    fun localFolderSelectionReadsLocalItemsFiltersAndDeletesWithoutNetwork() = runTest(dispatcher.scheduler) {
+        val localFolder = FavoriteFolder(index = -1, name = "本地收藏夹", count = 2, isLocal = true)
+        val repo = FakeFavoritesRepository()
+        repo.folders.value = listOf(localFolder) + folders(counts = mapOf(0 to 2))
+        repo.mirror.value = listOf(gallery(10).copy(title = "本地画集"), gallery(11))
+        repo.onRefreshFavorites = { AppResult.Success(page(listOf(gallery(1), gallery(2)), folder = 0)) }
+        val vm = createViewModel(repo)
+        vm.start()
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), vm.uiState.value.items.map { it.gid })
+
+        val refreshCount = repo.refreshRequests.size
+        vm.selectFolder(-1)
+        advanceUntilIdle()
+
+        val local = vm.uiState.value
+        assertEquals(-1, local.selectedFolder)
+        assertTrue(local.selectedFolderIsLocal)
+        assertEquals(listOf(10L, 11L), local.items.map { it.gid })
+        assertFalse(local.initialLoading)
+        assertEquals(refreshCount, repo.refreshRequests.size)
+
+        vm.onKeywordChange("本地")
+        vm.submitSearch()
+        advanceUntilIdle()
+        assertEquals(listOf(10L), vm.uiState.value.displayItems.map { it.gid })
+        assertEquals(refreshCount, repo.refreshRequests.size)
+
+        vm.clearSearch()
+        advanceUntilIdle()
+        assertEquals(listOf(10L, 11L), vm.uiState.value.displayItems.map { it.gid })
+
+        vm.onCardLongPress(10L)
+        vm.openDeleteConfirm()
+        vm.deleteSelected()
+        advanceUntilIdle()
+        assertEquals(listOf(10L), repo.modifyLocalRequests.single().gids)
+        assertNull(repo.modifyLocalRequests.single().targetFolder)
+        assertEquals(listOf(11L), vm.uiState.value.items.map { it.gid })
+        assertTrue(repo.modifyRequests.isEmpty())
+
+        repo.folders.value = repo.folders.value + FavoriteFolder(
+            index = -2,
+            name = "本地画集",
+            count = 0,
+            isLocal = true,
+        )
+        advanceUntilIdle()
+        vm.onCardLongPress(11L)
+        vm.moveToFolder(-2)
+        advanceUntilIdle()
+        assertEquals(listOf(11L), repo.modifyLocalRequests.last().gids)
+        assertEquals(-2, repo.modifyLocalRequests.last().targetFolder)
+        assertEquals(FavoritesNotice.Moved(1, -2), vm.uiState.value.notice)
+        assertTrue(repo.modifyRequests.isEmpty())
+    }
+
+    @Test
+    fun createLocalFolderValidatesDuplicatesAndSubmits() = runTest(dispatcher.scheduler) {
+        val repo = FakeFavoritesRepository()
+        repo.folders.value = listOf(
+            FavoriteFolder(index = -1, name = "本地收藏夹", count = 0, isLocal = true),
+        ) + folders()
+        repo.onRefreshFavorites = { AppResult.Success(page(emptyList(), folder = 0)) }
+        val vm = createViewModel(repo)
+        vm.start()
+        advanceUntilIdle()
+
+        vm.openFolderCreateMenu()
+        assertTrue(vm.uiState.value.folderCreateMenuOpen)
+        vm.openCreateLocalFolder()
+        val dialog = vm.uiState.value.folderDialog!!
+        assertTrue(dialog.local)
+        assertEquals(FolderDialogMode.CREATE, dialog.mode)
+        assertFalse(vm.uiState.value.folderCreateMenuOpen)
+
+        vm.onFolderNameChange("本地收藏夹")
+        vm.submitFolderName()
+        assertEquals(FolderNameError.DUPLICATE, vm.uiState.value.folderDialog?.error)
+        assertTrue(repo.createLocalFolderRequests.isEmpty())
+
+        vm.onFolderNameChange("  本地画集  ")
+        vm.submitFolderName()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(FakeFavoritesRepository.CreateLocalFolderRequest("本地画集")),
+            repo.createLocalFolderRequests,
+        )
+        assertNull(vm.uiState.value.folderDialog)
+        assertEquals(FavoritesNotice.Renamed(FolderDialogMode.CREATE, "本地画集"), vm.uiState.value.notice)
+        assertTrue(repo.folders.value.any { it.isLocal && it.index == -2 && it.name == "本地画集" })
+    }
+
+    @Test
+    fun localFolderRenameUsesLocalDialogFlagAndSubmitsNegativeKey() = runTest(dispatcher.scheduler) {
+        val repo = FakeFavoritesRepository()
+        repo.folders.value = listOf(
+            FavoriteFolder(index = -1, name = "本地收藏夹", count = 0, isLocal = true),
+        ) + folders()
+        repo.onRefreshFavorites = { AppResult.Success(page(emptyList(), folder = 0)) }
+        val vm = createViewModel(repo)
+        vm.start()
+        advanceUntilIdle()
+
+        vm.selectFolder(-1)
+        advanceUntilIdle()
+        vm.openRenameFolder()
+        val dialog = vm.uiState.value.folderDialog!!
+        assertTrue(dialog.local)
+        assertEquals(FolderDialogMode.RENAME, dialog.mode)
+        assertEquals(-1, dialog.folderIndex)
+        assertEquals("本地收藏夹", dialog.name)
+
+        vm.onFolderNameChange("本机收藏")
+        vm.submitFolderName()
+        advanceUntilIdle()
+
+        assertEquals(FakeFavoritesRepository.RenameRequest(-1, "本机收藏"), repo.renameRequests.single())
+        assertEquals(FavoritesNotice.Renamed(FolderDialogMode.RENAME, "本机收藏"), vm.uiState.value.notice)
+    }
 }

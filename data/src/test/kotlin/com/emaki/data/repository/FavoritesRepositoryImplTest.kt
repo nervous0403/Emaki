@@ -15,6 +15,7 @@ import com.emaki.data.failureOrThrow
 import com.emaki.data.inMemoryDatabase
 import com.emaki.data.newSiteContentSource
 import com.emaki.data.successOrThrow
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.gallery.GalleryCategory
 import com.emaki.domain.gallery.GallerySummary
@@ -112,7 +113,7 @@ class FavoritesRepositoryImplTest {
         assertEquals("/favorites.php?favcat=0&inline_set=fs_f", server.takeRequest().path)
 
         val folders = repository.observeFolders().first()
-        assertEquals(10, folders.size)
+        assertEquals(11, folders.size)
         assertEquals("Favorites 0", folders.first().name)
         assertEquals(67, folders.first().count)
         val mirrored = repository.observeFavorites(folderIndex = 0, limit = 50).first()
@@ -136,7 +137,7 @@ class FavoritesRepositoryImplTest {
         val http = repository.refreshFavorites(folderIndex = 0).failureOrThrow()
         assertTrue(http is AppError.Http && (http as AppError.Http).code == 500)
         assertTrue(http.retryable)
-        assertEquals(10, repository.observeFolders().first().size)
+        assertEquals(11, repository.observeFolders().first().size)
         assertEquals(50, repository.observeFavorites(0, 50).first().size)
         assertEquals(50, db.favoriteDao().count())
 
@@ -521,7 +522,7 @@ class FavoritesRepositoryImplTest {
         server.takeRequest()
 
         val folders = repo.observeFolders().first()
-        assertEquals(10, folders.size)
+        assertEquals(11, folders.size)
         assertEquals("画集", folders.first { it.index == 1 }.name)
         assertEquals(0, folders.first { it.index == 1 }.count)
         assertEquals("Favorites 0", folders.first { it.index == 0 }.name)
@@ -545,5 +546,69 @@ class FavoritesRepositoryImplTest {
         val beforeOffline = server.requestCount
         assertTrue(offline.renameFolder(1, "x").failureOrThrow() is AppError.Offline)
         assertEquals(beforeOffline, server.requestCount)
+    }
+
+    @Test
+    fun localFavoriteFoldersSeedDefaultCreateAddMoveRenameAndRemoveWithoutNetwork() = runBlocking {
+        val folders = repository.observeFolders().first()
+        val defaultLocal = folders.single { it.isLocal }
+        assertEquals(FavoriteFolderRules.localKey(1L), defaultLocal.index)
+        assertEquals(FavoriteFolderRules.DEFAULT_LOCAL_NAME, defaultLocal.name)
+        assertEquals(0, defaultLocal.count)
+        assertTrue(defaultLocal.isLocal)
+
+        val created = repository.createLocalFolder("  本地画集  ").successOrThrow()
+        assertTrue(created.isLocal)
+        assertEquals(FavoriteFolderRules.localKey(2L), created.index)
+        assertEquals("本地画集", created.name)
+        assertTrue(repository.createLocalFolder("本地收藏夹").failureOrThrow() is AppError.Parse)
+        assertTrue(repository.createLocalFolder("   ").failureOrThrow() is AppError.Parse)
+
+        val summary = GallerySummary(
+            gid = 10L,
+            token = "tok10",
+            title = "本地作品",
+            category = GalleryCategory.MANGA,
+            uploader = "@local",
+            pageCount = 12,
+            rating = 4.2,
+            tags = listOf("language:chinese"),
+        )
+        repository.addLocalFavorite(10L, "tok10", created.index, summary).successOrThrow()
+        repository.addLocalFavorite(
+            11L,
+            "tok11",
+            defaultLocal.index,
+            summary.copy(gid = 11L, token = "tok11", title = "默认本地"),
+        ).successOrThrow()
+
+        val localFolders = repository.observeFolders().first().filter { it.isLocal }
+        assertEquals(2, localFolders.size)
+        assertEquals(1, localFolders.first { it.index == created.index }.count)
+        assertEquals(1, localFolders.first { it.index == defaultLocal.index }.count)
+        assertEquals(listOf(10L), repository.observeFavorites(created.index, 50).first().map { it.gid })
+        assertEquals("本地画集", repository.observeLocalFavorite(10L).first())
+        assertEquals(FavoriteFolderRules.DEFAULT_LOCAL_NAME, repository.observeLocalFavorite(11L).first())
+        assertNull(repository.observeLocalFavorite(99L).first())
+
+        repository.modifyLocalFavorites(listOf(10L), defaultLocal.index).successOrThrow()
+        assertEquals(FavoriteFolderRules.DEFAULT_LOCAL_NAME, repository.observeLocalFavorite(10L).first())
+        assertTrue(repository.observeFavorites(created.index, 50).first().isEmpty())
+        assertEquals(
+            setOf(10L, 11L),
+            repository.observeFavorites(defaultLocal.index, 50).first().map { it.gid }.toSet(),
+        )
+
+        repository.renameFolder(created.index, "改名本地").successOrThrow()
+        val renamed = repository.observeFolders().first().first { it.index == created.index }
+        assertEquals("改名本地", renamed.name)
+        assertTrue(repository.renameFolder(created.index, "   ").failureOrThrow() is AppError.Parse)
+        assertTrue(repository.renameFolder(created.index, "本地收藏夹").failureOrThrow() is AppError.Parse)
+
+        repository.modifyLocalFavorites(listOf(10L), null).successOrThrow()
+        assertEquals(setOf(11L), repository.observeFavorites(defaultLocal.index, 50).first().map { it.gid }.toSet())
+        repository.removeLocalFavorite(11L).successOrThrow()
+        assertTrue(repository.observeFavorites(defaultLocal.index, 50).first().isEmpty())
+        assertEquals(0, server.requestCount)
     }
 }

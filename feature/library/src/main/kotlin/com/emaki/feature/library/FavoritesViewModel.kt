@@ -52,12 +52,26 @@ class FavoritesViewModel @Inject constructor(
                 .map { it.selectedFolder }
                 .distinctUntilChanged()
                 .flatMapLatest { folder ->
-                    favoritesRepository.observeFavorites(folder, MIRROR_LIMIT).map { folder to it }
+                    val limit = if (FavoriteFolderRules.isLocalKey(folder)) LOCAL_FOLDER_LIMIT else MIRROR_LIMIT
+                    favoritesRepository.observeFavorites(folder, limit).map { folder to it }
                 }
                 .collect { (folder, mirror) ->
                     mirrorFolder = folder
                     _uiState.update { state ->
-                        if (state.selectedFolder == folder) state.copy(mirrorItems = mirror) else state
+                        if (state.selectedFolder != folder) return@update state
+                        if (FavoriteFolderRules.isLocalKey(folder)) {
+                            state.copy(
+                                items = mirror,
+                                mirrorItems = mirror,
+                                initialLoading = false,
+                                isRefreshing = false,
+                                refreshError = null,
+                                appendLoading = false,
+                                appendError = null,
+                            )
+                        } else {
+                            state.copy(mirrorItems = mirror)
+                        }
                     }
                 }
         }
@@ -100,16 +114,21 @@ class FavoritesViewModel @Inject constructor(
 
     fun refresh() {
         val state = _uiState.value
-        _uiState.update { it.copy(moreOpen = false, dateJumpOpen = false) }
-        if (!state.signedIn) return
+        _uiState.update { it.copy(moreOpen = false, dateJumpOpen = false, folderCreateMenuOpen = false) }
+        if (!state.signedIn || state.selectedFolderIsLocal) return
         loadFirstPage(clearContent = false)
     }
 
     fun selectFolder(index: Int) {
         val state = _uiState.value
-        if (!state.signedIn || index !in 0 until FavoriteFolderRules.SLOT_COUNT) return
+        if (!state.signedIn || !FavoriteFolderRules.isSelectableKey(index)) return
         if (index == state.selectedFolder) return
         contentLoaded = false
+        val local = FavoriteFolderRules.isLocalKey(index)
+        if (local) {
+            requestSeq += 1
+            loadingFirst = false
+        }
         _uiState.update {
             it.copy(
                 selectedFolder = index,
@@ -132,10 +151,12 @@ class FavoritesViewModel @Inject constructor(
                 deleteConfirmOpen = false,
                 dateJumpOpen = false,
                 folderDialog = null,
+                folderCreateMenuOpen = false,
                 initialLoading = true,
                 isRefreshing = false,
             )
         }
+        if (local) return
         loadFirstPage(clearContent = true)
     }
 
@@ -148,6 +169,7 @@ class FavoritesViewModel @Inject constructor(
         if (!state.signedIn) return
         val keyword = state.keywordInput.trim()
         _uiState.update { it.copy(activeKeyword = keyword, moreOpen = false) }
+        if (state.selectedFolderIsLocal) return
         contentLoaded = false
         loadFirstPage(clearContent = true)
     }
@@ -157,6 +179,7 @@ class FavoritesViewModel @Inject constructor(
         if (!state.signedIn) return
         if (state.activeKeyword.isEmpty() && state.keywordInput.isEmpty()) return
         _uiState.update { it.copy(keywordInput = "", activeKeyword = "", moreOpen = false) }
+        if (state.selectedFolderIsLocal) return
         contentLoaded = false
         loadFirstPage(clearContent = true)
     }
@@ -165,7 +188,7 @@ class FavoritesViewModel @Inject constructor(
         val state = _uiState.value
         if (!state.signedIn) return
         _uiState.update { it.copy(order = order, moreOpen = false) }
-        if (state.order == order) return
+        if (state.selectedFolderIsLocal || state.order == order) return
         contentLoaded = false
         loadFirstPage(clearContent = true)
     }
@@ -173,7 +196,7 @@ class FavoritesViewModel @Inject constructor(
     fun confirmDateJump(param: String) {
         val state = _uiState.value
         _uiState.update { it.copy(dateJumpOpen = false) }
-        if (!state.signedIn) return
+        if (!state.signedIn || state.selectedFolderIsLocal) return
         loadFirstPage(clearContent = false, dateJump = param)
     }
 
@@ -183,7 +206,7 @@ class FavoritesViewModel @Inject constructor(
 
     private fun loadFirstPage(clearContent: Boolean, dateJump: String? = null) {
         val state = _uiState.value
-        if (!state.signedIn) return
+        if (!state.signedIn || state.selectedFolderIsLocal) return
         val seq = ++requestSeq
         loadingFirst = true
         val hasContent = !clearContent && state.items.isNotEmpty() && !state.showingSnapshot
@@ -292,7 +315,7 @@ class FavoritesViewModel @Inject constructor(
 
     fun loadMore() {
         val state = _uiState.value
-        if (!state.signedIn || state.readOnly) return
+        if (!state.signedIn || state.readOnly || state.selectedFolderIsLocal) return
         if (state.appendLoading || state.isRefreshing || state.initialLoading) return
         val cursor = state.nextCursor ?: return
         if (!state.hasMore) return
@@ -427,7 +450,12 @@ class FavoritesViewModel @Inject constructor(
 
     fun moveToFolder(targetFolder: Int) {
         val state = _uiState.value
-        if (state.mutating || targetFolder !in 0 until FavoriteFolderRules.SLOT_COUNT) return
+        if (state.mutating) return
+        if (state.selectedFolderIsLocal) {
+            if (!FavoriteFolderRules.isLocalKey(targetFolder)) return
+        } else if (targetFolder !in 0 until FavoriteFolderRules.SLOT_COUNT) {
+            return
+        }
         val gids = state.selectedGids.toList()
         if (!state.signedIn || gids.isEmpty()) return
         if (state.readOnly) {
@@ -436,13 +464,18 @@ class FavoritesViewModel @Inject constructor(
         }
         val seq = requestSeq
         val folder = state.selectedFolder
+        val localSelected = state.selectedFolderIsLocal
         _uiState.update { it.copy(mutating = true, moveDialogOpen = false, deleteConfirmOpen = false) }
         viewModelScope.launch {
-            val result = favoritesRepository.modifyFavorites(
-                folderIndex = folder,
-                gids = gids,
-                targetFolder = targetFolder,
-            )
+            val result = if (localSelected) {
+                favoritesRepository.modifyLocalFavorites(gids = gids, targetFolder = targetFolder)
+            } else {
+                favoritesRepository.modifyFavorites(
+                    folderIndex = folder,
+                    gids = gids,
+                    targetFolder = targetFolder,
+                )
+            }
             if (seq != requestSeq) {
                 _uiState.update { it.copy(mutating = false) }
                 return@launch
@@ -477,13 +510,18 @@ class FavoritesViewModel @Inject constructor(
         }
         val seq = requestSeq
         val folder = state.selectedFolder
+        val localSelected = state.selectedFolderIsLocal
         _uiState.update { it.copy(mutating = true, deleteConfirmOpen = false, moveDialogOpen = false) }
         viewModelScope.launch {
-            val result = favoritesRepository.modifyFavorites(
-                folderIndex = folder,
-                gids = gids,
-                targetFolder = null,
-            )
+            val result = if (localSelected) {
+                favoritesRepository.modifyLocalFavorites(gids = gids, targetFolder = null)
+            } else {
+                favoritesRepository.modifyFavorites(
+                    folderIndex = folder,
+                    gids = gids,
+                    targetFolder = null,
+                )
+            }
             if (seq != requestSeq) {
                 _uiState.update { it.copy(mutating = false) }
                 return@launch
@@ -531,7 +569,7 @@ class FavoritesViewModel @Inject constructor(
     fun openRenameFolder() {
         val state = _uiState.value
         if (!state.signedIn) return
-        if (state.readOnly) {
+        if (state.readOnly && !state.selectedFolderIsLocal) {
             _uiState.update { it.copy(moreOpen = false, notice = FavoritesNotice.OfflineReadOnly) }
             return
         }
@@ -543,6 +581,7 @@ class FavoritesViewModel @Inject constructor(
                     mode = FolderDialogMode.RENAME,
                     folderIndex = state.selectedFolder,
                     name = currentName,
+                    local = state.selectedFolderIsLocal,
                 ),
             )
         }
@@ -552,10 +591,16 @@ class FavoritesViewModel @Inject constructor(
         val state = _uiState.value
         if (!state.signedIn) return
         if (state.readOnly) {
-            _uiState.update { it.copy(moreOpen = false, notice = FavoritesNotice.OfflineReadOnly) }
+            _uiState.update {
+                it.copy(
+                    moreOpen = false,
+                    folderCreateMenuOpen = false,
+                    notice = FavoritesNotice.OfflineReadOnly,
+                )
+            }
             return
         }
-        val folders = state.folders
+        val folders = state.folders.filterNot { it.isLocal }
         val candidateIndex = if (folders.isNotEmpty()) {
             (
                 folders.filter { it.count == 0 && it.index != 0 }.minByOrNull { it.index }
@@ -565,12 +610,15 @@ class FavoritesViewModel @Inject constructor(
             (1 until FavoriteFolderRules.SLOT_COUNT).firstOrNull { it != state.selectedFolder }
         }
         if (candidateIndex == null) {
-            _uiState.update { it.copy(moreOpen = false, notice = FavoritesNotice.FolderSlotsFull) }
+            _uiState.update {
+                it.copy(moreOpen = false, folderCreateMenuOpen = false, notice = FavoritesNotice.FolderSlotsFull)
+            }
             return
         }
         _uiState.update {
             it.copy(
                 moreOpen = false,
+                folderCreateMenuOpen = false,
                 folderDialog = FolderNameDialogState(
                     mode = FolderDialogMode.CREATE,
                     folderIndex = candidateIndex,
@@ -578,6 +626,34 @@ class FavoritesViewModel @Inject constructor(
                 ),
             )
         }
+    }
+
+    fun openCreateLocalFolder() {
+        val state = _uiState.value
+        if (!state.signedIn) return
+        _uiState.update {
+            it.copy(
+                moreOpen = false,
+                folderCreateMenuOpen = false,
+                dateJumpOpen = false,
+                folderDialog = FolderNameDialogState(
+                    mode = FolderDialogMode.CREATE,
+                    folderIndex = 0,
+                    name = "",
+                    local = true,
+                ),
+            )
+        }
+    }
+
+    fun openFolderCreateMenu() {
+        val state = _uiState.value
+        if (!state.signedIn || state.mutating) return
+        _uiState.update { it.copy(folderCreateMenuOpen = true) }
+    }
+
+    fun dismissFolderCreateMenu() {
+        _uiState.update { it.copy(folderCreateMenuOpen = false) }
     }
 
     fun onFolderNameChange(value: String) {
@@ -597,7 +673,7 @@ class FavoritesViewModel @Inject constructor(
         val state = _uiState.value
         val dialog = state.folderDialog ?: return
         if (dialog.submitting || !state.signedIn) return
-        if (state.readOnly) {
+        if (state.readOnly && !dialog.local) {
             _uiState.update { it.copy(folderDialog = null, notice = FavoritesNotice.OfflineReadOnly) }
             return
         }
@@ -606,7 +682,9 @@ class FavoritesViewModel @Inject constructor(
             name.isEmpty() -> FolderNameError.EMPTY
             name.length > FavoriteFolderRules.MAX_NAME_LENGTH -> FolderNameError.TOO_LONG
             state.folders.any {
-                it.index != dialog.folderIndex && it.name.equals(name, ignoreCase = true)
+                it.isLocal == dialog.local &&
+                    it.index != dialog.folderIndex &&
+                    it.name.equals(name, ignoreCase = true)
             } -> FolderNameError.DUPLICATE
             else -> null
         }
@@ -618,7 +696,16 @@ class FavoritesViewModel @Inject constructor(
             it.copy(folderDialog = dialog.copy(submitting = true, error = null, serverError = null))
         }
         viewModelScope.launch {
-            val result = favoritesRepository.renameFolder(dialog.folderIndex, name)
+            val result = if (dialog.local && dialog.mode == FolderDialogMode.CREATE) {
+                favoritesRepository.createLocalFolder(name).let { created ->
+                    when (created) {
+                        is AppResult.Success -> AppResult.Success(Unit)
+                        is AppResult.Failure -> created
+                    }
+                }
+            } else {
+                favoritesRepository.renameFolder(dialog.folderIndex, name)
+            }
             val current = _uiState.value.folderDialog
             if (current == null || current.mode != dialog.mode || current.folderIndex != dialog.folderIndex) {
                 return@launch
@@ -654,6 +741,7 @@ class FavoritesViewModel @Inject constructor(
 
     private companion object {
         const val MIRROR_LIMIT = 200
+        const val LOCAL_FOLDER_LIMIT = Int.MAX_VALUE
         const val MAX_KEYWORD_LENGTH = 200
     }
 }

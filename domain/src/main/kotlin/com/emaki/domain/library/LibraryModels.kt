@@ -16,12 +16,20 @@ data class FavoriteFolder(
     val name: String,
     val count: Int,
     val updatedAt: Long = 0L,
-)
+    val isLocal: Boolean = false,
+) {
+    val localId: Long?
+        get() = if (isLocal) (-index).toLong() else null
+}
 
-/** Site favorite folders are fixed slots 0..9; "creating" a folder names an unused slot. */
+/**
+ * Site favorite folders are fixed slots 0..9; local favorite folders are stored on-device and use
+ * negative selection keys derived from their local row id. Local slots are not limited in count.
+ */
 object FavoriteFolderRules {
     const val MAX_NAME_LENGTH = 20
     const val SLOT_COUNT = 10
+    const val DEFAULT_LOCAL_NAME = "本地收藏夹"
 
     fun normalizeName(raw: String): String = raw.trim()
 
@@ -29,6 +37,22 @@ object FavoriteFolderRules {
         val name = normalizeName(raw)
         return name.isNotEmpty() && name.length <= MAX_NAME_LENGTH
     }
+
+    fun isLocalKey(folderIndex: Int): Boolean = folderIndex < 0
+
+    fun isOnlineSlot(folderIndex: Int): Boolean = folderIndex in 0 until SLOT_COUNT
+
+    fun isSelectableKey(folderIndex: Int): Boolean = isOnlineSlot(folderIndex) || isLocalKey(folderIndex)
+
+    fun localKey(localId: Long): Int = -localId.toInt()
+
+    fun localIdOf(folderIndex: Int): Long? = if (isLocalKey(folderIndex)) -folderIndex.toLong() else null
+
+    /** Local folders first (in creation order), then online slots 0..9. */
+    fun sortForDisplay(folders: List<FavoriteFolder>): List<FavoriteFolder> =
+        folders.sortedWith(
+            compareBy<FavoriteFolder>({ if (it.isLocal) 0 else 1 }, { if (it.isLocal) -it.index else it.index }),
+        )
 }
 
 data class FavoritesPage(
@@ -168,18 +192,28 @@ data class SubscriptionsPage(
 )
 
 /**
- * Cloud favorites mirror. [refreshFavorites] is an online operation that updates the Room mirror
- * and returns the remote page; local mirror reads stay available offline. [addFavorite] performs
- * the site write through the favorite popup endpoint (folder 0..9, optional note ≤ 250 chars).
- * [modifyFavorites] moves or removes selected galleries in bulk, [removeFavorite] removes one
- * gallery via the popup endpoint and [renameFolder] changes a favorite folder name through the
- * site's full `uconfig` form. Mutations are online-only: offline calls return [com.emaki.core.common.result.AppError.Offline]
- * and leave the local mirror untouched.
+ * Favorites repository covering the cloud favorites mirror plus device-local favorite folders.
+ * [refreshFavorites] is an online operation that updates the Room mirror and returns the remote
+ * page; local mirror reads stay available offline. [addFavorite] performs the site write through
+ * the favorite popup endpoint (folder 0..9, optional note ≤ 250 chars). [modifyFavorites] moves or
+ * removes selected galleries in bulk, [removeFavorite] removes one gallery via the popup endpoint
+ * and [renameFolder] changes a favorite folder name through the site's full `uconfig` form (negative
+ * keys target local folders). Online mutations are online-only: offline calls return
+ * [com.emaki.core.common.result.AppError.Offline] and leave the local mirror untouched. Local
+ * folder mutations are device-only and never touch the network.
  */
 interface FavoritesRepository {
+    /** Online slots plus local folders; local entries use negative keys and `isLocal = true`. */
     fun observeFolders(): Flow<List<FavoriteFolder>>
 
+    /**
+     * Online mirror rows for [folderIndex] slot (or all online rows when null). Negative keys read
+     * the matching local folder's galleries.
+     */
     fun observeFavorites(folderIndex: Int? = null, limit: Int = 50): Flow<List<GallerySummary>>
+
+    /** Folder name of the local folder containing [gid], or null when it is not locally favorited. */
+    fun observeLocalFavorite(gid: Long): Flow<String?>
 
     suspend fun refreshFavorites(
         folderIndex: Int? = null,
@@ -197,6 +231,26 @@ interface FavoritesRepository {
         summary: GallerySummary? = null,
     ): AppResult<Unit>
 
+    /** Adds or moves a gallery into a local folder (negative selection key); works offline. */
+    suspend fun addLocalFavorite(
+        gid: Long,
+        token: String,
+        folderIndex: Int,
+        summary: GallerySummary? = null,
+    ): AppResult<Unit>
+
+    /** Removes one gallery from local favorites; works offline. */
+    suspend fun removeLocalFavorite(gid: Long): AppResult<Unit>
+
+    /** Moves [gids] into local [targetFolder] or removes them from local favorites when null. */
+    suspend fun modifyLocalFavorites(
+        gids: List<Long>,
+        targetFolder: Int? = null,
+    ): AppResult<Unit>
+
+    /** Creates a new local favorite folder (trimmed, 1..20 chars); works offline. */
+    suspend fun createLocalFolder(name: String): AppResult<FavoriteFolder>
+
     /** Moves [gids] into [targetFolder] (0..9) or removes them when [targetFolder] is null. */
     suspend fun modifyFavorites(
         folderIndex: Int?,
@@ -207,7 +261,7 @@ interface FavoritesRepository {
     /** Removes a single favorite from all folders via the favorite popup (`favdel`). */
     suspend fun removeFavorite(gid: Long, token: String): AppResult<Unit>
 
-    /** Renames (or names an unused) favorite folder slot 0..9 (trimmed, 1..20 chars). */
+    /** Renames an online slot 0..9 or a local folder (negative key); trimmed, 1..20 chars. */
     suspend fun renameFolder(folderIndex: Int, name: String): AppResult<Unit>
 }
 

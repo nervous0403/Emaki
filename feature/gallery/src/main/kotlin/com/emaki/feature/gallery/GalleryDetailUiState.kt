@@ -77,6 +77,8 @@ data class GalleryDetailUiState(
     val refreshError: AppError? = null,
     val signedIn: Boolean = false,
     val bookmarked: Boolean = false,
+    /** Local folder name when this gallery is saved in a device-local favorite folder. */
+    val localFavoriteName: String? = null,
     val overlay: DetailOverlay? = null,
     val tagTarget: TagDialogTarget? = null,
     val isSubmitting: Boolean = false,

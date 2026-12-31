@@ -277,6 +277,9 @@ class FavoritesRouteTest {
 
         composeRule.onNodeWithTag("favorites_folder_new").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("favorites_folder_create_menu").assertExists()
+        composeRule.onNodeWithTag("favorites_create_online_folder").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("favorites_folder_dialog").assertExists()
         composeRule.onNodeWithText("新建收藏夹").assertExists()
 
@@ -399,5 +402,79 @@ class FavoritesRouteTest {
         composeRule.onNodeWithTag("favorites_action_sort_published").performClick()
         composeRule.waitForIdle()
         assertEquals(FavoriteOrder.PUBLISHED, repo.refreshRequests.last().order)
+    }
+
+    @Test
+    fun localFolderChipIsFirstAndSelectsLocalItemsWithoutNetwork() {
+        val localFolder = FavoriteFolder(
+            index = -1,
+            name = "本地收藏夹",
+            count = 1,
+            updatedAt = 0L,
+            isLocal = true,
+        )
+        val folderList = listOf(localFolder) + folders(counts = mapOf(0 to 1))
+        val repo = FakeFavoritesRepository()
+        repo.folders.value = folderList
+        repo.onRefreshFavorites = {
+            AppResult.Success(page(listOf(gallery(1)), folderList))
+        }
+        repo.mirror.value = listOf(gallery(9))
+        val viewModel = setRoute(repo = repo)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("favorites_card_1").assertExists()
+
+        val localLeft = composeRule.onNodeWithTag("favorites_folder_-1")
+            .fetchSemanticsNode().boundsInRoot.left
+        val onlineLeft = composeRule.onNodeWithTag("favorites_folder_0")
+            .fetchSemanticsNode().boundsInRoot.left
+        assertTrue("local folder chip should render before online folders", localLeft < onlineLeft)
+
+        val requestsBefore = repo.refreshRequests.size
+        composeRule.onNodeWithTag("favorites_folder_-1").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(-1, viewModel.uiState.value.selectedFolder)
+        assertTrue(viewModel.uiState.value.selectedFolderIsLocal)
+        assertEquals(requestsBefore, repo.refreshRequests.size)
+        composeRule.onNodeWithTag("favorites_card_9").assertExists()
+        composeRule.onNodeWithTag("favorites_card_1").assertDoesNotExist()
+    }
+
+    @Test
+    fun chooserCreatesLocalFolderAndShowsSpecialChip() {
+        val localFolder = FavoriteFolder(
+            index = -1,
+            name = "本地收藏夹",
+            count = 0,
+            updatedAt = 0L,
+            isLocal = true,
+        )
+        val folderList = listOf(localFolder) + folders(counts = mapOf(0 to 1))
+        val repo = FakeFavoritesRepository()
+        repo.folders.value = folderList
+        repo.onRefreshFavorites = { AppResult.Success(page(listOf(gallery(1)), folderList)) }
+        val viewModel = setRoute(repo = repo)
+
+        composeRule.onNodeWithTag("favorites_folder_new").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("favorites_folder_create_menu").assertExists()
+        composeRule.onNodeWithTag("favorites_create_local_folder").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("favorites_folder_dialog").assertExists()
+        composeRule.onNodeWithText("新建本地收藏夹").assertExists()
+
+        composeRule.onNodeWithTag("favorites_folder_name_input").performTextInput("本地画集")
+        composeRule.onNodeWithTag("favorites_folder_submit").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(
+            listOf(FakeFavoritesRepository.CreateLocalFolderRequest("本地画集")),
+            repo.createLocalFolderRequests,
+        )
+        composeRule.onNodeWithTag("favorites_folder_dialog").assertDoesNotExist()
+        composeRule.onNodeWithText("已新建收藏夹「本地画集」").assertExists()
+        composeRule.onNodeWithTag("favorites_folder_-2").assertExists()
+        assertTrue(viewModel.uiState.value.folders.any { it.isLocal && it.index == -2 })
     }
 }

@@ -11,8 +11,11 @@
     <string name="favorites_login_action">去登入</string>
 
     <string name="favorites_folder_default">收藏夾 %1$d</string>
+    <string name="favorites_local_folder_default">本地收藏夾</string>
     <string name="favorites_folder_new_desc">新建收藏夾</string>
     <string name="favorites_updated_format">更新於 %1$s</string>
+    <string name="favorites_local_updated_format">本機更新於 %1$s</string>
+    <string name="favorites_local_only">僅儲存在本機</string>
     <string name="favorites_updated_unknown">尚未同步</string>
 
     <string name="favorites_search_placeholder">搜尋當前收藏夾（標題 / 標籤 / 備註）</string>
@@ -50,12 +53,23 @@
     <string name="favorites_action_sort_published">按發布時間排序</string>
     <string name="favorites_action_rename">重命名當前收藏夾</string>
     <string name="favorites_action_create">新建收藏夾</string>
+    <string name="favorites_action_create_local">新建本地收藏夾</string>
     <string name="favorites_action_current">當前</string>
+
+    <string name="favorites_folder_create_menu_title">新建收藏夾</string>
+    <string name="favorites_folder_create_local">本地收藏夾</string>
+    <string name="favorites_folder_create_local_desc">僅儲存在本機，不隨帳號同步</string>
+    <string name="favorites_folder_create_online">網路收藏夾</string>
+    <string name="favorites_folder_create_online_desc">同步到帳號的空槽位（最多 10 個）</string>
 
     <string name="favorites_folder_create_title">新建收藏夾</string>
     <string name="favorites_folder_rename_title">重命名收藏夾</string>
+    <string name="favorites_local_folder_create_title">新建本地收藏夾</string>
+    <string name="favorites_local_folder_rename_title">重命名本地收藏夾</string>
     <string name="favorites_folder_create_desc">將在空槽位（收藏夾 %1$d）創建自訂名稱，最多 20 個字符。</string>
     <string name="favorites_folder_rename_desc">重命名後網站 uconfig 與本地鏡像會同步更新，最多 20 個字符。</string>
+    <string name="favorites_local_folder_create_desc">將在本機創建收藏夾，僅儲存在目前裝置，最多 20 個字符。</string>
+    <string name="favorites_local_folder_rename_desc">重命名僅更新本機資料，不影響網路收藏夾，最多 20 個字符。</string>
     <string name="favorites_folder_name_placeholder">收藏夾名稱</string>
     <string name="favorites_folder_name_error_empty">收藏夾名稱不能為空</string>
     <string name="favorites_folder_name_error_too_long">收藏夾名稱最多 20 個字符</string>

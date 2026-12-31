@@ -22,9 +22,10 @@ class GalleryMarkerRepositoryImpl(
         detailDao.observeFavoritedGids(),
         downloadDao.observeAllGids(),
         historyDao.observeReadProgress(),
-    ) { favoriteGids, detailFavoriteGids, downloadGids, readProgressRows ->
+        favoriteDao.observeAllLocalGids(),
+    ) { favoriteGids, detailFavoriteGids, downloadGids, readProgressRows, localFavoriteGids ->
         GalleryMarkers(
-            favoritedGids = favoriteGids.toSet() + detailFavoriteGids,
+            favoritedGids = favoriteGids.toSet() + detailFavoriteGids + localFavoriteGids,
             downloadedGids = downloadGids.toSet(),
             readProgress = readProgressRows.associate { row ->
                 row.gid to GalleryReadProgress(readPage = row.readPage, totalPages = row.totalPages)

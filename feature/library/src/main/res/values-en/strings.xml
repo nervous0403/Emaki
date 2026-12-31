@@ -11,8 +11,11 @@
     <string name="favorites_login_action">Sign in</string>
 
     <string name="favorites_folder_default">Favorites %1$d</string>
+    <string name="favorites_local_folder_default">Local Favorites</string>
     <string name="favorites_folder_new_desc">New folder</string>
     <string name="favorites_updated_format">Updated %1$s</string>
+    <string name="favorites_local_updated_format">Saved locally %1$s</string>
+    <string name="favorites_local_only">Saved on this device</string>
     <string name="favorites_updated_unknown">Not synced yet</string>
 
     <string name="favorites_search_placeholder">Search this folder (title / tags / notes)</string>
@@ -50,12 +53,23 @@
     <string name="favorites_action_sort_published">Sort by publish time</string>
     <string name="favorites_action_rename">Rename current folder</string>
     <string name="favorites_action_create">New folder</string>
+    <string name="favorites_action_create_local">New local folder</string>
     <string name="favorites_action_current">Current</string>
+
+    <string name="favorites_folder_create_menu_title">New folder</string>
+    <string name="favorites_folder_create_local">Local folder</string>
+    <string name="favorites_folder_create_local_desc">Saved only on this device, not synced with your account</string>
+    <string name="favorites_folder_create_online">Online folder</string>
+    <string name="favorites_folder_create_online_desc">Synced to an empty account slot (up to 10)</string>
 
     <string name="favorites_folder_create_title">New folder</string>
     <string name="favorites_folder_rename_title">Rename folder</string>
+    <string name="favorites_local_folder_create_title">New local folder</string>
+    <string name="favorites_local_folder_rename_title">Rename local folder</string>
     <string name="favorites_folder_create_desc">Creates a custom name in the empty slot (Favorites %1$d), up to 20 characters.</string>
     <string name="favorites_folder_rename_desc">Renaming also updates the site uconfig and local mirror, up to 20 characters.</string>
+    <string name="favorites_local_folder_create_desc">Creates a folder stored only on this device, up to 20 characters.</string>
+    <string name="favorites_local_folder_rename_desc">Renaming only updates local data and leaves online folders unchanged, up to 20 characters.</string>
     <string name="favorites_folder_name_placeholder">Folder name</string>
     <string name="favorites_folder_name_error_empty">Folder name cannot be empty</string>
     <string name="favorites_folder_name_error_too_long">Folder name can be at most 20 characters</string>

@@ -230,6 +230,7 @@ fun GalleryDetailScreen(
                         DetailContent(
                             detail = status.detail,
                             bookmarked = state.bookmarked,
+                            favorited = status.detail.isFavorited || state.localFavoriteName != null,
                             wide = wide,
                             compact = compact,
                             pageMargin = pageMargin,
@@ -327,6 +328,7 @@ private fun detailActionToastMessage(
 private fun DetailContent(
     detail: GalleryDetail,
     bookmarked: Boolean,
+    favorited: Boolean,
     wide: Boolean,
     compact: Boolean,
     pageMargin: Dp,
@@ -348,12 +350,13 @@ private fun DetailContent(
         ) {
             DetailHero(
                 detail = detail,
+                favorited = favorited,
                 compact = compact,
                 actions = actions,
             )
             if (compact) {
                 Spacer(Modifier.height(14.dp))
-                DetailActionBar(detail = detail, actions = actions)
+                DetailActionBar(detail = detail, favorited = favorited, actions = actions)
             }
             Spacer(Modifier.height(if (compact) 14.dp else 20.dp))
             HorizontalDivider(thickness = 1.dp, color = colors.border)
@@ -412,6 +415,7 @@ private fun DetailContent(
 @Composable
 private fun DetailHero(
     detail: GalleryDetail,
+    favorited: Boolean,
     compact: Boolean,
     actions: GalleryDetailActions,
 ) {
@@ -444,7 +448,7 @@ private fun DetailHero(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DetailUploaderAndMetaLine(detail = detail, compact = compact, actions = actions)
+            DetailUploaderAndMetaLine(detail = detail, favorited = favorited, compact = compact, actions = actions)
             detail.postedAt?.trim()?.takeIf { it.isNotBlank() }?.let { posted ->
                 Text(
                     text = posted,
@@ -459,7 +463,7 @@ private fun DetailHero(
             }
             DetailRatingLine(detail = detail, compact = compact)
             if (!compact) {
-                DetailActionBar(detail = detail, actions = actions)
+                DetailActionBar(detail = detail, favorited = favorited, actions = actions)
             }
         }
     }
@@ -531,11 +535,12 @@ private fun DetailUploaderLine(
 @Composable
 private fun DetailUploaderAndMetaLine(
     detail: GalleryDetail,
+    favorited: Boolean,
     compact: Boolean,
     actions: GalleryDetailActions,
 ) {
     val semanticTags = buildList {
-        if (detail.isFavorited) {
+        if (favorited) {
             add(stringResource(R.string.gallery_detail_favorited_tag) to FolioMetaTone.Plum)
         }
         languageDisplay(detail.language)?.let { add(it to FolioMetaTone.Slate) }
@@ -654,9 +659,9 @@ private fun DetailMetaDots(
 @Composable
 private fun DetailActionBar(
     detail: GalleryDetail,
+    favorited: Boolean,
     actions: GalleryDetailActions,
 ) {
-    val favorited = detail.isFavorited
     val haptic = LocalHapticFeedback.current
     val favoriteLongPress: (() -> Unit)? = if (favorited) {
         {

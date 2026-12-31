@@ -37,6 +37,7 @@ import com.emaki.domain.gallery.GallerySummary
 import com.emaki.domain.library.Bookmark
 import com.emaki.domain.library.BookmarksRepository
 import com.emaki.domain.library.FavoriteFolder
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.library.FavoriteOrder
 import com.emaki.domain.library.FavoritesPage
 import com.emaki.domain.library.FavoritesRepository
@@ -212,14 +213,27 @@ class FakeFavoritesRepository(
     data class ModifyRequest(val folderIndex: Int?, val gids: List<Long>, val targetFolder: Int?)
     data class RemoveRequest(val gid: Long, val token: String)
     data class RenameRequest(val folderIndex: Int, val name: String)
+    data class AddLocalRequest(
+        val gid: Long,
+        val token: String,
+        val folderIndex: Int,
+        val summary: GallerySummary? = null,
+    )
+    data class ModifyLocalRequest(val gids: List<Long>, val targetFolder: Int?)
+    data class CreateLocalFolderRequest(val name: String)
 
     val folders = MutableStateFlow<List<FavoriteFolder>>(emptyList())
     val mirror = MutableStateFlow<List<GallerySummary>>(emptyList())
+    val localFavoriteNames = MutableStateFlow<Map<Long, String>>(emptyMap())
     val addRequests = mutableListOf<AddRequest>()
     val refreshRequests = mutableListOf<RefreshRequest>()
     val modifyRequests = mutableListOf<ModifyRequest>()
     val removeRequests = mutableListOf<RemoveRequest>()
     val renameRequests = mutableListOf<RenameRequest>()
+    val addLocalRequests = mutableListOf<AddLocalRequest>()
+    val removeLocalRequests = mutableListOf<Long>()
+    val modifyLocalRequests = mutableListOf<ModifyLocalRequest>()
+    val createLocalFolderRequests = mutableListOf<CreateLocalFolderRequest>()
 
     var onRefreshFavorites: suspend (RefreshRequest) -> AppResult<FavoritesPage> = { request ->
         AppResult.Success(FavoritesPage(folders = folders.value, selectedFolder = request.folderIndex))
@@ -227,10 +241,36 @@ class FakeFavoritesRepository(
     var onModifyFavorites: suspend (ModifyRequest) -> AppResult<Unit> = { AppResult.Success(Unit) }
     var onRemoveFavorite: suspend (Long, String) -> AppResult<Unit> = { _, _ -> AppResult.Success(Unit) }
     var onRenameFolder: suspend (Int, String) -> AppResult<Unit> = { _, _ -> AppResult.Success(Unit) }
+    var onAddLocalFavorite: suspend (AddLocalRequest) -> AppResult<Unit> = { request ->
+        val folderName = folders.value.firstOrNull { it.index == request.folderIndex }?.name
+            ?: FavoriteFolderRules.DEFAULT_LOCAL_NAME
+        localFavoriteNames.value = localFavoriteNames.value + (request.gid to folderName)
+        AppResult.Success(Unit)
+    }
+    var onRemoveLocalFavorite: suspend (Long) -> AppResult<Unit> = { gid ->
+        localFavoriteNames.value = localFavoriteNames.value - gid
+        AppResult.Success(Unit)
+    }
+    var onModifyLocalFavorites: suspend (ModifyLocalRequest) -> AppResult<Unit> = { AppResult.Success(Unit) }
+    var onCreateLocalFolder: suspend (String) -> AppResult<FavoriteFolder> = { name ->
+        val nextId = (folders.value.filter { it.isLocal }.maxOfOrNull { -it.index } ?: 0) + 1L
+        val folder = FavoriteFolder(
+            index = FavoriteFolderRules.localKey(nextId),
+            name = name,
+            count = 0,
+            updatedAt = 1_700_000_000_000L,
+            isLocal = true,
+        )
+        folders.value = folders.value + folder
+        AppResult.Success(folder)
+    }
 
     override fun observeFolders(): Flow<List<FavoriteFolder>> = folders
 
     override fun observeFavorites(folderIndex: Int?, limit: Int): Flow<List<GallerySummary>> = mirror
+
+    override fun observeLocalFavorite(gid: Long): Flow<String?> =
+        localFavoriteNames.map { it[gid] }
 
     override suspend fun refreshFavorites(
         folderIndex: Int?,
@@ -253,6 +293,36 @@ class FakeFavoritesRepository(
     ): AppResult<Unit> {
         addRequests += AddRequest(gid, token, folderIndex, note, summary)
         return onAddFavorite(gid, token, folderIndex, note)
+    }
+
+    override suspend fun addLocalFavorite(
+        gid: Long,
+        token: String,
+        folderIndex: Int,
+        summary: GallerySummary?,
+    ): AppResult<Unit> {
+        val request = AddLocalRequest(gid, token, folderIndex, summary)
+        addLocalRequests += request
+        return onAddLocalFavorite(request)
+    }
+
+    override suspend fun removeLocalFavorite(gid: Long): AppResult<Unit> {
+        removeLocalRequests += gid
+        return onRemoveLocalFavorite(gid)
+    }
+
+    override suspend fun modifyLocalFavorites(
+        gids: List<Long>,
+        targetFolder: Int?,
+    ): AppResult<Unit> {
+        val request = ModifyLocalRequest(gids, targetFolder)
+        modifyLocalRequests += request
+        return onModifyLocalFavorites(request)
+    }
+
+    override suspend fun createLocalFolder(name: String): AppResult<FavoriteFolder> {
+        createLocalFolderRequests += CreateLocalFolderRequest(name)
+        return onCreateLocalFolder(name)
     }
 
     override suspend fun modifyFavorites(

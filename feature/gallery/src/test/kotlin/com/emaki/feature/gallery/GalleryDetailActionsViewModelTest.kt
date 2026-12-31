@@ -655,4 +655,57 @@ class GalleryDetailActionsViewModelTest {
         assertEquals(listOf("Favorites 0"), viewModel.favoriteFolders.value.map { it.name })
         assertEquals(listOf("默认", "待读"), viewModel.downloadLabels.value.map { it.name })
     }
+
+    @Test
+    fun localFavoriteAddsAndRemovesWithoutTouchingOnlineFavorite() = runTest(dispatcher.scheduler) {
+        val detail = FakeGalleryData.detail(isFavorited = false, favoriteCount = 1_204)
+        val repo = FakeGalleryRepository().apply {
+            onDetail = { _, _, _ -> AppResult.Success(detail) }
+        }
+        val favorites = FakeFavoritesRepository().apply {
+            folders.value = listOf(
+                FavoriteFolder(index = -1, name = "本地收藏夹", count = 0, isLocal = true),
+                FavoriteFolder(index = 0, name = "Favorites 0", count = 3),
+            )
+        }
+        val viewModel = createDetailViewModel(
+            galleryRepository = repo,
+            favoritesRepository = favorites,
+        )
+        viewModel.load(1L, "tok1")
+        advanceUntilIdle()
+
+        viewModel.requestFavorite()
+        assertEquals(DetailOverlay.FAVORITE_FOLDERS, viewModel.uiState.value.overlay)
+
+        viewModel.addFavorite(-1, "本地收藏夹")
+        advanceUntilIdle()
+
+        val localRequest = favorites.addLocalRequests.single()
+        assertEquals(1L, localRequest.gid)
+        assertEquals("tok1", localRequest.token)
+        assertEquals(-1, localRequest.folderIndex)
+        assertEquals("画廊 01", localRequest.summary?.title)
+        assertTrue(favorites.addRequests.isEmpty())
+        assertTrue(repo.cachedDetailUpdates.isEmpty())
+        val afterAdd = viewModel.uiState.value
+        assertNull(afterAdd.overlay)
+        assertEquals("本地收藏夹", afterAdd.localFavoriteName)
+        assertEquals(DetailActionMessage.Favorited("本地收藏夹"), afterAdd.actionMessage)
+        val dataAfterAdd = (afterAdd.status as GalleryDetailStatus.Content).detail
+        assertFalse(dataAfterAdd.isFavorited)
+        assertEquals(1_204, dataAfterAdd.favoriteCount)
+
+        viewModel.requestUnfavorite()
+        assertEquals(DetailOverlay.UNFAVORITE_CONFIRM, viewModel.uiState.value.overlay)
+        viewModel.removeFavorite()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L), favorites.removeLocalRequests)
+        assertTrue(favorites.removeRequests.isEmpty())
+        val afterRemove = viewModel.uiState.value
+        assertNull(afterRemove.localFavoriteName)
+        assertNull(afterRemove.overlay)
+        assertEquals(DetailActionMessage.Unfavorited, afterRemove.actionMessage)
+    }
 }

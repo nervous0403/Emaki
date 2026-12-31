@@ -64,6 +64,7 @@ import com.emaki.domain.gallery.ArchiveOption
 import com.emaki.domain.gallery.ArchiveOptionKind
 import com.emaki.domain.gallery.GalleryDetail
 import com.emaki.domain.library.FavoriteFolder
+import com.emaki.domain.library.FavoriteFolderRules
 import com.emaki.domain.settings.TagDisplayMode
 import com.emaki.domain.tag.EmptyTagTranslations
 import com.emaki.domain.tag.TagTranslations
@@ -265,16 +266,23 @@ private fun LoginContent(actions: GalleryDetailOverlayActions) {
 }
 
 @Composable
-private fun FavoriteFoldersContent(
+private fun ColumnScope.FavoriteFoldersContent(
     state: GalleryDetailUiState,
     folders: List<FavoriteFolder>,
     actions: GalleryDetailOverlayActions,
 ) {
     val colors = FolioTheme.colors
     val rows: List<FavoriteFolder> = if (folders.isNotEmpty()) {
-        folders.sortedBy { it.index }
+        FavoriteFolderRules.sortForDisplay(folders)
     } else {
-        (0..9).map { index ->
+        listOf(
+            FavoriteFolder(
+                index = FavoriteFolderRules.localKey(1L),
+                name = stringResource(R.string.detail_favorite_local_folder),
+                count = -1,
+                isLocal = true,
+            ),
+        ) + (0..9).map { index ->
             FavoriteFolder(
                 index = index,
                 name = stringResource(R.string.detail_favorite_folder_default, index),
@@ -282,7 +290,7 @@ private fun FavoriteFoldersContent(
             )
         }
     }
-    val defaultFolder = rows.first()
+    val defaultFolder = rows.firstOrNull { !it.isLocal && it.index == 0 } ?: rows.first()
     Text(
         text = stringResource(R.string.detail_favorite_title),
         style = FolioTypography.Section,
@@ -302,12 +310,15 @@ private fun FavoriteFoldersContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .weight(1f, fill = false)
             .heightIn(max = 300.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         rows.forEachIndexed { position, folder ->
             FolioSettingRow(
                 title = folder.name,
+                icon = if (folder.isLocal) FolioIcons.Folder else null,
+                accentIcon = folder.isLocal,
                 value = folder.count.takeIf { it >= 0 }?.let {
                     stringResource(R.string.detail_favorite_counts, it)
                 },
