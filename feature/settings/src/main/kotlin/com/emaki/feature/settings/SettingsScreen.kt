@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -211,7 +210,7 @@ private fun SingleColumnSettings(
                         state = state,
                         actions = actions,
                         pagePadding = pageMargin,
-                        expanded = false,
+                        compact = compact,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -224,7 +223,7 @@ private fun SingleColumnSettings(
                         FolioTopBar(
                             title = stringResource(R.string.settings_title),
                             kicker = stringResource(R.string.settings_kicker),
-                            titleStyle = FolioTypography.Display,
+                            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
                             startPadding = pageMargin,
                             actions = {
                                 FolioIconButton(
@@ -295,7 +294,6 @@ private fun ExpandedSettings(
                 kicker = stringResource(R.string.settings_kicker),
                 titleStyle = FolioTypography.DisplayTablet,
                 startPadding = FolioLayout.Phone.PageMargin,
-                modifier = Modifier.offset(y = (-2).dp),
                 actions = {
                     FolioIconButton(
                         icon = FolioIcons.Search,
@@ -340,7 +338,7 @@ private fun ExpandedSettings(
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .padding(start = 40.dp, end = 40.dp, top = 10.dp)
+                                .padding(start = 40.dp, end = 40.dp)
                                 .widthIn(max = FolioLayout.Tablet.FormContentMaxWidth)
                                 .fillMaxWidth(),
                         ) {
@@ -348,7 +346,7 @@ private fun ExpandedSettings(
                                 state = state,
                                 actions = actions,
                                 pagePadding = 0.dp,
-                                expanded = true,
+                                compact = false,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -402,7 +400,7 @@ private fun SettingsCategoryPage(
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(start = 40.dp, end = 40.dp, top = 10.dp)
+                        .padding(start = 40.dp, end = 40.dp)
                         .widthIn(max = FolioLayout.Tablet.FormContentMaxWidth)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
@@ -410,7 +408,7 @@ private fun SettingsCategoryPage(
                 ) {
                     SettingsCategoryHeader(
                         category = category,
-                        expanded = true,
+                        compact = false,
                         onReset = onReset,
                         resetTag = resetTag,
                     )
@@ -437,7 +435,7 @@ private fun SettingsCategoryPage(
             ) {
                 SettingsCategoryHeader(
                     category = category,
-                    expanded = false,
+                    compact = compact,
                     onBack = actions.onBackToHome,
                     backTag = "settings_back",
                     onReset = onReset,
@@ -463,7 +461,7 @@ private fun SettingsSearchPage(
     state: SettingsUiState,
     actions: SettingsActions,
     pagePadding: Dp,
-    expanded: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -485,9 +483,8 @@ private fun SettingsSearchPage(
         FolioTopBar(
             title = stringResource(R.string.settings_search_title),
             kicker = stringResource(R.string.settings_kicker_search),
-            titleStyle = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
+            titleStyle = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
             startPadding = pagePadding,
-            modifier = Modifier.offset(y = if (expanded) (-6).dp else 0.dp),
             navigation = {
                 FolioIconButton(
                     icon = FolioIcons.Back,

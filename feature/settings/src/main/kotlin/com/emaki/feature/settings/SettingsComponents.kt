@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +56,7 @@ import com.emaki.core.designsystem.components.FolioToastMessage
 import com.emaki.core.designsystem.icons.FolioIcons
 import com.emaki.core.designsystem.theme.FolioShapes
 import com.emaki.core.designsystem.theme.FolioTheme
+import com.emaki.core.designsystem.theme.FolioTouchTarget
 import com.emaki.core.designsystem.theme.FolioTypography
 import com.emaki.core.designsystem.theme.HairlineBorder
 import com.emaki.core.designsystem.theme.hairlineBorder
@@ -237,7 +239,7 @@ internal fun SettingsGroupHeader(
 @Composable
 internal fun SettingsCategoryHeader(
     category: SettingsCategory,
-    expanded: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backTag: String = "settings_back",
@@ -248,7 +250,7 @@ internal fun SettingsCategoryHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = if (expanded) 0.dp else 8.dp),
+            .padding(top = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -258,7 +260,13 @@ internal fun SettingsCategoryHeader(
             // the -8dp shift centers its glyph on the 32dp row icon column and starts the
             // title on the row text column (page margin + 44dp).
             Row(
-                modifier = if (onBack != null) Modifier.offset(x = (-8).dp) else Modifier,
+                modifier = if (onBack != null) {
+                    Modifier
+                        .heightIn(min = FolioTouchTarget.Recommended)
+                        .offset(x = (-8).dp)
+                } else {
+                    Modifier.heightIn(min = FolioTouchTarget.Recommended)
+                },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
@@ -272,7 +280,7 @@ internal fun SettingsCategoryHeader(
                 }
                 Text(
                     text = stringResource(category.titleRes),
-                    style = if (expanded) FolioTypography.DisplayTablet else FolioTypography.Display,
+                    style = if (compact) FolioTypography.Display else FolioTypography.DisplayTablet,
                     color = colors.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
